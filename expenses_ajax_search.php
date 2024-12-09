@@ -1,0 +1,199 @@
+<?php
+
+include "./includes/dbconnect.php";
+
+if(isset($_POST['year'])       && isset($_POST['month'])
+   && isset($_POST['etype'])   && isset($_POST['computer'])
+   && isset($_POST['bond'])    && isset($_POST['money'])
+   && isset($_POST['bonds'])   && isset($_POST['reason'])) {
+
+    $year =       isset($_POST['year'])     && !empty($_POST['year'])  ? $_POST['year']  : "";
+    $month =      isset($_POST['month'])    && !empty($_POST['month']) ? $_POST['month'] : "";
+    $etype =      isset($_POST['etype'])    && !empty($_POST['etype']) ? $_POST['etype'] : "";
+    $computer =      isset($_POST['computer'])    && !empty($_POST['computer']) ? $_POST['computer'] : "";
+    $bond =       isset($_POST['bond'])     && !empty($_POST['bond'])  ? $_POST['bond'] : "";
+    $money =      isset($_POST['money'])    && !empty($_POST['money']) ? $_POST['money'] : "";
+    $fullname =   isset($_POST['fullname']) && !empty($_POST['fullname']) ? $_POST['fullname'] : "";
+    $bonds =      isset($_POST['bonds'])    && !empty($_POST['bonds'])  ? $_POST['bonds'] : "";
+    $reason =     isset($_POST['reason'])   && !empty($_POST['reason']) ? $_POST['reason'] : "";
+
+    // Build your SQL query based on the provided parameters
+    $sql = " SELECT expenses.id, expenses.computer_id, expenses.created_at , expenses.beneficiary_id, beneficiaries.full_name, expenses.reason,
+             expenses.money_expensed, expenses.created_by, expenses.updated_by, expenses.note , expenses.is_completed FROM expenses
+             LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id WHERE 1 AND expenses.created_at IS NOT NULL";
+
+    if (!empty($_POST['year'])) {
+
+        $sql .= " AND fyear = :fyear ";
+    }
+
+    if (!empty($_POST['month'])) {
+
+        $sql .= " AND fmonth = :fmonth";
+    }
+
+    if (!empty($_POST['etype'])) {
+
+        $sql .= " AND itemid = :etype";
+    }
+
+
+    if (!empty($_POST['computer'])) {
+
+        $sql .= " AND (computer_id = :computer)";
+
+    }
+    
+
+    if (!empty($_POST['bond'])) {
+
+        $sql .= " AND expenses.id = :bond";
+    }
+
+    if (!empty($_POST['fullname'])) {
+
+        $sql .= " AND beneficiaries.full_name LIKE :fullname";
+    }
+
+    if (!empty($_POST['money'])) {
+
+        $sql .= " AND expenses.money_expensed = :money_expensed";
+    }
+
+    if (!empty($_POST['reason'])) {
+
+        $sql .= " AND expenses.note LIKE :reason";
+    }
+
+    if (!empty($_POST['bonds'])) {
+
+        $bonds = $_POST['bonds'];
+        $explodedNumbers = explode("-", $bonds);
+    
+        if (count($explodedNumbers) == 1) {
+            $sql .= " AND expenses.id = :num1";
+        } else {
+            $placeholders = [];
+            for ($i = 0; $i < count($explodedNumbers); $i++) {
+                $placeholders[] = ":num" . ($i + 1);
+            }
+            $sql .= " AND expenses.id BETWEEN " . implode(" AND ", $placeholders);
+        }
+    }
+
+   
+
+    // Prepare and execute the SQL query
+    $stmt = $pdo->prepare($sql);
+
+    if (!empty($_POST['year'])) {
+
+        $stmt->bindParam(":fyear", $year);
+    }
+
+    if (!empty($_POST['month'])) {
+        $stmt->bindParam(":fmonth", $month);
+    }
+
+    if (!empty($_POST['etype'])) {
+        $stmt->bindParam(":etype", $etype);
+    }
+
+
+    // Bind the search term for full_name with wildcards
+    if (!empty($_POST['computer'])) {
+
+        $stmt->bindParam(":computer", $computer, PDO::PARAM_INT);
+
+    }
+
+    if (!empty($_POST['bond'])) {
+        $stmt->bindParam(":bond", $bond, PDO::PARAM_INT);
+    }
+
+    if (!empty($_POST['money'])) {
+        $stmt->bindParam(":money_expensed", $money);
+    }
+
+    if(!empty($_POST['fullname'])){
+
+     $fullname = '%' . $_POST['fullname'] . '%';
+     
+     $stmt->bindParam(":fullname", $fullname, PDO::PARAM_STR);
+
+    }
+
+ 
+
+    if (!empty($_POST['bonds'])) {
+        $bonds = $_POST['bonds'];
+        $explodedNumbers = explode("-", $bonds);
+    
+        if (count($explodedNumbers) == 1) {
+            $stmt->bindParam(":num1", $explodedNumbers[0]);
+        } else {
+            $placeholders = [];
+            for ($i = 0; $i < count($explodedNumbers); $i++) {
+                $placeholders[] = ":num" . ($i + 1);
+            }
+    
+            for ($i = 0; $i < count($explodedNumbers); $i++) {
+                $stmt->bindParam($placeholders[$i], $explodedNumbers[$i]);
+            }
+        }
+    }
+    
+
+    if (!empty($_POST['reason'])) {
+
+        $note = '%' . $_POST['reason'] . '%';
+
+        $stmt->bindParam(":reason", $note); 
+    }
+    
+
+    $stmt->execute();
+    $count = $stmt->rowCount();
+
+  if ($count == 0) {
+    echo json_encode(['error' => 'لا توجد نتائج تطابق بحثك']);
+} else {
+
+    $results =  $stmt->fetchAll();
+
+    echo json_encode(['data' => $results]);
+}
+
+}
+
+// ... Rest of your code ...
+
+
+
+
+// ... Your existing code ...
+
+/**************************************************************/
+// Fetch created_by and updated_by in Ajax
+
+if(isset($_POST['staffId'])){
+  $stmt = $pdo->prepare("SELECT fname, tname FROM staffs WHERE staff_id = ?");
+  $stmt->bindParam(1, $_POST['staffId']);
+  $stmt->execute();
+  $rows = $stmt->fetch();
+
+  echo json_encode($rows);
+}
+
+// Include your HTML or template for displaying the results here
+// You can format the $results array or error message and display it as needed
+// Here's an example of how to display the results in JSON:
+
+/*
+if ($count == 0) {
+    echo json_encode(['error' => 'لا توجد نتائج تطابق بحثك']);
+} else {
+    echo json_encode(['results' => $results]);
+}
+*/
+?>

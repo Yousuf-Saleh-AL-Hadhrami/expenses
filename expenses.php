@@ -1,0 +1,2208 @@
+<?php 
+
+
+    ob_start();
+
+   session_start();
+
+   if(isset($_SESSION['username']) && isset($_SESSION['expenses'])){
+
+
+   include "includes/header.php";
+   include "includes/navbar.php";
+   include "includes/dbconnect.php";
+   include "includes/functions.php";
+
+   error_reporting(0);
+
+   $do = isset($_GET['do']) ? $_GET['do'] : 'Manage';
+
+
+if($do == "Expense"){
+
+  echo "<div class='container'>";
+  echo "<h2 class='special-heading'>السندات </h2>";
+
+    if($_SERVER['REQUEST_METHOD'] === "POST"){
+
+      $formErrors = array();
+
+      $id = clearInput($_POST['id']);
+      $year  = clearInput($_POST['year']);
+      $month = clearInput($_POST['month']);
+      $btype = clearInput($_POST['bnumber']);
+      $itemid = clearInput($_POST['itemid']);
+      $bid = clearInput($_POST['bid']);
+      $money = clearInput($_POST['money']);
+      $computer_number = clearInput($_POST['computer_number']);
+      $reason = clearInput($_POST['reason']);
+
+
+      if($reason == 1) {
+
+        $sday   =   isset($_POST['sday']) && ! empty($_POST['sday']) ? clearInput($_POST['sday']) : NULL;
+        $smonth =   isset($_POST['smonth']) && ! empty($_POST['smonth']) ? clearInput($_POST['smonth']) : NULL;
+        $syear  =   isset($_POST['syear']) && ! empty($_POST['syear']) ? clearInput($_POST['syear']) : NULL;
+
+        $eday   =   isset($_POST['eday']) && ! empty($_POST['eday']) ? clearInput($_POST['eday']) : NULL;
+        $emonth =   isset($_POST['emonth']) && ! empty($_POST['emonth']) ? clearInput($_POST['emonth']) : NULL;
+        $eyear  =   isset($_POST['eyear']) && ! empty($_POST['eyear']) ? clearInput($_POST['eyear']) : NULL;
+
+      } else {
+
+        $smonth =   isset($_POST['smonth']) && ! empty($_POST['smonth']) ? clearInput($_POST['smonth']) : NULL;
+        $syear  =   isset($_POST['syear']) && ! empty($_POST['syear']) ? clearInput($_POST['syear']) : NULL;
+
+        $emonth =   isset($_POST['emonth']) && ! empty($_POST['emonth']) ? clearInput($_POST['emonth']) : NULL;
+        $eyear  =   isset($_POST['eyear']) && ! empty($_POST['eyear']) ? clearInput($_POST['eyear']) : NULL;
+
+
+      }
+
+      $reason = getReason($pdo , $itemid , $reason , $sday , $smonth , $syear , $eday , $emonth , $eyear);
+
+
+      $note = clearInput( str_replace(","," + ", $_POST['note']));
+
+      if(empty($computer_number)){
+
+        $computer_number = NULL;
+     }
+
+
+      if(empty($year)){
+
+         $formErrors['year']['error1'] = 'يجب إختيار العام المالي';
+      }
+
+      if(empty($month)){
+
+        $formErrors['month']['error1'] = 'يجب إختيار الشهر';
+     }
+
+
+     if(empty($btype) || $btype === " "){
+
+      $formErrors['bnumber']['error1'] = 'يجب إختيار نوع المستفيد';
+   }
+  
+     
+    if(empty($itemid) || $itemid == "no"){
+
+      $formErrors['itemid']['error1'] = 'يجب إختيار البند ';
+   }
+
+
+   if(empty($bid) || $bid == "no"){
+
+    $formErrors['bid']['error1'] = 'يجب إختيار المستفيد ';
+ }
+
+
+
+
+
+ if(empty($money)){
+
+  $formErrors['money']['error1'] = 'إدخال قيمة المبلغ المطلوب صرفه';
+}
+
+if(! empty($money) && ! is_numeric($money)){
+
+  $formErrors['money']['error2'] = 'المبلغ يجب أن يكون رقم ولا يقبل بيانات نصية';
+}
+
+if(! empty($money) && $money <= 0){
+
+$formErrors['money']['error3'] = 'المبلغ المصروف يجب أن يكون أكبر من صفر ولا يقبل قيمة سالبة';
+}
+
+
+  if(! empty($computer_number)){
+  
+    if(! is_numeric($computer_number)){
+
+    $formErrors['computer_number']['error2'] = 'رقم الحاسب يجب أن يكون رقم ولا يقبل بيانات نصية';
+    }
+
+   if($computer_number <= 0){
+
+    $formErrors['computer_number']['error3'] = 'رقم الحاسب يجب أن يكون أكبر من صفر ولا يقبل قيم سالبة';
+    }
+
+    if (! empty($computer_number)) {
+
+      $sql = " SELECT COUNT(*) FROM expenses WHERE computer_id = :compnum AND fyear = :fyear";
+      $stmt = $pdo->prepare($sql);
+      $stmt->bindParam(":compnum", $computer_number);
+      $stmt->bindParam(":fyear", $year);
+      $stmt->execute();
+      
+      $row_count = $stmt->fetchColumn();
+  
+      if ($row_count > 0) {
+
+          $formErrors['computer_number']['error4'] = 'رقم الحاسب المدخل ' . $computer_number . ' مسجل سابقا للعام المالي ' . $year;
+      }
+    }
+  }
+  
+
+  if(empty($reason)){
+
+        $formErrors['reason']['error1'] = 'يجب إختيار بيان السند';
+
+  }
+
+  if(empty($note)){
+
+    $formErrors['note']['error1'] = 'يجب إدخال بيان السند';
+}
+
+if(! empty($note)){
+
+if(strlen($note) < 20){
+
+  $formErrors['note']['error2'] = 'بيان السند يجب أن لا يقل عن 20 حرف';
+}
+}
+
+    
+    if(empty($formErrors)){
+
+      if($is_completed  == 0 && $btype == 1 ){
+
+      $created_at = date("Y-m-d H:i:s");
+      $created_by = $_SESSION['username'];
+
+      $updated_at = NULL;
+      $updated_by = NULL;
+
+      $last_expensed = NULL;
+
+      try {
+
+      $sql = " UPDATE expenses SET fyear            = :fyear ,
+                                   fmonth           = :fmonth ,
+                                   beneficiary_type = :btype ,
+                                   itemid           = :itemid ,
+                                   beneficiary_id   = :bid ,
+                                   money_expensed   = :money_expensed ,
+                                   computer_id      = :computer_number ,
+                                   sday             = :sday ,
+                                   smonth           = :smonth ,
+                                   syear            = :syear ,
+
+                                   eday             = :eday ,
+                                   emonth           = :emonth ,
+                                   eyear            = :eyear ,
+                                    
+                                   reason           = :reason ,
+                                   note             = :note ,
+
+                                   created_at       = :created_at ,
+                                   created_by       = :created_by ,
+
+                                   updated_at       = :updated_at ,
+                                   updated_by       = :updated_by , 
+
+                                   last_expensed    = :last_expensed ,
+                                   is_completed     = :iscompleted   
+
+                                   WHERE fyear = :fyear AND id = :id  
+                                   
+                                   ";
+
+
+      $stmt = $pdo->prepare($sql);
+
+      $stmt->bindParam(":fyear", $year);
+      $stmt->bindParam(":fmonth", $month);
+      $stmt->bindParam(":btype", $btype);
+      $stmt->bindParam(":itemid", $itemid);
+      $stmt->bindParam(":bid", $bid);
+      $stmt->bindParam(":money_expensed", $money);
+      $stmt->bindParam(":computer_number", $computer_number);
+      $stmt->bindParam(":sday", $sday);
+      $stmt->bindParam(":smonth", $smonth);
+      $stmt->bindParam(":syear", $syear);
+
+      $stmt->bindParam(":eday", $eday);
+      $stmt->bindParam(":emonth", $emonth);
+      $stmt->bindParam(":eyear", $eyear);
+
+      $stmt->bindParam(":reason" , $reason);
+      $stmt->bindParam(":note", $note);
+
+      $stmt->bindParam(":created_at", $created_at);
+      $stmt->bindParam(":created_by", $created_by);
+
+      $stmt->bindParam(":updated_at", $updated_at);
+      $stmt->bindParam(":updated_by", $updated_by);
+
+      $stmt->bindParam(":last_expensed", $last_expensed);
+      $stmt->bindParam(":iscompleted", $is_completed);
+      $stmt->bindParam(":fyear", $year);
+      $stmt->bindParam(":id", $id);
+
+
+
+      $stmt->execute();
+
+      if($stmt->rowCount() > 0 ){
+
+        $_SESSION['success'] = '<p class="alert alert-success">تم صرف المبلغ </p>';
+
+        header("refresh: 2; url=bonds.php?do=EmptyBonds");
+
+       } 
+
+      } catch(PDOException $e){
+
+         echo $e->getMessage();
+
+      }
+    } else {
+
+      $created_at = date("Y-m-d H:i:s");
+      $created_by = $_SESSION['username'];
+
+      $updated_at = NULL;
+      $updated_by = NULL;
+
+      $last_expensed = date("Y-m-d H:i:s");
+      $is_completed = 1;
+
+      try {
+
+      $sql = " UPDATE expenses SET fyear            = :fyear ,
+                                   fmonth           = :fmonth ,
+                                   beneficiary_type = :btype ,
+                                   itemid           = :itemid ,
+                                   beneficiary_id   = :bid ,
+                                   money_expensed   = :money_expensed ,
+                                   computer_id      = :computer_number ,
+                                   sday             = :sday ,
+                                   smonth           = :smonth ,
+                                   syear            = :syear ,
+
+                                   eday             = :eday ,
+                                   emonth           = :emonth ,
+                                   eyear            = :eyear ,
+
+                                   reason           = :reason ,
+                                   note             = :note ,
+
+                                   created_at       = :created_at ,
+                                   created_by       = :created_by ,
+
+                                   updated_at       = :updated_at ,
+                                   updated_by       = :updated_by , 
+
+                                   last_expensed    = :last_expensed ,
+                                   is_completed     = :iscompleted   
+
+                                   WHERE fyear = :fyear AND id = :id  
+                                   
+                                   ";
+
+
+      $stmt = $pdo->prepare($sql);
+
+      $stmt->bindParam(":fyear", $year);
+      $stmt->bindParam(":fmonth", $month);
+      $stmt->bindParam(":btype", $btype);
+      $stmt->bindParam(":itemid", $itemid);
+      $stmt->bindParam(":bid", $bid);
+      $stmt->bindParam(":money_expensed", $money);
+      $stmt->bindParam(":computer_number", $computer_number);
+      $stmt->bindParam(":sday", $sday);
+      $stmt->bindParam(":smonth", $smonth);
+      $stmt->bindParam(":syear", $syear);
+
+      $stmt->bindParam(":eday", $eday);
+      $stmt->bindParam(":emonth", $emonth);
+      $stmt->bindParam(":eyear", $eyear);
+      $stmt->bindParam(":reason" , $reason);
+      $stmt->bindParam(":note", $note);
+
+      $stmt->bindParam(":created_at", $created_at);
+      $stmt->bindParam(":created_by", $created_by);
+
+      $stmt->bindParam(":updated_at", $updated_at);
+      $stmt->bindParam(":updated_by", $updated_by);
+
+      $stmt->bindParam(":last_expensed", $last_expensed);
+      $stmt->bindParam(":iscompleted", $is_completed);
+      $stmt->bindParam(":fyear", $year);
+      $stmt->bindParam(":id", $id);
+
+
+
+      $stmt->execute();
+
+      if($stmt->rowCount() > 0 ){
+
+      
+        $_SESSION['success'] = '<p class="alert alert-success">تم صرف المبلغ </p>';
+
+        header("refresh: 2; url=bonds.php?do=EmptyBonds");
+
+       } 
+
+      } catch(PDOException $e){
+
+         echo $e->getMessage();
+
+      }
+
+    }
+
+    }
+ 
+    } 
+    
+    
+    // Validate url
+
+   $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+   $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
+
+   //if id is less than or equal to 0
+    if ($id <= 0) {
+        // Handle invalid or missing ID
+
+        echo "<div class='container mt-3'>";
+        echo "<div class='alert alert-danger'>رقم السند غير موجود</div>";
+        echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+        echo "</div>";
+  
+        header("refresh:5; url=bonds.php?do=EmptyBonds");
+
+        exit;
+    }
+
+
+    // check if this id is exists in database and created_at is not null and booked_by != current user 
+
+    $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id  AND fyear = :fyear");
+    $stmt->bindParam( ":id" , $id);
+    $stmt->bindParam(":fyear" , $fyear);
+    $stmt->execute();
+
+    $count = $stmt->rowCount();
+    $rows = $stmt->fetch();
+  
+    if ($count == 0) {
+
+        echo "<div class ='container mt-3'>";
+        echo "<div class='alert alert-danger'>السند رقم   : " . $id . ' غير موجود في قاعدة البيانات' . "</div>";
+        echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+        echo "</div";
+  
+        header("refresh:5; url=bonds.php?do=EmptyBonds");
+        exit;
+    }
+
+  
+
+    // check if this id exists in database and created_at is not null and booked_by != current user 
+
+    $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id  AND fyear = :fyear AND created_at IS NULL AND booked_by != :booked_by ");
+    $stmt->bindParam( ":id" , $id);
+    $stmt->bindParam(":fyear" , $fyear);
+    $stmt->bindParam(":booked_by" , $_SESSION['username']);
+    $stmt->execute();
+
+    $count = $stmt->rowCount();
+    $rows = $stmt->fetch();
+  
+    if ($count > 0) {
+
+        echo "<div class ='container mt-3'>";
+        echo "<div class='alert alert-danger'>ليس لديك الصلاحية لصرف السند رقم  : " . $id . ' وذلك لإنه محجوز بواسطة موظف آخر' . "</div>";
+        echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+        echo "</div";
+  
+        header("refresh:5; url=bonds.php?do=EmptyBonds");
+
+        exit;
+    }
+
+
+          // check if this id  exists in database and created_at is not null and booked_by != current user 
+
+          $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id  AND fyear = :fyear AND created_at IS NULL AND is_booked = 0");
+          $stmt->bindParam( ":id" , $id);
+          $stmt->bindParam(":fyear" , $fyear);
+          $stmt->execute();
+      
+          $count = $stmt->rowCount();
+          $rows = $stmt->fetch();
+        
+          if ($count > 0) {
+   
+            echo "<div class ='container mt-3'>";
+            echo "<div class='alert alert-danger'>السند رقم : " . $id . ' غير محجوز يجب حجز السند ومن ثم يمكنك صرفه' . "</div>";
+            echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+            echo "</div";
+      
+            header("refresh:5; url=bonds.php?do=EmptyBonds");
+   
+            exit;
+        }
+
+
+    
+  ?>
+
+<h5 class="main-items-heading text-center mt-2">الصرف للمستفيد برقم السند [  <span class="text-danger"> <?= $id ?>  </span> ]  </h5>
+
+<?php
+
+if(isset($_SESSION['success'])){
+
+echo $_SESSION['success'];
+
+unset( $_SESSION['success']);
+
+header("refresh:3; url=bonds.php?do=EmptyBonds");
+}
+
+?>
+   <?=  error('form') ?>
+
+   <form action="<?php $_SERVER['PHP_SELF'] ?>" method="POST" class="form-expenses">
+   <div class="content">
+
+   <div class="row mb-3">
+    <label for="" class='col-lg-1'>العام المالي</label>
+    <div class="col-lg-5">
+    <select name="year" class="form-select" id="year">
+    <?php
+
+      if($fyear) {
+
+         echo "<option value = $fyear> $fyear </option>";
+
+      } else {
+
+      for($x = date("Y", time()); $x >= date("Y", time())-3; $x--){
+
+      echo "<option value=$x";
+
+      if (isset($_POST['year']) && $x == $_POST['year'] && $_POST['year'] != " ") {
+        echo " selected";
+       } 
+      // if($x == $ay) echo " selected";
+        echo ">$x</option>";
+      }
+    }
+      
+?>
+</select>
+<?php error('year') ?>
+<input type="hidden" name="id" class="form-control" value="<?= $id ?>">
+</div>
+
+    <label for="" class='col-lg-1'>الشهر</label>
+    <div class="col-lg-5">
+    <select name="month" class="form-select" id="month">
+    <?php
+
+    $months = array(1 => "يناير" , 2 => "فبراير", 3 => "مارس", 4 => "إبريل", 5 => "مايو", 6 => "يونيو",
+                    7 => "يوليو", 8 => "أغسطس", 9 => "سبتمبر", 10 => "أكتوبر", 11 => "نوفمبر", 12 => "ديسمبر");
+
+                    foreach ($months as $key => $value) {
+                    echo "<option value = $key";
+                    if (
+                        (isset($_POST['month']) && $key == $_POST['month'] && $_POST['month'] !== " ") ||
+                        (!isset($_POST['month']) && $key == date("n"))
+                    ) {
+                        echo " selected";
+                    }
+                    echo "> [ " . $key . " ] - $value</option>";
+                  }
+                  
+?>
+</select>
+<?php error('month') ?>
+</div>
+</div>
+    <div class="row">
+        <label for="" class="form-label col-sm-1">نوع المستفيد  <span></span></label>
+        <div class="con" style="display: flex; background-color: #97ccd791; align-items: center; justify-content: center; width: calc(100% - 9%); margin-bottom: 25px; padding:10px;">
+        <div class="col-sm-3">
+            <select name="bnumber" id="bnumber" class="form-select">
+                <option value=""><-----------------------------------></option>
+                <?php
+                  $sql = " SELECT * FROM beneficiaries_types";
+                  $stmt = $pdo->prepare($sql);
+                  $row = $stmt->execute();
+                  while($rows = $stmt->fetch()){
+                    echo "<option value=$rows[beneficiary_id]";
+                    if (isset($_POST['bnumber']) && $rows['beneficiary_id'] == $_POST['bnumber'] && $_POST['bnumber'] !== "n ") {
+                      echo " selected";
+                  }
+                    echo "> $rows[beneficiary]</option>";
+                  }
+                ?>
+            </select>
+      <?php error('bnumber') ?>
+        </div>
+
+        <label for="" class="form-label col-sm-1 text-center">البند <span></span></label>
+      <div class="col-sm-3">
+        <select name="itemid" id="itemid2" class="form-select" >
+            <option value="no"><-----------------------------------></option>
+        </select>
+        <input type="hidden" name="selectedItem" id="selectedItem" value="<?php echo isset($_POST['itemid']) ? htmlspecialchars($_POST['itemid']) : ''; ?>">
+        <?php error('itemid') ?>
+      </div>
+
+
+    <label for="" class="form-label col-sm-1 text-center">المستفيد <span></span></label>
+        <div class="col-sm-3">
+            <select name="bid" id="bid2" class="form-select">
+                <option value="no"><-----------------------------------></option>
+                
+            </select>
+      <?php error('bid') ?>
+        </div>
+        </div>
+    </div>
+
+  
+    <div class="row ">
+    <label for="" class="form-label col-lg-1">المبلغ المصروف <span></span></label>
+        <div class="col-lg-5">
+          <input type="text" name="money" class="form-control" autocomplete="off" value="<?php old('money') ?>">
+          <?php error('money') ?>
+        </div>
+
+        <label for="" class="form-label col-lg-1">رقم الحاسب <span></span></label>
+        <div class="col-lg-5">
+          <input type="text" name="computer_number" class="form-control" autocomplete="off" value="<?php old('computer_number') ?>">
+      <?php error('computer_number') ?>
+        </div>
+    </div>
+
+
+<div class="row mb-3">
+
+<label for="" class="form-label col-lg-1">  البيان الأول <span></span></label>
+
+<div class="col-sm-5" style="background-color: #97ccd791;padding: 10px;">
+<?php 
+
+echo "<div class='d-flex flex-wrap jsutify-content-space-between'>";
+
+echo "<input type='radio' name='reason' class='form-check-input me-3' style=' width: 22px;height: 21px;' checked value='1'>";
+
+echo "<span style='margin: 0 10px;'>اليوم</span>"; 
+echo"<select name='sday' style='width: fit-content'>";
+$cd=date("d", time());
+for($i=1;$i<=31;$i++)
+{
+echo "<option value=".sprintf("%02d",$i);
+if($cd==$i)echo " selected";
+echo">".sprintf("%02d",$i);
+echo"</option>";
+}
+echo "</select>";
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='smonth'  style='width: fit-content'>";
+$cm=date("m");
+foreach($months as $k =>$v)
+{
+echo "<option value=".sprintf("%02d",$k);
+if($k==$cm) echo " selected";
+echo ">$k - $v</option>";
+}
+echo"</select>";
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='syear'  style='width: fit-content'>";
+
+if($fyear){
+
+echo "<option value=$fyear>$fyear</option>";
+
+} else {
+
+for($x=date("Y", time());$x>=date("Y", time())-3;$x--)
+{
+echo "<option value=$x>$x</option>";
+}
+}
+echo"</select>";
+
+
+echo "</div>";
+echo "</div>";
+
+?>
+
+<div class="col-sm-6" style="background-color: #97ccd791;padding: 10px;">
+<?php 
+echo "<div class='d-flex flex-wrap jsutify-content-space-between'>";
+echo "<span style='margin: 0 10px;'>اليوم</span>"; 
+echo"<select name='eday'  style='width: fit-content'>";
+$cd=date("d", time());
+for($i=1;$i<=31;$i++)
+{
+echo "<option value=".sprintf("%02d",$i);
+if($cd==$i)echo " selected";
+echo">".sprintf("%02d",$i);
+echo"</option>";
+}
+echo "</select>";
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='emonth'  style='width: fit-content'>";
+$cm=date("m");
+foreach($months as $k =>$v)
+{
+echo "<option value=".sprintf("%02d",$k);
+if($k==$cm) echo " selected";
+echo ">$k - $v</option>";
+}
+echo"</select>";
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='eyear'  style='width: fit-content'>";
+if($fyear){
+
+  echo "<option value=$fyear>$fyear</option>";
+  
+  } else {
+for($x=date("Y", time());$x>=date("Y", time())-3;$x--)
+{
+echo "<option value=$x>$x</option>";
+}
+  }
+echo"</select>";
+echo "</div>";
+echo "</div>";
+
+?>
+
+</div>
+
+
+<!--------------------------------------------------------------------------------->
+
+<div class="row mb-3">
+
+<label for="" class="form-label col-lg-1">  البيان الثاني <span></span></label>
+
+<div class="col-sm-5" style="background-color: #97ccd791;padding: 10px;">
+<?php 
+
+echo "<div class='d-flex flex-wrap jsutify-content-space-between'>";
+
+echo "<input type='radio' name='reason' class='form-check-input me-3' style=' width: 22px;height: 21px;' value='2'>";
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='smonth'  style='width: fit-content'>";
+$cm=date("m");
+foreach($months as $k =>$v)
+{
+echo "<option value=".sprintf("%02d",$k);
+if($k==$cm) echo " selected";
+echo ">$k - $v</option>";
+}
+echo"</select>";
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='syear'  style='width: fit-content'>";
+
+if($fyear){
+
+  echo "<option value=$fyear>$fyear</option>";
+  
+  } else {
+for($x=date("Y", time());$x>=date("Y", time())-10;$x--)
+{
+echo "<option value=$x>$x</option>";
+}
+  }
+echo"</select>";
+echo "</div>";
+echo "</div>";
+
+?>
+
+<div class="col-sm-6" style="background-color: #97ccd791;padding: 10px;">
+
+<?php 
+echo "<div class='d-flex flex-wrap jsutify-content-space-between '>";
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='emonth'  style='width: fit-content'>";
+$cm=date("m");
+foreach($months as $k =>$v)
+{
+echo "<option value=".sprintf("%02d",$k);
+if($k==$cm) echo " selected";
+echo ">$k - $v</option>";
+}
+echo"</select>";
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='eyear'  style='width: fit-content'>";
+
+if($fyear){
+
+  echo "<option value=$fyear>$fyear</option>";
+  
+  } else {
+
+for($x=date("Y", time());$x>=date("Y", time())-3;$x--)
+{
+echo "<option value=$x>$x</option>";
+}
+
+  }
+echo"</select>";
+echo "</div>";
+echo "</div>";
+
+?>
+
+<div class="row mt-5">
+<label for="" class="form-label col-sm-1 d-flex justify-content-center align-items-center ">بيان السند <span></span></label>
+    <div class="col-lg-11">
+      <textarea style="width: calc(100% + 38px);" class="form-control" rows="3" name="note" id="" cols="30" rows="10"> <?= old('note') ?></textarea>
+      <?php error('note') ?>
+
+    </div>
+</div>
+
+    <div class="row mt-3">
+     <label for="" class="form-label col-sm-11"></label>
+        <div class="col-lg-1" >
+          <input type="submit" name="save" class="btn btn-primary" value="حفظ" style="width: 100px;">
+        </div>
+    </div>
+    
+    </div>
+  </form>
+</table>
+</div>
+
+<?php
+}
+//////////////////////////////////////////////////////////////////////////
+///                         End Of Expense                  ///
+/////////////////////////////////////////////////////////////////////////
+
+elseif($do == "Expenses"){
+
+  echo "<div class='container'>";
+  echo "<h2 class='special-heading'>المصروفات</h2>";
+
+
+ $stmt = $pdo->prepare(" SELECT SUM(money_expensed) AS total FROM expenses WHERE fyear = year(CURRENT_DATE())");
+ $stmt->execute();
+ $res = $stmt->fetch();
+
+?>
+
+<div class="box main-items-heading text-center mt-2" style='display: flex; justify-content:space-around; align-items:centre;'>
+  <h6>إجمالي المصروفات : <span id='total-search' class="text-success"><?= $res['total'] == 0 ? 0 : $res['total'] ?></span> </h6>
+</div>
+
+  <form action="" method="POST" style='background-color: #eee;padding: 10px; border-radius: 10px;'>
+   <div class="row mb-2">
+   <label for="" class='col-lg-1'>العام المالي</label>
+   <div class="col-lg-3">
+     <select name="year" id="year" class='form-select'>
+       <?php
+       for($x = date("Y", time()); $x >= date("Y", time())-3; $x--){
+       echo "<option value=$x";
+       if (isset($_POST['year']) && $x == $_POST['year'] && $_POST['year'] != " ") {
+         echo " selected";
+     }
+       // if($x == $ay) echo " selected";
+         echo ">$x</option>";
+       }
+       
+ ?>
+     </select>
+   </div>
+ 
+   <label for="" class='col-lg-1'>الشهر</label>
+   <div class="col-lg-3">
+     <select name="month" id="month" class='form-select'>
+      <option value=""><-----------------------------------></option>
+       <?php
+ 
+ $months = array(1 => "يناير" , 2 => "فبراير", 3 => "مارس", 4 => "إبريل", 5 => "مايو", 6 => "يونيو",
+                 7 => "يوليو", 8 => "أغسطس", 9 => "سبتمبر", 10 => "أكتوبر", 11 => "نوفمبر", 12 => "ديسمبر");
+ 
+                 foreach ($months as $key => $value) {
+                 echo "<option value = $key";
+       
+                 echo "> [ " . $key . " ] - $value</option>";
+               }
+               
+ ?>
+     </select>
+   </div>
+   
+ <!-- Start First Row -->
+   <label for="" class='col-lg-1'>البند</label>
+   <div class="col-lg-3">
+     <select name="expense_type" id="expense_type" class='form-select'>
+     <option value=""><-----------------------------------></option>
+         <?php
+           $sql = " SELECT * FROM items";
+           $stmt = $pdo->prepare($sql);
+           $row = $stmt->execute();
+
+           while($rows = $stmt->fetch()){
+             echo "<option value=$rows[id]";
+             if (isset($_POST['expense_type']) && $rows['id'] == $_POST['expense_type'] && $_POST['expense_type'] != "no") {
+               echo " selected";
+           }
+             echo "> $rows[item_name]</option>";
+           }
+         ?>
+     </select>
+   </div>
+   </div>
+ 
+ <!-- Start Second Row -->
+   <div class="row mb-2">
+   <label for="" class='col-lg-1'>رقم الحاسب</label>
+   <div class="col-lg-3">
+    <input type="text" name="computer" id="computer" class="form-control" autocomplete="off" placeholder="رقم الحاسب الآلي...">
+   </div>
+ 
+   <label for="" class='col-lg-1'>رقم السند</label>
+   <div class="col-lg-3">
+   <input type="text" name="bond" id="bond" class="form-control" autocomplete="off" placeholder="بحث برقم سند واحد">
+   </div>
+ 
+   <label for="" class='col-lg-1'>المبلغ</label>
+   <div class="col-lg-3">
+    <input type="text" name="" id="money" class="form-control">
+   </div>
+ </div>
+ 
+ <!-- Start Third Row -->
+ <div class="row">
+
+ <label for="" class='col-lg-1'>المستفيد</label>
+   <div class="col-lg-3">
+    <input type="text" name="fullname" id="fullname" class="form-control" autocomplete="off" placeholder="البحث بالإسم...">
+   </div>
+
+ <label for="" class='col-lg-1'>أرقام سندات</label>
+ <div class="col-lg-3">
+ <textarea name="bonds" id="bonds" cols="30" rows="2" class="form-control" placeholder=" بحث بمجموعة سندات... مثال : رقم السند الأول - رقم السند الثاني"></textarea>
+  </div>
+
+  <label for="" class='col-lg-1'>بيان السند</label>
+  <div class="col-lg-3">
+ <textarea name="reason" id="reason" cols="30" rows="2" class="form-control"></textarea>
+   </div>
+ </div>
+ </div>
+ </form>
+ 
+ <!-- End Of Search Form -->
+ <?php
+ 
+ echo "<div class='container mt-3' >";
+
+ if(! isset($_POST['search'])){
+ 
+    $page = isset($_GET['page']) ? (int)$_GET['page'] : 1; // Get the current page number from the URL, default to 1 if not provided.
+    $recordsPerPage = 300; // Define how many records you want to show per page.
+    
+    // Calculate the OFFSET based on the current page and records per page.
+    $offset = ($page - 1) * $recordsPerPage;
+    
+    // Construct your SQL query with the LIMIT and OFFSET clauses.
+    $sql = " SELECT * FROM expenses WHERE created_at IS NOT NULL";
+
+
+    
+     $stmt = $pdo->prepare($sql);
+     $stmt->execute();
+     $results =  $stmt->fetchAll();
+ 
+     if($stmt->rowCount() === 0){
+ 
+         echo "<div class ='alert alert-danger'>لا يوجد لديك مصروفات لهذا العام </div>";
+ 
+     } else { ?>
+
+</div>
+
+<div class="container">
+
+      <div id="show_expenses">
+      <button type="button" id="button1" onclick="exportExpenses();" class="btn btn-primary btn-sm">تصدير لملف إكسل</button> 
+       <div class="table-responsive mt-3" style='max-height: 800px; overflow:auto' id="table-resposive">
+         <table class="table table-bordered table-striped users-table text-center" id="table1">
+           <tr>
+             <th>م</th>
+             <th>رقم السند</th>
+             <th>رقم الحاسب</th>
+             <th>تاريخ الإعداد</th>
+             <th>المستفيد</th>
+             <th>البند</th>
+             <th>المبلغ</th>
+             <th>بيان السند</th>
+             <!-- <th>الحالة</th> -->
+             </th>
+           </tr>
+           <?php 
+           $x = 1;
+           foreach($results as $rows){
+ 
+              echo "<tr class='bonds' style='vertical-align:middle;'>";
+              echo "<td> $x </td>";
+              echo "<td> $rows[id]  </td>";
+              echo "<td style='width:140px;'>"; if($rows['computer_id'] == " "){ echo " "; } else { echo $rows['computer_id']; } "</td>";
+              echo "<td style='width:140px;'>". print_my_date($rows['created_at']) ."</td>";
+ 
+              echo "<td style='width:120px;'>";
+               echo getBenificiary($pdo , $rows['beneficiary_id']);
+              echo "</td>";
+             
+              echo "<td style=' width: 350px; mso-number-format:\@'>" . $rows['reason'] . "</td>";
+
+              echo "<td style='width:150px;'> $rows[money_expensed] </td>";
+
+          
+ 
+             echo "<td style='width:140px;'> $rows[note]  </td>";
+
+
+            //  if($rows['is_completed'] == 1 && $rows['beneficiary_type'] == 1) {
+
+            //   echo "<td class='text-light' style='width:100px; background-color: #66C4BF;'> مكتمل </td>";
+            
+            // } elseif($rows['is_completed'] == 1 && $rows['beneficiary_type'] != 1) {
+            
+            //   echo "<td class='text-light' style='width:100px; background-color: #a578ab;'> مكتمل </td>";
+            
+            // } else {
+            
+            //  echo "<td>  </td>";
+            
+            // }
+
+
+             echo "</tr>";
+             $x++;
+           }
+           ?>
+     </table>
+       </div>
+      </div>
+</div>
+
+ <?php 
+ }
+ }
+ } elseif ($do == "EditRealExpense") {
+
+  if ($_SERVER['REQUEST_METHOD'] === "POST") {
+
+    $formErrors = array();
+
+    $id = clearInput($_POST['id']);
+    $year = clearInput($_POST['year']);
+    $month = clearInput($_POST['month']);
+    $btype = clearInput($_POST['bnumber']);
+    $itemid = clearInput($_POST['itemid']);
+    $bid = clearInput($_POST['bid']);
+    $money = clearInput($_POST['money']);
+    $computer_number = isset($_POST['computer_number']) && empty($_POST['computer_number']) ? NULL : $_POST['computer_number'];
+    $old_computer_number = clearInput($_POST['old_computer_number']);
+    $reason = clearInput($_POST['reason']);
+    $note =  $note = clearInput( str_replace(","," + ", $_POST['note']));
+
+    $is_completed = clearInput($_POST['is_completed']);
+    $is_printed = clearInput($_POST['is_printed']);
+
+
+    if($reason == 1) {
+
+      $sday   =   isset($_POST['sday']) && ! empty($_POST['sday']) ? clearInput($_POST['sday']) : NULL;
+      $smonth =   isset($_POST['smonth']) && ! empty($_POST['smonth']) ? clearInput($_POST['smonth']) : NULL;
+      $syear  =   isset($_POST['syear']) && ! empty($_POST['syear']) ? clearInput($_POST['syear']) : NULL;
+
+      $eday   =   isset($_POST['eday']) && ! empty($_POST['eday']) ? clearInput($_POST['eday']) : NULL;
+      $emonth =   isset($_POST['emonth']) && ! empty($_POST['emonth']) ? clearInput($_POST['emonth']) : NULL;
+      $eyear  =   isset($_POST['eyear']) && ! empty($_POST['eyear']) ? clearInput($_POST['eyear']) : NULL;
+
+    } else {
+
+      $smonth =   isset($_POST['smonth2']) && ! empty($_POST['smonth2']) ? clearInput($_POST['smonth2']) : NULL;
+      $syear  =   isset($_POST['syear2']) && ! empty($_POST['syear2']) ? clearInput($_POST['syear2']) : NULL;
+
+      $emonth =   isset($_POST['emonth2']) && ! empty($_POST['emonth2']) ? clearInput($_POST['emonth2']) : NULL;
+      $eyear  =   isset($_POST['eyear2']) && ! empty($_POST['eyear2']) ? clearInput($_POST['eyear2']) : NULL;
+
+    }
+
+
+    $reason = getReason($pdo , $itemid , $reason , $sday , $smonth , $syear , $eday , $emonth , $eyear);
+
+
+    if (empty($year)) {
+        $formErrors['year']['error1'] = 'يجب إختيار العام المالي';
+    }
+
+    if (empty($month)) {
+        $formErrors['month']['error1'] = 'يجب إختيار الشهر';
+    }
+
+    if (empty($btype) || $btype === " ") {
+
+        $formErrors['bnumber']['error1'] = 'يجب إختيار نوع المستفيد';
+    }
+
+    if (empty($itemid) || $itemid == "no") {
+
+        $formErrors['itemid']['error1'] = 'يجب إختيار البند';
+    }
+
+    if (empty($bid) || $bid == "no") {
+
+      $formErrors['bid']['error1'] = 'يجب إختيار المستفيد';
+  }
+
+    if (empty($money)) {
+        $formErrors['money']['error1'] = 'إدخال قيمة المبلغ المطلوب صرفه';
+    }
+
+    if (!empty($money) && !is_numeric($money)) {
+        $formErrors['money']['error2'] = 'المبلغ يجب أن يكون رقم ولا يقبل بيانات نصية';
+    }
+
+    if (!empty($money) && $money <= 0) {
+        $formErrors['money']['error3'] = 'المبلغ المصروف يجب أن يكون أكبر من صفر ولا يقبل قيمة سالبة';
+    }
+
+    if (!empty($computer_number)) {
+        if (!is_numeric($computer_number)) {
+            $formErrors['computer_number']['error2'] = 'رقم الحاسب يجب أن يكون رقم ولا يقبل بيانات نصية';
+        }
+
+        if ($computer_number <= 0) {
+            $formErrors['computer_number']['error3'] = 'رقم الحاسب يجب أن يكون أكبر من صفر ولا يقبل قيم سالبة';
+        }
+
+        if (!empty($computer_number)) {
+            $sql = " SELECT COUNT(*) FROM expenses WHERE computer_id = :compnum AND fyear = :fyear AND computer_id != :oldValue";
+            $stmt = $pdo->prepare($sql);
+            $stmt->bindParam(":compnum", $computer_number);
+            $stmt->bindParam(":fyear", $year);
+            $stmt->bindParam(":oldValue", $old_computer_number);
+            $stmt->execute();
+            $row_count = $stmt->fetchColumn();
+
+            if ($row_count > 0) {
+                $formErrors['computer_number']['error4'] = 'رقم الحاسب المدخل ' . $computer_number . ' مسجل سابقا للعام المالي ' . $year;
+            }
+        }
+    }
+
+
+    if(empty($note)){
+
+      $formErrors['note']['error1'] = 'يجب إدخال بيان السند';
+  }
+  
+  if(! empty($note)){
+  
+  if(strlen($note) < 20){
+  
+    $formErrors['note']['error2'] = 'بيان السند يجب أن لا يقل عن 20 حرف';
+  }
+  }
+
+    if (empty($reason)) {
+        $formErrors['reason']['error1'] = 'يجب إدخال بيان الصرف';
+    }
+
+
+    if (empty($formErrors)) {
+
+      
+      try{
+
+        if($is_completed == 0){
+
+        $updated_at  = date("Y-m-d H:i:s");
+        $updated_by  = $_SESSION['username'];
+
+        $sql = " UPDATE expenses SET fyear = :fyear ,
+                                     fmonth = :fmonth ,
+                                     beneficiary_type = :btype ,
+                                     itemid  = :itemid ,
+                                     beneficiary_id = :bid ,
+                                     money_expensed = :money_expensed ,
+                                     computer_id = :computer_id ,
+                                     sday        = :sday,
+                                     smonth      = :smonth,
+                                     syear       = :syear ,
+                                     eday        = :eday ,
+                                     emonth      = :emonth,
+                                     eyear       = :eyear,
+                                     reason = :reason ,
+                                     note = :note 
+                                     WHERE fyear = :fyear AND id = :id  ";
+
+
+        $stmt = $pdo->prepare($sql);
+
+        $stmt->bindParam(":fyear", $year);
+        $stmt->bindParam(":fmonth", $month);
+        $stmt->bindParam(":btype", $btype);
+        $stmt->bindParam(":itemid", $itemid);
+        $stmt->bindParam(":bid", $bid);
+        $stmt->bindParam(":money_expensed", $money);
+        $stmt->bindParam(":computer_id", $computer_number);
+
+        $stmt->bindParam(":sday", $sday);
+        $stmt->bindParam(":smonth", $smonth);
+        $stmt->bindParam(":syear", $syear);
+
+        $stmt->bindParam(":eday", $eday);
+        $stmt->bindParam(":emonth", $emonth);
+        $stmt->bindParam(":eyear", $eyear);
+
+        $stmt->bindParam(":reason", $reason);
+        $stmt->bindParam(":note", $note);
+        $stmt->bindParam(":fyear", $year);
+        $stmt->bindParam(":id", $id);
+        $stmt->execute();
+        $count = $stmt->rowCount();
+
+        if($count > 0 ){
+
+        // Update the expenses Table set updated_at and updated_by
+
+          $stmt = $pdo->prepare(" UPDATE expenses SET updated_at = :updated_at , updated_by = :updated_by WHERE id = :id AND fyear = :fyear ");
+          $stmt->bindParam(":updated_at", $updated_at);
+          $stmt->bindParam(":updated_by", $updated_by);
+          $stmt->bindParam(":id" , $id);
+          $stmt->bindParam(":fyear" , $year);
+          $stmt->execute();
+
+            $_SESSION['success'] = '<p class="alert alert-success">تم تعديل بيانات الصرف للسند رقم <span class="text-danger"> [ ' . $id . ' ]</span> بنجاح</p>';
+    
+            header("location: bonds.php?do=Bonds");
+
+            exit();
+
+    
+           } else {
+
+            $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تعديل بيانات الصرف</p>';
+
+    
+            header("location:bonds.php?do=Bonds");
+
+            exit();
+
+           }
+
+
+        } else {
+
+          $updated_at = date("Y-m-d H:i:s");
+          $updated_by  = $_SESSION['username'];
+          $last_expensed = date("Y-m-d");
+          $is_completed = 1;
+
+  
+          $sql = " UPDATE expenses SET fyear = :fyear ,
+                                       fmonth = :fmonth ,
+                                       beneficiary_type = :btype ,
+                                       itemid  = :itemid ,
+                                       beneficiary_id = :bid ,
+                                       money_expensed = :money_expensed ,
+                                       computer_id = :computer_id ,
+
+                                       sday        = :sday,
+                                       smonth      = :smonth,
+                                       syear       = :syear ,
+
+                                       eday        = :eday ,
+                                       emonth      = :emonth,
+                                       eyear       = :eyear,
+                                       reason = :reason ,
+                                       note   = :note,
+                                       is_completed  = :iscompleted 
+                                       WHERE fyear = :fyear AND id = :id  ";
+  
+          $stmt = $pdo->prepare($sql);
+  
+          $stmt->bindParam(":fyear", $year);
+          $stmt->bindParam(":fmonth", $month);
+          $stmt->bindParam(":btype", $btype);
+          $stmt->bindParam(":itemid", $itemid);
+          $stmt->bindParam(":bid", $bid);
+          $stmt->bindParam(":money_expensed", $money);
+          $stmt->bindParam(":computer_id", $computer_number);
+
+          $stmt->bindParam(":sday", $sday);
+          $stmt->bindParam(":smonth", $smonth);
+          $stmt->bindParam(":syear", $syear);
+
+          $stmt->bindParam(":eday", $eday);
+          $stmt->bindParam(":emonth", $emonth);
+          $stmt->bindParam(":eyear", $eyear);
+
+          $stmt->bindParam(":reason", $reason);
+          $stmt->bindParam(":note", $note);
+          $stmt->bindParam(":iscompleted", $is_completed);
+          $stmt->bindParam(":fyear", $year);
+          $stmt->bindParam(":id", $id);
+          $stmt->execute();
+          $count = $stmt->rowCount();
+  
+          if($count > 0 ){
+  
+          // Update the expenses Table set updated_at and updated_by
+  
+            $stmt = $pdo->prepare(" UPDATE expenses SET updated_at = :updated_at ,
+                                                        updated_by = :updated_by ,
+                                                        last_expensed = :lastexpensed 
+                                                        WHERE id = :id AND fyear = :fyear");
+
+            $stmt->bindParam(":updated_at", $updated_at);
+            $stmt->bindParam(":updated_by", $updated_by);
+            $stmt->bindParam(":lastexpensed", $last_expensed);
+            $stmt->bindParam(":id" , $id);
+            $stmt->bindParam(":fyear" , $year );
+            $stmt->execute();
+  
+              $_SESSION['success'] = '<p class="alert alert-success">تم تعديل  وإكمال جميع بيانات الصرف للسند رقم <span class="text-danger"> [ ' . $id . ' ]</span> بنجاح</p>';
+      
+              header("location: bonds.php?do=Bonds");
+  
+              exit();
+  
+      
+             } else {
+  
+              $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تعديل بيانات الصرف</p>';
+      
+              header("location:bonds.php?do=Bonds");
+  
+              exit();
+  
+             }
+        }
+
+      } catch(PDOException $e){
+
+         echo $e->getMessage();
+      }
+
+    }
+  }
+   
+  $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+  $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
+
+
+ // Validate url
+
+ $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+ $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
+
+ //if id is less than or equal to 0
+  if ($id <= 0) {
+      // Handle invalid or missing ID
+
+      echo "<div class='container mt-3'>";
+      echo "<div class='alert alert-danger'>رقم السند غير موجود</div>";
+      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+      echo "</div>";
+
+      header("refresh:5; url=bonds.php?do=Bonds");
+
+      exit;
+  }
+
+
+  // check if this id is exists in database and created_at is not null and booked_by != current user 
+
+  $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id  AND fyear = :fyear");
+  $stmt->bindParam( ":id" , $id);
+  $stmt->bindParam(":fyear" , $fyear);
+  $stmt->execute();
+
+  $count = $stmt->rowCount();
+  $rows = $stmt->fetch();
+
+  if ($count == 0) {
+
+      echo "<div class ='container mt-3'>";
+      echo "<div class='alert alert-danger'>السند رقم   : " . $id . ' غير موجود في قاعدة البيانات' . "</div>";
+      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+      echo "</div";
+
+      header("refresh:5; url=bonds.php?do=Bonds");
+      exit;
+  }
+
+
+
+  // check if this id exists in database and created_at is not null and booked_by != current user 
+
+  // $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id  AND fyear = :fyear AND created_at IS NOT NULL AND booked_by != :booked_by ");
+  // $stmt->bindParam( ":id" , $id);
+  // $stmt->bindParam(":fyear" , $fyear);
+  // $stmt->bindParam(":booked_by" , $_SESSION['username']);
+  // $stmt->execute();
+
+  // $count = $stmt->rowCount();
+  // $rows = $stmt->fetch();
+
+  // if ($count > 0) {
+
+  //     echo "<div class ='container mt-3'>";
+  //     echo "<div class='alert alert-danger'>ليس لديك الصلاحية لتعديل السند رقم  : " . $id . ' وذلك لإنه محجوز بواسطة موظف آخر' . "</div>";
+  //     echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+  //     echo "</div";
+
+  //     header("refresh:5; url=bonds.php?do=Bonds");
+
+  //     exit;
+  // }
+
+
+        // check if this id  exists in database and created_at is not null and booked_by != current user 
+
+        $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id  AND fyear = :fyear AND created_at IS NULL AND is_booked = 0");
+        $stmt->bindParam( ":id" , $id);
+        $stmt->bindParam(":fyear" , $fyear);
+        $stmt->execute();
+    
+        $count = $stmt->rowCount();
+        $rows = $stmt->fetch();
+      
+        if ($count > 0) {
+ 
+          echo "<div class ='container mt-3'>";
+          echo "<div class='alert alert-danger'>السند رقم : " . $id . ' غير محجوز يجب حجز السند ومن صرفه بعدها تعديله' . "</div>";
+          echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+          echo "</div";
+    
+          header("refresh:5; url=bonds.php?do=Bonds");
+ 
+          exit;
+      }
+
+
+  // check who tries to update is the owner and the 
+
+  $stmt = $pdo->prepare(" SELECT expenses.* , expenses.note FROM expenses
+                          INNER JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+                          WHERE expenses.id = :id AND expenses.fyear = :fyear");
+  $stmt->bindParam(":id", $id);
+  $stmt->bindParam(":fyear", $fyear);
+
+  $stmt->execute();
+  $count = $stmt->rowCount();
+
+  if ($count == 0) {
+      echo "<div class ='container mt-3'>";
+      echo "<div class='alert alert-danger'>لا توجد بيانات سند بهذا الرقم : " . $id . "</div>";
+      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المصروفات</div>";
+      echo "</div";
+
+      header("refresh:3; url=bonds.php?do=Bonds");
+
+      exit;
+  }
+
+  $result = $stmt->fetch();
+
+  echo "<div class='container'>";
+  echo "<h2 class='special-heading'>المصروفات </h2>";
+
+  echo '<h5 class="main-items-heading text-center mt-2">تعديل بيانات الصرف للسند رقم  [  <span class="text-danger">'.  $id . ' </span> ]  </h5>';
+
+?>
+
+<form action="<?php $_SERVER['PHP_SELF'] ?>"  method="POST" class="form-expenses">
+   <div class="content">
+   <div class="row mb-3">
+    <label for="" class='col-lg-1'>العام المالي</label>
+    <div class="col-lg-5">
+    <select name="year" class="form-select" id="year">
+    <?php
+    for ($x = date("Y", time()); $x >= date("Y", time()) - 3; $x--) {
+        echo "<option value='$x'";
+        
+        if (isset($_POST['year']) && $_POST['year'] == $x) {
+            echo " selected";
+        } elseif (!isset($_POST['year']) && isset($result['fyear']) && $result['fyear'] == $x) {
+            echo " selected";
+        }
+
+        echo "> $x </option>";
+    }
+    ?>
+</select>
+
+<?php error('year') ?>
+<input type="hidden" name="id" class="form-control" value="<?= $id ?>">
+</div>
+
+    <label for="" class='col-lg-1'>الشهر</label>
+    <div class="col-lg-5">
+    <select name="month" class="form-select" id="month">
+    <?php
+    $months = array(
+        1 => "يناير", 2 => "فبراير", 3 => "مارس", 4 => "إبريل", 5 => "مايو", 6 => "يونيو",
+        7 => "يوليو", 8 => "أغسطس", 9 => "سبتمبر", 10 => "أكتوبر", 11 => "نوفمبر", 12 => "ديسمبر"
+    );
+
+    foreach ($months as $key => $value) {
+        echo "<option value='$key'";
+        
+        if (isset($result['fmonth']) && $key == $result['fmonth']) {
+            echo " selected";
+        } elseif (
+            (isset($_POST['month']) && $key == $_POST['month'] && $_POST['month'] !== " ") ||
+            (!isset($_POST['month']) && $key == date("n"))
+        ) {
+            echo " selected";
+        }
+        
+        echo "> [ " . $key . " ] - $value</option>";
+    }
+    ?>
+</select>
+
+<?php error('month') ?>
+</div>
+</div>
+
+    <div class="row">
+        <label for="" class="form-label col-sm-1">نوع المستفيد  <span></span></label>
+        <div class="con" style="display: flex; background-color: #97ccd791; align-items: center; justify-content: center; width: calc(100% - 9%); margin-bottom: 25px; padding:10px;">
+        <div class="col-sm-3">
+
+  <select name="bnumber" id="bnumber" class="form-select">
+  <option value=""><-----------------------------------></option>
+  <?php
+    $sql = " SELECT * FROM beneficiaries_types";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute();
+
+    while ($rows = $stmt->fetch()) {
+      echo '<option value="' . $rows['beneficiary_id'] . '"';
+      
+      $selected = '';
+      
+      if (isset($_POST['bnumber']) && $_POST['bnumber'] == $rows['beneficiary_id']) {
+        $selected = 'selected';
+      } elseif (!isset($_POST['bnumber']) && $rows['beneficiary_id'] == $result['beneficiary_type']) {
+        $selected = 'selected';
+      }
+      
+      echo ' ' . $selected;
+      echo '>' . $rows['beneficiary'] . '</option>';
+    }
+  ?>
+</select>
+
+      <?php error('bnumber') ?>
+        </div>
+
+        <label for="" class="form-label col-sm-1">البند </label>
+        <div class="col-sm-3">
+        <select name="itemid" id="itemid2" class="form-select">
+  <option value="no"><-----------------------------------></option>
+  <?php
+    $sql = " SELECT * FROM items";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute();
+
+    while ($rows = $stmt->fetch()) {
+      echo '<option value="' . $rows['id'] . '"';
+      
+      $selected = '';
+      
+      if (isset($_POST['itemid']) && $_POST['itemid'] == $rows['id']) {
+        $selected = 'selected';
+      } elseif (!isset($_POST['itemid']) && $rows['id'] == $result['itemid']) {
+        $selected = 'selected';
+      }
+      
+      echo ' ' . $selected;
+      echo '>' . $rows['item_name'] . '</option>';
+    }
+  ?>
+</select>
+      <?php error('itemid') ?>
+        </div>
+
+
+    <label for="" class="form-label col-sm-1">المستفيد </label>
+        <div class="col-sm-3">
+        <select name="bid" id="bid2" class="form-select">
+  <option value="no"><-----------------------------------></option>
+  <?php
+    $sql = " SELECT * FROM beneficiaries ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute();
+
+    while ($rows = $stmt->fetch()) {
+      echo '<option value="' . $rows['id'] . '"';
+      
+      $selected = '';
+      
+      if (isset($_POST['bid']) && $_POST['bid'] == $rows['id']) {
+        $selected = 'selected';
+      } elseif (!isset($_POST['bid']) && $rows['id'] == $result['beneficiary_id']) {
+        $selected = 'selected';
+      }
+      
+      echo ' ' . $selected;
+      echo '>' . $rows['full_name'] . '</option>';
+    }
+  ?>
+</select>
+
+      <?php error('bid') ?>
+        </div>
+        </div>
+    </div>
+
+  
+    <div class="row ">
+    <label for="" class="form-label col-lg-1">المبلغ المصروف </label>
+        <div class="col-lg-5">
+          <input type="text" name="money" class="form-control" autocomplete="off" value="<?= old('money' , $result['money_expensed']) ?>">
+          <?php error('money') ?>
+        </div>
+
+        <label for="" class="form-label col-lg-1">رقم الحاسب </label>
+        <div class="col-lg-5">
+          <input type="hidden" name="old_computer_number" class="form-control" autocomplete="off" value="<?= old('computer_number', $result['computer_id'] ) ?>">
+          <input type="text" name="computer_number" class="form-control" autocomplete="off" value="<?= old('computer_number' , $result['computer_id']) ?>">
+      <?php error('computer_number') ?>
+        </div>
+    </div>
+
+<div class="row mb-3">
+
+<label for="" class="form-label col-lg-1">  البيان الأول <span></span></label>
+
+<div class="col-sm-5" style="background-color: #97ccd791;padding: 10px;">
+<?php 
+
+echo "<div class='d-flex flex-wrap jsutify-content-space-between'>";
+
+if(! is_null($result['sday'])){
+
+  echo "<input type='radio' name='reason' class='form-check-input me-3' style='width: 22px; height: 21px;' value='1' checked >";
+
+} else {
+
+  echo "<input type='radio' name='reason' class='form-check-input me-3' style='width: 22px; height: 21px;' value='1' >";
+
+}
+
+
+echo "<span style='margin: 0 10px;'>اليوم</span>"; 
+
+echo "<select name='sday' style='width: fit-content'>";
+
+$cd = date("d", time());
+
+for ($i = 1; $i <= 31; $i++) {
+
+    echo "<option value='" . sprintf("%02d", $i) . "'";
+    
+    // Check if $result['sday'] exists and if it matches the current $i
+    if (isset($result['sday']) && $result['sday'] == $i) {
+
+        echo " selected";
+    }
+    
+    echo ">" . sprintf("%02d", $i) . "</option>";
+}
+
+echo "</select>";
+
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+
+echo "<select name='smonth' style='width: fit-content'>";
+
+$cm = date("m");
+
+foreach ($months as $k => $v) {
+    echo "<option value='" . sprintf("%02d", $k) . "'";
+
+    // Check if $result['smonth'] exists and if it matches the current $k
+    if (isset($result['smonth']) && $result['smonth'] == $k) {
+
+        echo " selected";
+    }
+
+    echo ">$k - $v</option>";
+}
+
+echo "</select>";
+
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='syear' style='width: fit-content'>";
+
+$currentYear = date("Y", time());
+
+for ($x = $currentYear; $x >= $currentYear - 3; $x--) {
+    echo "<option value='$x'";
+    
+    // Check if $result['syear'] exists and if it matches the current $x
+    if (isset($result['syear']) && $result['syear'] == $x) {
+        echo " selected";
+    }
+
+    echo ">$x</option>";
+}
+
+echo "</select>";
+
+echo "</div>";
+echo "</div>";
+
+?>
+
+<div class="col-sm-6" style="background-color: #97ccd791;padding: 10px;">
+<?php 
+echo "<div class='d-flex flex-wrap jsutify-content-space-between'>";
+echo "<span style='margin: 0 10px;'>اليوم</span>"; 
+echo "<select name='eday' style='width: fit-content'>";
+
+$cd = date("d", time());
+
+for ($i = 1; $i <= 31; $i++) {
+    echo "<option value='" . sprintf("%02d", $i) . "'";
+    
+    // Check if $result['sday'] exists and if it matches the current $i
+    if (isset($result['eday']) && $result['eday'] == $i) {
+        echo " selected";
+    }
+    
+    echo ">" . sprintf("%02d", $i) . "</option>";
+}
+
+echo "</select>";
+
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='emonth' style='width: fit-content'>";
+
+$cm = date("m");
+foreach ($months as $k => $v) {
+    echo "<option value='" . sprintf("%02d", $k) . "'";
+
+    // Check if $result['smonth'] exists and if it matches the current $k
+    if (isset($result['emonth']) && $result['emonth'] == $k) {
+        echo " selected";
+    }
+
+    echo ">$k - $v</option>";
+}
+
+echo "</select>";
+
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='eyear' style='width: fit-content'>";
+
+$currentYear = date("Y", time());
+
+for ($x = $currentYear; $x >= $currentYear - 3; $x--) {
+    echo "<option value='$x'";
+    
+    // Check if $result['syear'] exists and if it matches the current $x
+    if (isset($result['eyear']) && $result['eyear'] == $x) {
+        echo " selected";
+    }
+
+    echo ">$x</option>";
+}
+
+echo "</select>";
+echo "</div>";
+echo "</div>";
+
+?>
+
+</div>
+
+
+<!--------------------------------------------------------------------------------->
+
+<div class="row mb-3">
+
+<label for="" class="form-label col-lg-1">  البيان الثاني <span></span></label>
+
+<div class="col-sm-5" style="background-color: #97ccd791;padding: 10px;">
+<?php 
+
+echo "<div class='d-flex flex-wrap jsutify-content-space-between'>";
+
+if(is_null($result['sday'])){
+
+  echo "<input type='radio' name='reason' class='form-check-input me-3' style='width: 22px; height: 21px;' value='2' checked >";
+
+} else {
+
+  echo "<input type='radio' name='reason' class='form-check-input me-3' style='width: 22px; height: 21px;' value='2' >";
+
+}
+
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='smonth2' style='width: fit-content'>";
+
+$cm = date("m");
+foreach ($months as $k => $v) {
+    echo "<option value='" . sprintf("%02d", $k) . "'";
+
+    // Check if $result['smonth'] exists and if it matches the current $k
+    if (isset($result['smonth']) && $result['smonth'] == $k) {
+        echo " selected";
+    }
+
+    echo ">$k - $v</option>";
+}
+
+echo "</select>";
+
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='syear2' style='width: fit-content'>";
+
+$currentYear = date("Y", time());
+
+for ($x = $currentYear; $x >= $currentYear - 3; $x--) {
+    echo "<option value='$x'";
+    
+    // Check if $result['syear'] exists and if it matches the current $x
+    if (isset($result['syear']) && $result['syear'] == $x) {
+        echo " selected";
+    }
+
+    echo ">$x</option>";
+}
+
+echo "</select>";
+
+echo "</div>";
+echo "</div>";
+
+?>
+
+<div class="col-sm-6" style="background-color: #97ccd791;padding: 10px;">
+
+<?php 
+echo "<div class='d-flex flex-wrap jsutify-content-space-between '>";
+
+echo "<span style='margin: 0 10px;'>الشهر</span>";
+echo "<select name='emonth2' style='width: fit-content'>";
+
+$cm = date("m");
+foreach ($months as $k => $v) {
+    echo "<option value='" . sprintf("%02d", $k) . "'";
+
+    // Check if $result['smonth'] exists and if it matches the current $k
+    if (isset($result['emonth']) && $result['emonth'] == $k) {
+        echo " selected";
+    }
+
+    echo ">$k - $v</option>";
+}
+
+echo "</select>";
+
+echo "<span style='margin: 0 10px;'>السنة</span>";
+
+echo "<select name='eyear2' style='width: fit-content'>";
+
+$currentYear = date("Y", time());
+
+for ($x = $currentYear; $x >= $currentYear - 3; $x--) {
+    echo "<option value='$x'";
+    
+    // Check if $result['syear'] exists and if it matches the current $x
+    if (isset($result['eyear']) && $result['eyear'] == $x) {
+        echo " selected";
+    }
+
+    echo ">$x</option>";
+}
+
+echo "</select>";
+
+echo "</div>";
+echo "</div>";
+
+?>
+
+<div class="row mt-5">
+<label for="" class="form-label col-sm-1 d-flex justify-content-center align-items-center ">بيان السند <span></span></label>
+    <div class="col-lg-11">
+      <textarea style="width: calc(100% + 38px);" class="form-control" rows="3" name="note" id="" cols="30" rows="10"><?= old('note', $result['note']) ?></textarea>
+      <?php error('note') ?>
+    </div>
+</div>
+
+ <?php 
+    $stmt = $pdo->prepare(" SELECT is_completed FROM expenses WHERE fyear = year(CURDATE()) AND id = :id" );
+    $stmt->bindParam(":id", $id);
+    $stmt->execute();
+    $rows = $stmt->fetch();
+
+  ?>
+
+<?php  
+
+    // if The Bond is Completed do show the option to edit it a gain to not completed 
+
+if($rows['is_completed'] == 0 ){ ?>
+    <div class="row mt-5">
+    <label for="" class="form-label col-sm-1">حالة السند : </label>
+    <div class="con" style="display: flex; background-color: #97ccd791; align-items: center; justify-content: center; width: calc(100% - 9%); margin-bottom: 25px;">
+        <div class="col-sm-1">
+            <input type="radio" class="form-check-input" name="is_completed" value="0" <?= $rows['is_completed'] == 0 ? ' checked' : '' ?>>
+        </div>
+        <label for="" class="form-label col-sm-4">غير مكتمل</label>
+        <div class="col-sm-1">
+            <input type="radio" class="form-check-input" name="is_completed" value="1" <?= $rows['is_completed'] == 1 ? ' checked' : '' ?>>
+        </div>
+        <label for="" class="form-label col-sm-4">مكتمل</label>
+    </div>
+
+
+<?php }  ?>
+
+
+
+<div class="row mt-3">
+     <label for="" class="form-label col-sm-11"></label>
+        <div class="col-lg-1" >
+          <input type="submit" name="save" class="btn btn-primary" value="تعديل" style="width: 100px;">
+        </div>
+    </div>
+
+    </div>
+</div>
+    </div>
+  </form>
+<?php
+} elseif($do == "ViewExpense"){
+
+  $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+  $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
+
+
+  if($id <= 0){
+
+     // Handle invalid or missing ID
+     echo "<div class='container mt-3'>";
+
+     echo "<div class='alert alert-danger'>رقم سند الصررف $id غير موجود</div>";
+     echo "<div class='alert alert-info'>سيتم تحويلك لصفحة أنواع بيانات الصرف</div>";
+     echo "</div>";
+ 
+     header("refresh:3; url=expenses.php?do=Expenses");
+     exit;
+
+  }
+
+  // $stmt = $pdo->prepare(" SELECT expenses.*, beneficiaries.*, items.*, beneficiaries_types.*, expenses.id, expenses.note
+  // FROM expenses
+  // LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+  // LEFT JOIN items ON items.id = expenses.itemid
+  // LEFT JOIN beneficiaries_types ON beneficiaries_types.beneficiary_id = expenses.beneficiary_type
+  // WHERE expenses.id = ?
+  // ");
+
+$stmt = $pdo->prepare(" SELECT expenses.fyear , expenses.id , expenses.fmonth , beneficiaries.beneficiary_number , beneficiaries_types.beneficiary, 
+                        beneficiaries.full_name , items.item_name , expenses.money_expensed  , expenses.computer_id , expenses.is_completed , expenses.reason , expenses.note ,
+                        expenses.created_at , expenses.created_by , expenses.updated_at , expenses.updated_by , expenses.last_expensed 
+
+      FROM expenses
+      LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+      LEFT JOIN items ON items.id = expenses.itemid
+      LEFT JOIN beneficiaries_types ON beneficiaries_types.beneficiary_id = expenses.beneficiary_type
+      WHERE expenses.id = :id AND expenses.fyear = :fyear
+");
+
+
+  $stmt->bindParam(":id" , $id);
+  $stmt->bindParam(":fyear" , $fyear);
+
+  $stmt->execute();
+  $count = $stmt->rowCount();
+  $rows = $stmt->fetch();
+
+  if($count == 0){
+
+    echo "<div class='container mt-3'>";
+    echo "<div class='alert alert-danger'>لا يوجد سند برقم  : " . $id . "</div>";
+    echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المصروفات</div>";
+    echo "</div>";
+
+    header("refresh:3; url=expenses.php?do=Expenses");
+    exit;
+  } 
+
+
+  echo "<div class='container'>";
+  echo "<h2 class='special-heading'>المصروفات </h2>";
+
+  echo "<div class='mb-3 mb-heading' >";
+
+  ?>
+
+<div class="container p-4 shadow mx-auto">
+  <div class="row">
+    <div class="col-lg-12">
+      <div class="bg-light p-4">
+        <h5 class="text-center bg-primary text-white p-3 mb-4">تفاصيل السند</h5>
+        <table class="table table-bordered">
+          <tr>
+            <th style='width:250px;'>السنة المالية</th>
+            <td><?= $rows['fyear'] ?> م</td>
+          </tr>
+          <tr>
+            <th>رقم السند</th>
+            <td><?= $rows['id'] ?></td>
+          </tr>
+          <tr>
+            <th>الشهر</th>
+            <td><?= passMonthNumber($rows['fmonth']) ?></td>
+          </tr>
+          <tr>
+            <th>نوع المستفيد</th>
+            <td><?= $rows['beneficiary'] ?></td>
+          </tr>
+          <tr>
+            <th>رقم المستفيد</th>
+            <td><?= $rows['beneficiary_number'] ?></td>
+          </tr>
+          <tr>
+            <th>إسم المستفيد</th>
+            <td><?= $rows['full_name'] ?></td>
+          </tr>
+          <tr>
+            <th>البند</th>
+            <td><?= $rows['item_name'] ?></td>
+          </tr>
+          <tr>
+            <th>المبلغ المصروف</th>
+            <td><?= $rows['money_expensed'] ?></td>
+          </tr>
+          <tr>
+            <th>رقم الحاسب</th>
+            <td><?= empty($rows['computer_id']) ? "لم يتم تسجيله بعد" : $rows['computer_id'] ?></td>
+          </tr>
+          <tr>
+            <th>حالة الصرف</th>
+            <td>
+              <?php if ($rows['is_completed'] == 0) { ?>
+                <span class='text-danger'>غير مكتمل</span>
+              <?php } else { ?>
+                <span class='text-success'>مكتمل</span>
+              <?php } ?>
+            </td>
+          </tr>
+          <tr>
+            <th>البيان</th>
+            <td><?= $rows['reason'] ?></td>
+          </tr>
+          <tr>
+            <th>ملاحظات</th>
+            <td><?= $rows['note'] ?></td>
+          </tr>
+          <tr>
+            <th>تاريخ إعداد السند</th>
+            <td><?= print_my_date($rows['created_at']) ?></td>
+          </tr>
+          <tr>
+            <th>قام باعداد السند</th>
+            <td><?= staff_name($pdo, $rows['created_by']) ?></td>
+          </tr>
+          <tr>
+            <th>تاريخ تعديل السند</th>
+            <td><?= print_my_date($rows['updated_at']) ?></td>
+          </tr>
+          <tr>
+            <th>قام بتعديل السند</th>
+            <td><?= staff_name($pdo, $rows['updated_by'], "update") ?></td>
+          </tr>
+          <tr>
+            <th>تاريخ الصرف النهائي للمستفيد</th>
+            <td><?= $rows['last_expensed'] == "NULL" ? "في إنتظار التعديل على بيانات الصرف حتى يكتمل ..." : print_my_date($rows['last_expensed']) ?></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<?php
+} elseif($do == "EmptyExpense"){
+
+  
+  $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+  $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
+
+
+  if ($id <= 0) {
+      // Handle invalid or missing ID
+      echo "<div class='container mt-3'>";
+      echo "<div class='alert alert-danger'>رقم السند غير موجود</div>";
+      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+      echo "</div>";
+
+      header("refresh:3; url=bonds.php?do=Bonds");
+      exit;
+  }
+
+  $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id ");
+  $stmt->bindParam(":id", $id);
+
+  $stmt->execute();
+  $count = $stmt->rowCount();
+
+  if ($count == 0) {
+      echo "<div class ='container mt-3'>";
+      echo "<div class='alert alert-danger'>لا توجد بيانات سند بهذا الرقم : " . $id . "</div>";
+      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+      echo "</div";
+
+      header("refresh:3; url=bonds.php?do=Bonds");
+
+      exit;
+  }
+
+  
+  try{
+
+    $null = NULL;
+    $booked = 0;
+    $completed = 0;
+
+
+    $sql = " UPDATE expenses SET fmonth           = :fmonth,
+                                 beneficiary_type = :btype ,
+                                 itemid           = :itemid ,
+                                 beneficiary_id = :bid ,
+                                 money_expensed = :money_expensed,
+                                 computer_id    = :computer,
+                                 sday           = :sday    ,
+                                 smonth         = :smonth  ,
+                                 syear          = :syear   , 
+                                 eday           = :eday    ,
+                                 emonth         = :emonth  ,
+                                 eyear          = :eyear  , 
+                                 reason         = :reason ,
+                                 note           = :note   ,
+                                 created_at     = :created_at ,
+                                 created_by     = :created_by ,
+                                 updated_at     = :updated_at ,
+                                 updated_by     = :updated_by ,
+                                 is_completed   = :iscompleted,
+                                 is_booked      = :isbooked   ,
+                                 booked_by      = :booked_by  
+                                 WHERE id = :id AND fyear = :fyear ";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->bindParam(":fmonth", $null);
+    $stmt->bindParam(":btype", $null);
+    $stmt->bindParam(":itemid", $null);
+    $stmt->bindParam(":bid", $null);
+    $stmt->bindParam(":money_expensed", $null);
+    $stmt->bindParam(":computer", $null);
+    $stmt->bindParam(":sday", $null);
+    $stmt->bindParam(":smonth", $null);
+    $stmt->bindParam(":syear", $null);
+    $stmt->bindParam(":eday", $null);
+    $stmt->bindParam(":emonth", $null);
+    $stmt->bindParam(":eyear", $null);
+    $stmt->bindParam(":reason", $null);
+    $stmt->bindParam(":note", $null);
+    $stmt->bindParam(":created_at", $null);
+    $stmt->bindParam(":created_by", $null);
+    $stmt->bindParam(":updated_at", $null);
+    $stmt->bindParam(":updated_by", $null);
+    $stmt->bindParam(":iscompleted", $completed);
+    $stmt->bindParam(":isbooked", $booked);
+    $stmt->bindParam(":booked_by", $null);
+    $stmt->bindParam(":id", $id);
+    $stmt->bindParam(":fyear", $fyear);
+
+
+    $stmt->execute();
+    $count = $stmt->rowCount();
+
+    if($count > 0){
+
+      $_SESSION['success'] = '<p class="alert alert-success">تم تفريغ السند رقم ' . $id . ' من البيانات </p>';
+        
+      header('Location: bonds.php?do=Bonds');
+      exit;
+    } else {
+
+        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم يتم تفريغ بيانات السند</p>';
+  
+      header('Location: bonds.php?do=Bonds');
+        exit;
+
+      }
+    } catch(PDOException $e){
+
+        echo $e->getMessage();
+    }
+    
+  
+}
+
+include  "includes/footer.php";
+
+}
+
+
+else{
+  header("location: index.php");
+}
+
+
+ob_end_flush();
+
+?>
+
+
+

@@ -1,0 +1,245 @@
+<?php
+
+session_start();
+
+require "./includes/dbconnect.php";
+require "./includes/functions.php";
+
+
+if (isset($_POST['itemName']) && !empty($_POST['itemName'])) {
+  
+  $itemName = "%" . $_POST['itemName'] . "%";
+
+  // Assuming you have a database connection established using PDO
+  try {
+    
+    $sql = "SELECT * FROM items WHERE item_name LIKE :itemname";
+    $stmt = $pdo->prepare($sql);
+    $stmt->bindParam(":itemname", $itemName);
+    $stmt->execute();
+
+    $searchResults = $stmt->fetchAll(PDO::FETCH_ASSOC); // Assuming an associative array
+
+    $html = ""; // Initialize empty HTML string
+
+    if (count($searchResults) > 0) {
+      $html .= "<div class='table-responsive filtered_devices'>";
+      $html .= "<table class='table-bordered table-striped text-center users-table'>";
+      $html .= "<tr>";
+      $html .= "<th>م</th>";
+      $html .= "<th>رقم البند</th>";
+      $html .= "<th>إسم البند</th>";
+      $html .= "<th>ملاحظات</th>";
+      $html .= "<th>العمليات</th>";
+      $html .= "</tr>";
+
+      $x = 1;
+      foreach ($searchResults as $item) {
+        $html .= "<tr>";
+        $html .= "<td>$x</td>";
+        $html .= "<td>" . $item['id'] . "</td>";
+        $html .= "<td>" . $item['item_name'] . "</td>";
+        $html .= "<td>" . $item['note'] . "</td>";
+        $html .= "<td>";
+        $html .= "<a class='btn btn-primary btn-sm' href='items.php?do=EditItem&id=" . $item['id'] . "' title='تعديل'><i class='fa fa-edit ms-2'> &nbsp;</i></a>";
+        $html .= "<a class='btn btn-danger btn-sm confirm' href='items.php?do=DeleteItem&id=" . $item['id'] . "' title='حذف'><i class='fa fa-trash ms-2'>&nbsp;</i></a>";
+        $html .= "</td>";
+        $html .= "</tr>";
+        $x++;
+      }
+
+      $html .= "</table>";
+      $html .= "</div>";
+    } else {
+      $html .= '<div class="container mt-3">';
+      $html .= '<div class="alert alert-danger mt-2">لا توجد بنود صرف</div>';
+      $html .= '</div>';
+    }
+
+    echo $html; // Echo the generated HTML
+
+  } catch(PDOException $e) {
+    echo '<div class="alert alert-danger">';
+
+  }
+}
+
+
+
+
+
+
+
+// Beneficiaries Page Search for beneficiary with Name OR NUMBER or phone
+
+if(isset($_POST['bdetails']) && ! empty($_POST['bdetails'])){
+
+   $bnumber = $_POST['bdetails'];
+   $bname =   "%".$_POST['bdetails']."%";
+   $phone =   $_POST['bdetails'];
+
+    $sql = " SELECT * FROM beneficiaries WHERE beneficiary_number = :bnumber OR full_name LIKE :fullname OR phone = :phone";
+    $stmt = $pdo->prepare($sql);
+    $stmt->bindParam(":bnumber", $bnumber);
+    $stmt->bindParam(":fullname", $bname);
+    $stmt->bindParam(":phone", $phone);
+    $stmt->execute();
+
+if($stmt->rowCount() > 0){
+
+     $res = $stmt->fetchAll(); ?>
+
+<div class="table-responsive filtered_devices">
+<table class="table-bordered table-striped text-center users-table">
+  <tr>
+    <th>م</th>
+    <th>رقم المستفيد</th>
+    <th>إسم المستفيد</th>
+    <th>الهاتف</th>
+    <th>الملاحظات</th>
+    <th>تاريخ آخر تعديل</th>
+    <th>قام بالتعديل</th>
+    <th>العمليات</th>
+  </tr>
+<?php
+$x = 1;
+
+foreach($res as $arr){
+echo "<tr>";
+echo "<td>$x</td>";
+echo "<td>$arr[beneficiary_number]</td>";
+echo "<td>$arr[full_name]</td>";
+echo "<td>$arr[phone]</td>";
+echo "<td class='message-cell' title='$arr[note]'>$arr[note]</td>";
+echo "<td>";
+if($arr['updated_at'] == NULL){
+
+    echo "لا يوجد";
+
+} else {
+     
+  echo print_my_date($arr['updated_at']);
+} 
+echo"</td>";
+echo "<td>";
+
+if($arr['updated_by'] == NULL){
+
+  echo "لا يوجد";
+
+} else {
+
+echo staff_name($pdo , $arr['updated_by']);
+
+}
+
+echo "</td>";
+echo "<td>";
+echo "<a  class='btn btn-success btn-sm' href='beneficiaries.php?do=ViewBeneficiary&id=".$arr['id']."' title='عرض تفاصيل المستفيد '><i class='fa fa-eye ms-2'> &nbsp;</i></a>";
+
+echo "<a  class='btn btn-info btn-sm' href='beneficiaries.php?do=AddItems&id=".$arr['id']."' title='تخصيص بنود'><i class='fa fa-plus ms-2'> &nbsp;</i></a>";
+
+echo "<a  class='btn btn-primary btn-sm'   href='beneficiaries.php?do=EditBeneficiary&id=".$arr['id']."' title='تعديل'><i class='fa fa-edit ms-2'> &nbsp;</i></a>";
+if($_SESSION['role'] == 1){
+echo "<a class='btn btn-danger btn-sm confirm' href='beneficiaries.php?do=DeleteBeneficiary&id=".$arr['id']."' title='حذف'><i class='fa fa-trash ms-2'>&nbsp;</i></a>";
+}
+echo "</td>";
+echo"</tr>";
+
+$x++;
+
+} 
+
+echo "</table>";
+echo "</div>";
+
+} else {
+
+echo '<div class="container mt-3">';
+echo '<div class="alert alert-danger mt-2">لا توجد نتائج تطابق بحثك</div>';
+echo '</div>';
+}
+
+echo "</div>";
+}
+  
+
+
+// Fetch Items According to the Beneficary_type
+
+
+if (isset($_POST['Btype'])) {
+  $output = '<option value="no"><-----------------------------------></option>';
+
+  $sql = " SELECT items.id, items.item_name FROM items INNER JOIN items_beneficiaries ON items_beneficiaries.itemid = items.id 
+           WHERE items_beneficiaries.btype = :id group by items_beneficiaries.itemid  ";
+  $stmt = $pdo->prepare($sql);
+  $stmt->bindParam(':id', $_POST['Btype'], PDO::PARAM_INT); // Assuming :id is an integer
+
+  if ($stmt->execute()) {
+    $res = $stmt->fetchAll();
+
+    if (count($res) > 0) {
+      foreach ($res as $row) {
+        // Check if the current option value matches the submitted value
+        $selected = ($_POST['itemid'] == $row['id']) ? ' selected' : '';
+
+        $output .= '<option value="' . $row['id'] . '" style="color: blue;" ' . $selected . '>' . $row['item_name'] . '</option>';
+      }
+
+      echo $output;
+    } else {
+      echo '<option value="no" style="color: red;">لا توجد بنود تخص نوع المستفيد الذي أخترته</option>';
+    }
+  } else {
+    echo '<option value="no">حدث خطأأثناء جلب البيانات</option>';
+  }
+} else {
+  // Handle the case when $_POST['Btype'] is not set
+}
+
+
+
+
+// Fetch Benificiaries According to The type 
+
+
+if (isset($_POST['Itemid'])) {
+
+  $output = '<option value="no"><-----------------------------------></option>';
+
+  $sql = " SELECT beneficiaries.id , beneficiaries.full_name FROM beneficiaries INNER JOIN
+  items_beneficiaries ON items_beneficiaries.beneficiary_id  = beneficiaries.id
+  WHERE items_beneficiaries.itemid = :id ";
+
+  $stmt = $pdo->prepare($sql);
+
+  $stmt->bindParam(':id',   $_POST['Itemid'], PDO::PARAM_INT);
+
+
+  if ($stmt->execute()) {
+
+    $res = $stmt->fetchAll();
+
+    if (count($res) > 0) {
+
+      foreach ($res as $row) {
+
+        $output .= '<option value="' . $row['id'] . '" style="color: blue;">' . $row['full_name'] . '</option>';
+      }
+
+      echo $output;
+
+    } else {
+
+      echo '<option value="no" style="color: red;">لا يوجد مستفيدون يتبعون البند الذي إخترته</option>';
+    }
+  } else {
+
+    echo '<option value="no">حدث خطأأثناء جلب البيانات</option>';
+  }
+} else {
+}
+?>
+
+
