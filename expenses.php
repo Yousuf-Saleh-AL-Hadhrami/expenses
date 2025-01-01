@@ -72,7 +72,7 @@ if($do == "Expense"){
 
       if(empty($year)){
 
-         $formErrors['year']['error1'] = 'يجب إختيار العام المالي';
+         $formErrors['year']['error1'] = 'يجب إختيار السنة المالية';
       }
 
       if(empty($month)){
@@ -477,7 +477,7 @@ header("refresh:3; url=bonds.php?do=EmptyBonds");
    <div class="content">
 
    <div class="row mb-3">
-    <label for="" class='col-lg-1'>العام المالي</label>
+    <label for="" class='col-lg-1'>السنة المالية</label>
     <div class="col-lg-5">
     <select name="year" class="form-select" id="year">
     <?php
@@ -817,7 +817,7 @@ elseif($do == "Expenses"){
 
   <form action="" method="POST" style='background-color: #eee;padding: 10px; border-radius: 10px;'>
    <div class="row mb-2">
-   <label for="" class='col-lg-1'>العام المالي</label>
+   <label for="" class='col-lg-1'>السنة المالية</label>
    <div class="col-lg-3">
      <select name="year" id="year" class='form-select'>
        <?php
@@ -919,8 +919,6 @@ elseif($do == "Expenses"){
  
  echo "<div class='container mt-3' >";
 
- if(! isset($_POST['search'])){
- 
     $page = isset($_GET['page']) ? (int)$_GET['page'] : 1; // Get the current page number from the URL, default to 1 if not provided.
     $recordsPerPage = 300; // Define how many records you want to show per page.
     
@@ -930,8 +928,6 @@ elseif($do == "Expenses"){
     // Construct your SQL query with the LIMIT and OFFSET clauses.
     $sql = " SELECT * FROM expenses WHERE created_at IS NOT NULL";
 
-
-    
      $stmt = $pdo->prepare($sql);
      $stmt->execute();
      $results =  $stmt->fetchAll();
@@ -1011,7 +1007,6 @@ elseif($do == "Expenses"){
 
  <?php 
  }
- }
  } elseif ($do == "EditRealExpense") {
 
   if ($_SERVER['REQUEST_METHOD'] === "POST") {
@@ -1059,7 +1054,7 @@ elseif($do == "Expenses"){
 
 
     if (empty($year)) {
-        $formErrors['year']['error1'] = 'يجب إختيار العام المالي';
+        $formErrors['year']['error1'] = 'يجب إختيار السنة المالية';
     }
 
     if (empty($month)) {
@@ -1445,7 +1440,7 @@ elseif($do == "Expenses"){
 <form action="<?php $_SERVER['PHP_SELF'] ?>"  method="POST" class="form-expenses">
    <div class="content">
    <div class="row mb-3">
-    <label for="" class='col-lg-1'>العام المالي</label>
+    <label for="" class='col-lg-1'>السنة المالية</label>
     <div class="col-lg-5">
     <select name="year" class="form-select" id="year">
     <?php

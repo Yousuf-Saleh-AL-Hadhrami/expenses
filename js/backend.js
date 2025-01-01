@@ -400,3 +400,29 @@ function exportExpenses(){
 }
 
 
+/************************************************ */
+
+$(document).ready(function() {
+  // When the year is changed
+  $('#year').change(function() {
+    // Get the selected year
+    var selectedYear = $('#year').val();
+
+    // Update the displayed year in the #financial_year div
+    $('#financial_year').html(selectedYear);
+
+    // Send AJAX request to get available bonds for the selected year
+    $.ajax({
+      url: 'ajax2.php', // URL to your PHP script that processes the request
+      method: 'GET',
+      data: { year: selectedYear, action: 'fetch_bonds' }, // Send the selected year to the server
+      success: function(response) {
+        // Update the #details div with the response data
+        $('#details').html(response);
+      },
+      error: function() {
+        alert('حدثت مشكلة لا يمكن جلب بيانات السندات المتاحة للحجز.');
+      }
+    });
+  });
+});
