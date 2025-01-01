@@ -1972,10 +1972,11 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                         <div class="container">
 
                                           <div class='container mb-2'>
-                                            <a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary me-1'>بحث</a>
-                                            <a href='bonds.php?do=PrintSentBonds' class='btn btn-primary'>طباعة</a>
-
+                                          <a href='bonds.php?do=ViewSentBonds' class='btn btn-info btn-sm me-1'>بحث</a>
+                                          <a href='bonds.php?do=PrintSentBonds' class='btn btn-secondary btn-sm me-1'>طباعة</a>
+                                          <a href='bonds.php?do=SendBonds' class='btn btn-primary btn-sm '>تصدير سندات</a>
                                           </div>
+
 
                                           <h4 class="text-center bg-secondary py-2 text-white" style="font-size: 18px;">السندات المطبوعة للتدقيق</h4>
                                           <div class="table-responsive">
