@@ -2307,7 +2307,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                     <div class="table-responsive">
                                       <table class="table-bordered table table-hover table-striped users-table text-center ">
                                         <tr>
-                                          <th colspan="7" class="text-center py-2 fs-15 text-decoration-underline">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= date("Y") ?></th>
+                                          <th colspan="7" class="text-center py-2 fs-15 text-decoration-underline">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= date('Y') ?></th>
                                         </tr>
                                         <tr style="background-color: #569baf;color: white;">
                                           <th>م</th>
@@ -2433,7 +2433,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                             <div class="table-responsive">
                                               <table class="table-bordered table table-hover table-striped users-table text-center ">
                                                 <tr>
-                                                  <th colspan="7" class="text-center py-2 fs-15 text-decoration-underline">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= date("Y") ?></th>
+                                                  <th colspan="7" class="text-center py-2 fs-15 text-decoration-underline">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= $_POST['year'] ?></th>
                                                 </tr>
                                                 <tr style="background-color: #569baf;color: white;">
                                                   <th>م</th>
