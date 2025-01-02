@@ -142,7 +142,7 @@ $formErrors['money']['error3'] = 'المبلغ المصروف يجب أن يكو
   
       if ($row_count > 0) {
 
-          $formErrors['computer_number']['error4'] = 'رقم الحاسب المدخل ' . $computer_number . ' مسجل سابقا للعام المالي ' . $year;
+          $formErrors['computer_number']['error4'] = 'رقم الحاسب المدخل ' . $computer_number . ' مسجل سابقا للسنة المالية ' . $year;
       }
     }
   }
@@ -1107,7 +1107,7 @@ elseif($do == "Expenses"){
             $row_count = $stmt->fetchColumn();
 
             if ($row_count > 0) {
-                $formErrors['computer_number']['error4'] = 'رقم الحاسب المدخل ' . $computer_number . ' مسجل سابقا للعام المالي ' . $year;
+                $formErrors['computer_number']['error4'] = 'رقم الحاسب المدخل ' . $computer_number . ' مسجل سابقا للسنة المالية ' . $year;
             }
         }
     }
