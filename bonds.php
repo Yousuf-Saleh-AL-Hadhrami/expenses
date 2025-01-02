@@ -2426,7 +2426,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
                                         <div class="container">
 
-                                          <button class="btn btn-primary btn-sm mb-1" id="export_button" onclick="exportPrintedBonds()">تصدير إكسل</button>
+                                          <button class="btn btn-outline-success btn-sm mb-1" id="export_button" onclick="exportPrintedBonds()">تصدير إكسل</button>
 
                                           <div class="printable" id="printable" style='min-height: 400px;'>
 
