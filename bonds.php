@@ -2417,9 +2417,9 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                       if ($count > 0) {
 
                                         echo "<div class='container mb-1'>";
-                                        echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>بحث</a>";
-                                        echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-primary btn-sm '>طباعة</a>";
-
+                                        echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
+                                        echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
+                                        echo "<a href='bonds.php?do=SendBonds' class='btn  btn-outline-danger btn-sm me-1'>تصدير سندات</a>";
                                         echo "</div>";
 
                                         ?>
