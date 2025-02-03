@@ -293,6 +293,21 @@ function checkPrimaryKey($pdo, $fieldName, $table, $value) {
     return $count;
 }
 
+function check_session_timeout($redirect_url){
+
+    if(isset($_SESSION["session_life_time"])){
+
+        if( (time() - $_SESSION['session_life_time'] > 900) ){
+
+            header("location: $redirect_url ");
+            exit();
+        }
+
+    }
+
+    $_SESSION['session_life_time'] = time();
+}
+
 
 
 function checkId($id, $tableName, $realId, $connection , $back = null) {

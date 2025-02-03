@@ -92,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 $_SESSION['role'] = $user['role_id'];
                 $_SESSION['last_login'] = $lastLoginTimestamp; // Store the last login time in the session
                 $_SESSION['failed_login'] = $user['failed_login'];
+                $_SESSION['session_life_time'] = time();
 
                 // Redirect the user to the home page.
                 header('Location: dashboard.php');

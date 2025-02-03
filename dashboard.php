@@ -11,6 +11,8 @@ if(isset($_SESSION['username']) && isset($_SESSION['expenses'])){
     include "includes/dbconnect.php";
     include "includes/functions.php";
 
+    check_session_timeout("logout.php");
+
     ?>
 
   <div class="container">

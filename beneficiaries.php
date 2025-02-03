@@ -11,6 +11,8 @@
    include "includes/dbconnect.php";
    include "includes/functions.php";
 
+   check_session_timeout("logout.php");
+
    error_reporting(0);
 
 $do = isset($_GET['do']) ? $_GET['do'] : 'Beneficiaries';
