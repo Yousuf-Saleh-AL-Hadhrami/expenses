@@ -18,7 +18,7 @@ error_reporting(0);
 
 $dsn = "mysql:hostname=localhost;port=3325;dbname=expenses";
 $username = "root";
-$password = "atsprimar@44";
+$password = "";
 
 
 
