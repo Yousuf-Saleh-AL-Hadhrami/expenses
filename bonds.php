@@ -724,7 +724,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                 $previousYear = $currentYear - 1;
 
                 // Check if it's January of the current year
-                if (date('m') == '01') {
+                if (date('m') == '02') {
                   // If it's January, show both the current and the previous year
                   $years = [$previousYear, $currentYear];
                 } else {
