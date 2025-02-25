@@ -5,22 +5,43 @@ include "./includes/dbconnect.php";
 if(isset($_POST['year'])       && isset($_POST['month'])
    && isset($_POST['etype'])   && isset($_POST['computer'])
    && isset($_POST['bond'])    && isset($_POST['money'])
-   && isset($_POST['bonds'])   && isset($_POST['reason'])) {
+   && isset($_POST['bonds'])   && isset($_POST['reason'])
+   && isset($_POST['random_bonds']))
+{
 
     $year =       isset($_POST['year'])     && !empty($_POST['year'])  ? $_POST['year']  : "";
     $month =      isset($_POST['month'])    && !empty($_POST['month']) ? $_POST['month'] : "";
     $etype =      isset($_POST['etype'])    && !empty($_POST['etype']) ? $_POST['etype'] : "";
-    $computer =      isset($_POST['computer'])    && !empty($_POST['computer']) ? $_POST['computer'] : "";
+    $computer =   isset($_POST['computer'])    && !empty($_POST['computer']) ? $_POST['computer'] : "";
     $bond =       isset($_POST['bond'])     && !empty($_POST['bond'])  ? $_POST['bond'] : "";
     $money =      isset($_POST['money'])    && !empty($_POST['money']) ? $_POST['money'] : "";
     $fullname =   isset($_POST['fullname']) && !empty($_POST['fullname']) ? $_POST['fullname'] : "";
     $bonds =      isset($_POST['bonds'])    && !empty($_POST['bonds'])  ? $_POST['bonds'] : "";
     $reason =     isset($_POST['reason'])   && !empty($_POST['reason']) ? $_POST['reason'] : "";
+    $randomBonds = isset($_POST['random_bonds']) && !empty($_POST['random_bonds']) ? $_POST['random_bonds'] : "";
+
 
     // Build your SQL query based on the provided parameters
-    $sql = " SELECT expenses.id, expenses.computer_id, expenses.created_at , expenses.beneficiary_id, beneficiaries.full_name, expenses.reason,
-             expenses.money_expensed, expenses.created_by, expenses.updated_by, expenses.note , expenses.is_completed FROM expenses
-             LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id WHERE 1 AND expenses.created_at IS NOT NULL";
+    $sql = " SELECT 
+    expenses.id,
+    expenses.computer_id,
+    expenses.created_at,
+    expenses.beneficiary_id,
+    beneficiaries.full_name,
+    expenses.reason,
+    expenses.money_expensed,
+    expenses.created_by,
+    expenses.updated_by,
+    expenses.note,
+    expenses.is_completed,
+    CONCAT(staffs.fname , ' ' , staffs.tname ) as fullName
+    FROM
+    expenses
+    LEFT JOIN
+     beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+    LEFT JOIN 
+    staffs ON staffs.staff_id = expenses.created_by
+    WHERE 1 AND expenses.created_at IS NOT NULL";
 
     if (!empty($_POST['year'])) {
 
@@ -80,6 +101,22 @@ if(isset($_POST['year'])       && isset($_POST['month'])
             $sql .= " AND expenses.id BETWEEN " . implode(" AND ", $placeholders);
         }
     }
+
+    if (!empty($randomBonds)) {
+
+        $explodedNumbers = explode("-", $randomBonds);
+
+        if (count($explodedNumbers) == 1) {
+            $sql .= " AND expenses.id = :random_bond";  // If only one number, match it directly
+        } else {
+            $placeholders = [];
+            for ($i = 0; $i < count($explodedNumbers); $i++) {
+                $placeholders[] = ":random_bond" . ($i + 1);
+            }
+            $sql .= " AND expenses.id IN (" . implode(", ", $placeholders) . ")";
+        }
+    }
+
 
    
 
@@ -150,6 +187,14 @@ if(isset($_POST['year'])       && isset($_POST['month'])
 
         $stmt->bindParam(":reason", $note); 
     }
+        if (!empty($randomBonds)) {
+            $explodedNumbers = explode("-", $randomBonds);
+            foreach ($explodedNumbers as $index => $num) {
+                $stmt->bindParam(":random_bond" . ($index + 1), $explodedNumbers[$index], PDO::PARAM_INT);
+            }
+        }
+    
+    
     
 
     $stmt->execute();

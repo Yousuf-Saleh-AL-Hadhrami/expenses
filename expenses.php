@@ -896,16 +896,16 @@ elseif($do == "Expenses"){
  </div>
  
  <!-- Start Third Row -->
- <div class="row">
+ <div class="row mb">
 
  <label for="" class='col-lg-1'>المستفيد</label>
    <div class="col-lg-3">
     <input type="text" name="fullname" id="fullname" class="form-control" autocomplete="off" placeholder="البحث بالإسم...">
    </div>
 
- <label for="" class='col-lg-1'>أرقام سندات</label>
+ <label for="" class='col-lg-1'>أرقام سندات متسلسلة</label>
  <div class="col-lg-3">
- <textarea name="bonds" id="bonds" cols="30" rows="2" class="form-control" placeholder=" بحث بمجموعة سندات... مثال : رقم السند الأول - رقم السند الثاني"></textarea>
+ <textarea name="bonds" id="bonds" cols="30" rows="2" class="form-control" placeholder="بحث مجموعة سندات بالتسلسل... مثال كيفية البحث : 1-10"></textarea>
   </div>
 
   <label for="" class='col-lg-1'>بيان السند</label>
@@ -913,7 +913,19 @@ elseif($do == "Expenses"){
  <textarea name="reason" id="reason" cols="30" rows="2" class="form-control"></textarea>
    </div>
  </div>
+
+
+  <!-- Start Fourth Row -->
+<div class="row">
+<label for="" class='col-lg-1'>أرقام سندات عشوائية</label>
+<div class="col-lg-3">
+<textarea name="random_bonds" id="random_bonds" cols="30" rows="2" class="form-control" placeholder="بحث مجموعة سندات عشوائية... مثال كيفية البحث : 1-15-20"></textarea>
  </div>
+
+</div>
+</div>
+
+
  </form>
  
  <!-- End Of Search Form -->
@@ -957,7 +969,7 @@ elseif($do == "Expenses"){
              <th>البند</th>
              <th>المبلغ</th>
              <th>بيان السند</th>
-             <!-- <th>الحالة</th> -->
+             <th>الموظف المعتمد</th>
              </th>
            </tr>
            <?php 
@@ -968,7 +980,7 @@ elseif($do == "Expenses"){
               echo "<td> $x </td>";
               echo "<td> $rows[id]  </td>";
               echo "<td style='width:140px;'>"; if($rows['computer_id'] == " "){ echo " "; } else { echo $rows['computer_id']; } "</td>";
-              echo "<td style='width:140px;'>". print_my_date($rows['created_at']) ."</td>";
+              echo "<td style='width:140px;'>". printGoodDate($rows['created_at']) ."</td>";
  
               echo "<td style='width:120px;'>";
                echo getBenificiary($pdo , $rows['beneficiary_id']);
@@ -978,26 +990,13 @@ elseif($do == "Expenses"){
 
               echo "<td style='width:150px;'> $rows[money_expensed] </td>";
 
-          
- 
+        
              echo "<td style='width:140px;'> $rows[note]  </td>";
 
-
-            //  if($rows['is_completed'] == 1 && $rows['beneficiary_type'] == 1) {
-
-            //   echo "<td class='text-light' style='width:100px; background-color: #66C4BF;'> مكتمل </td>";
-            
-            // } elseif($rows['is_completed'] == 1 && $rows['beneficiary_type'] != 1) {
-            
-            //   echo "<td class='text-light' style='width:100px; background-color: #a578ab;'> مكتمل </td>";
-            
-            // } else {
-            
-            //  echo "<td>  </td>";
-            
-            // }
-
-
+             echo "<td style='width:120px;'>";
+             echo staff_name($pdo , $rows['created_by']);
+            echo "</td>";
+          
              echo "</tr>";
              $x++;
            }

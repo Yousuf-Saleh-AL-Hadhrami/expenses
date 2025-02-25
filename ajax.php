@@ -8,16 +8,20 @@ require "./includes/functions.php";
 
 if (isset($_POST['itemName']) && !empty($_POST['itemName'])) {
   
-  $itemName = "%" . $_POST['itemName'] . "%";
+  // Clean and sanitize itemName
+  $itemName = "%" . htmlspecialchars($_POST['itemName'], ENT_QUOTES, 'UTF-8') . "%";
+  $itemName2 = htmlspecialchars($_POST['itemName'], ENT_QUOTES, 'UTF-8');
 
   // Assuming you have a database connection established using PDO
   try {
-    
-    $sql = "SELECT * FROM items WHERE item_name LIKE :itemname";
+    // Search by item_name or id
+    $sql = "SELECT * FROM items WHERE LOWER(item_name) LIKE LOWER(:itemname) OR id = :id";
     $stmt = $pdo->prepare($sql);
     $stmt->bindParam(":itemname", $itemName);
-    $stmt->execute();
+    $stmt->bindParam(":id", $itemName2);
 
+    // Execute the query
+    $stmt->execute();
     $searchResults = $stmt->fetchAll(PDO::FETCH_ASSOC); // Assuming an associative array
 
     $html = ""; // Initialize empty HTML string
@@ -25,13 +29,7 @@ if (isset($_POST['itemName']) && !empty($_POST['itemName'])) {
     if (count($searchResults) > 0) {
       $html .= "<div class='table-responsive filtered_devices'>";
       $html .= "<table class='table-bordered table-striped text-center users-table'>";
-      $html .= "<tr>";
-      $html .= "<th>م</th>";
-      $html .= "<th>رقم البند</th>";
-      $html .= "<th>إسم البند</th>";
-      $html .= "<th>ملاحظات</th>";
-      $html .= "<th>العمليات</th>";
-      $html .= "</tr>";
+      $html .= "<tr><th>م</th><th>رقم البند</th><th>إسم البند</th><th>ملاحظات</th><th>العمليات</th></tr>";
 
       $x = 1;
       foreach ($searchResults as $item) {
@@ -59,14 +57,9 @@ if (isset($_POST['itemName']) && !empty($_POST['itemName'])) {
     echo $html; // Echo the generated HTML
 
   } catch(PDOException $e) {
-    echo '<div class="alert alert-danger">';
-
+    echo '<div class="alert alert-danger">Error: ' . $e->getMessage() . '</div>';
   }
 }
-
-
-
-
 
 
 
@@ -172,7 +165,7 @@ if (isset($_POST['Btype'])) {
   $output = '<option value="no"><-----------------------------------></option>';
 
   $sql = " SELECT items.id, items.item_name FROM items INNER JOIN items_beneficiaries ON items_beneficiaries.itemid = items.id 
-           WHERE items_beneficiaries.btype = :id group by items_beneficiaries.itemid  ";
+           WHERE items_beneficiaries.btype = :id group by items_beneficiaries.itemid ORDER BY items.item_name ASC ";
   $stmt = $pdo->prepare($sql);
   $stmt->bindParam(':id', $_POST['Btype'], PDO::PARAM_INT); // Assuming :id is an integer
 
@@ -203,14 +196,13 @@ if (isset($_POST['Btype'])) {
 
 // Fetch Benificiaries According to The type 
 
-
 if (isset($_POST['Itemid'])) {
 
   $output = '<option value="no"><-----------------------------------></option>';
 
   $sql = " SELECT beneficiaries.id , beneficiaries.full_name FROM beneficiaries INNER JOIN
   items_beneficiaries ON items_beneficiaries.beneficiary_id  = beneficiaries.id
-  WHERE items_beneficiaries.itemid = :id ";
+  WHERE items_beneficiaries.itemid = :id ORDER BY beneficiaries.full_name ASC ";
 
   $stmt = $pdo->prepare($sql);
 

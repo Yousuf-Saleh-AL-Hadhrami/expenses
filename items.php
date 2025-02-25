@@ -28,7 +28,7 @@ if($do == "Items"){
   <div class="row" style='background-color: #eee;padding: 10px; border-radius: 10px;'>
   <label for="" class='col-lg-1'>بحث :</label>
   <div class="col-lg-11">
-   <input type="search" name="itemName" id="itemName" class="form-control" placeholder="  بحث بإسم البند ...">
+   <input type="search" name="itemName" id="itemName" class="form-control" placeholder=" البحث بإسم البند أو الرقم ...">
   </div>
 </div>
 </form>

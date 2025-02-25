@@ -156,7 +156,6 @@ $(function(){
 
 // Ajax Search to fetch the beneficiary Id AND number In expenses Page
 $(document).ready(function() {
-
   $('#year').change(function() {
     expenses_ajax_search();
   });
@@ -185,7 +184,6 @@ $(document).ready(function() {
     expenses_ajax_search();
   });
 
-
   $('#bonds').on("input", function() {
     expenses_ajax_search();
   });
@@ -194,10 +192,13 @@ $(document).ready(function() {
     expenses_ajax_search();
   });
 
+  $('#random_bonds').on('input', function() {
+    expenses_ajax_search();
+  });
 });
 
-
 function expenses_ajax_search() {
+
   let year = $('#year').val();
   let month = $('#month').val();
   let etype = $('#expense_type').val();
@@ -205,8 +206,9 @@ function expenses_ajax_search() {
   let bond = $('#bond').val();
   let money = $('#money').val();
   let fullname = $('#fullname').val();
-  let bonds =  $('#bonds').val();
+  let bonds = $('#bonds').val();
   let reason = $('#reason').val();
+  let randomBonds = $('#random_bonds').val();
 
   // Hide the export button
   $("#export_button").css("display", "none");
@@ -224,6 +226,7 @@ function expenses_ajax_search() {
       bonds: bonds,
       fullname: fullname,
       reason: reason,
+      random_bonds: randomBonds,
     },
     dataType: "json",
     cache: false,
@@ -260,9 +263,8 @@ function expenses_ajax_search() {
           headerRow.append('<th>المستفيد</th>');
           headerRow.append('<th>البند</th>');
           headerRow.append('<th>المبلغ</th>');
-          // headerRow.append('<th>الموظف المعتمد</th>');
           headerRow.append('<th>بيان السند</th>');
-          // headerRow.append('<th>الحالة</th>');
+          headerRow.append('<th>الموظف المعتمد</th>');
           headerRow.append('</tr>');
 
           thead.append(headerRow);
@@ -276,31 +278,19 @@ function expenses_ajax_search() {
             row.append('<td>' + (index + 1) + '</td');
             row.append('<td>' + (item.id || "empty") + '</td>');
             let computer = item.computer_id !== null ? item.computer_id : ' ';
-            let status = item.is_completed === null || item.is_completed === 0 ? '<span class="text-warning"></span>' : '<span class="text-white">مكتمل</i></span>';
             row.append('<td style="140px;">' + computer + '</td>');
 
+            // Format the created_at date (dd/mm/yyyy)
             const createdDate = item.created_at ? new Date(item.created_at) : null;
-            const formattedCreatedDate = createdDate ? createdDate.toISOString().split('T')[0] : ' ';
-     
-            row.append('<td style="width:140px; color:blue;">' + (formattedCreatedDate || "empty") + '</td>');
+            const formattedCreatedDate = createdDate ? (createdDate.getDate() + '/' + (createdDate.getMonth() + 1) + '/' + createdDate.getFullYear()) : ' ';
+
+            row.append('<td style="width:140px; font-weight:bold; color:blue;">' + (formattedCreatedDate || "empty") + '</td>');
             row.append('<td style="120px;">' + (item.full_name !== null ? item.full_name : " ") + '</td>');
             row.append('<td style="350px;">' + (item.reason !== null ? item.reason : " ") + '</td>');
             row.append('<td style="150px;">' + (item.money_expensed !== null ? item.money_expensed : " ") + '</td>');
-
-            var createdById = 'created_by_' + index;
-            var updatedById = 'updated_by_' + index;
-            var createdByName = item.created_by !== null ? (item.created_by.fname + ' ' + item.created_by.tname) : '';
-            var updatedByName = item.updated_by !== null ? (item.updated_by.fname + ' ' + item.updated_by.tname) : '';
-
-            // row.append('<td class="text-primary" id="' + (createdById ? createdById : '') + '">' + createdByName + '</td>');
-
             row.append('<td style="140px;">' + (item.note !== null ? item.note : " ") + '</td>');
-            // row.append('<td style="background-color: #66C4BF; color:white !importnant;">' + status + '</td>');
-
+            row.append('<td style="140px; font-weight:bold; color:blue;">' + (item.fullName !== null ? item.fullName : " ") + '</td>');
             tbody.append(row);
-
-            // Call the function to update created_by and updated_by for this row
-            call(item.created_by, item.updated_by, createdById, updatedById);
           });
 
           // Append the rows to the table
@@ -308,7 +298,6 @@ function expenses_ajax_search() {
 
           // Append the table to the responsive div
           responsiveDiv.append(table);
-
 
           // Append the responsive div to the 'show_expenses' div in your HTML
           $('#show_expenses').prepend(button);
@@ -327,37 +316,6 @@ function expenses_ajax_search() {
   });
 }
 
-function call(created_by, updated_by, createdById, updatedById) {
-  if (created_by !== null && created_by !== undefined) {
-    $.ajax({
-      url: "expenses_ajax_search.php",
-      method: "post",
-      data: { staffId: created_by },
-      dataType: 'json',
-      success: function(data) {
-        // $('#' + createdById).text(data.fname + ' ' + data.tname);
-      }
-    });
-  } else {
-    // If created_by is null or undefined, set the content to an empty string
-    // $('#' + createdById).text('');
-  }
-
-  if (updated_by !== null && updated_by !== undefined) {
-    $.ajax({
-      url: "expenses_ajax_search.php",
-      method: "post",
-      data: { staffId: updated_by },
-      dataType: 'json',
-      success: function(data) {
-        // $('#' + updatedById).text(data.fname + ' ' + data.tname);
-      }
-    });
-  } else {
-    // If updated_by is null or undefined, set the content to an empty string
-    // $('#' + updatedById).text('');
-  }
-}
 
 ///////////////////////////
 
