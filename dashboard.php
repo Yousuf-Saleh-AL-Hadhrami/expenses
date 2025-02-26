@@ -328,7 +328,7 @@ if($count == 0){
     <tr style='background-color: #bee5bb;'>
       <th>إسم الموظف</th>
       <th>الأيام</th>
-      <!-- <th>التاريخ</th> -->
+      <th>التاريخ</th>
       <th>الوقت</th>
     </tr>
     <?php
@@ -360,12 +360,12 @@ if($count == 0){
 
      }
       
-      // echo "</td>";
+      echo "</td>";
 
-      // echo "<td style='width:130px;'>";
+      echo "<td style='width:130px;'>";
       $date = explode(' ' , $rows['last_login']);
-      // echo  $date[0];
-      // echo "</td>";
+      echo printGoodDate($date[0]);
+      echo "</td>";
 
       echo "<td>";
       echo $date[1];
@@ -423,7 +423,7 @@ if($count == 0){
               
               echo "<a  class='btn btn-outline-info btn-sm mb-2' href='expenses.php?do=ViewExpense&id=".$rows['id']."&fyear=".$rows['fyear']."' title='عرض' style='width:49px;'><i class='fa fa-eye ms-2'> &nbsp;</i></a>";
 
-              echo "<a class='btn btn-outline-success btn-sm' href='expenses.php?do=EditRealExpense&id=".$rows['id']."&fyear=".$rows['fyear']."' title='تعديل'><i class='fa fa-edit ms-2'>&nbsp;</i></a>";
+              echo "<a class='btn btn-outline-primary btn-sm' href='expenses.php?do=EditRealExpense&id=".$rows['id']."&fyear=".$rows['fyear']."' title='تعديل'><i class='fa fa-edit ms-2'>&nbsp;</i></a>";
                
               echo "</tr>";
           }

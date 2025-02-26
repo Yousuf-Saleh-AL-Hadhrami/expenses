@@ -15,7 +15,7 @@ function printGoodDate($datetime) {
 
     $res2 = explode("-", $res[0]);
 
-    return '<strong class="text-primary">' . $res2[2]."/".$res2[1]."/".$res2[0] . '</strong>';
+    return '<span class="text-primary">' . $res2[2]."/".$res2[1]."/".$res2[0] . '</span>';
 
 
 }
