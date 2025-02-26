@@ -159,7 +159,7 @@ if(isset($_SESSION['username']) && isset($_SESSION['expenses'])){
                    $stmt->execute();
                    $rows = $stmt->fetch();
                             
-                     echo " $rows[c] ";
+                  echo " $rows[c] ";
 
                     ?>
               </p>
@@ -328,7 +328,7 @@ if($count == 0){
     <tr style='background-color: #bee5bb;'>
       <th>إسم الموظف</th>
       <th>الأيام</th>
-      <th>التاريخ</th>
+      <!-- <th>التاريخ</th> -->
       <th>الوقت</th>
     </tr>
     <?php
@@ -360,12 +360,12 @@ if($count == 0){
 
      }
       
-      echo "</td>";
+      // echo "</td>";
 
-      echo "<td style='width:130px;'>";
+      // echo "<td style='width:130px;'>";
       $date = explode(' ' , $rows['last_login']);
-      echo  printGoodDate($date[0]);
-      echo "</td>";
+      // echo  $date[0];
+      // echo "</td>";
 
       echo "<td>";
       echo $date[1];
