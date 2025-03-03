@@ -102,23 +102,23 @@ if(isset($_POST['year'])       && isset($_POST['month'])
         }
     }
 
+    // Filtered by random numbers entered in the same order
     if (!empty($randomBonds)) {
-
         $explodedNumbers = explode("-", $randomBonds);
-
         if (count($explodedNumbers) == 1) {
-            $sql .= " AND expenses.id = :random_bond";  // If only one number, match it directly
+            $sql .= " AND expenses.id = :random_bond";  
         } else {
             $placeholders = [];
             for ($i = 0; $i < count($explodedNumbers); $i++) {
                 $placeholders[] = ":random_bond" . ($i + 1);
             }
-            $sql .= " AND expenses.id IN (" . implode(", ", $placeholders) . ")";
+            $sql .= " AND expenses.id IN (" . implode(", ", $placeholders) . ") 
+                     ORDER BY FIELD(expenses.id, " . implode(", ", $placeholders) . ")";
         }
     }
+    
 
 
-   
 
     // Prepare and execute the SQL query
     $stmt = $pdo->prepare($sql);
