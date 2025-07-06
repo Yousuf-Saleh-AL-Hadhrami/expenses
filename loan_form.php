@@ -1,28 +1,77 @@
-<form method="POST" class="border p-4 rounded bg-light">
-    <div class="mb-3">
-        <label>تاريخ السلفه</label>
-        <input type="date" name="date_taken" class="form-control" value="<?= htmlspecialchars($data['date_taken']) ?>">
-        <?= isset($errors['date_taken']) ? "<div class='text-danger'>{$errors['date_taken']}</div>" : '' ?>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="POST" class="needs-validation" novalidate>
+            <div class="row g-3">
+                <!-- Date Field -->
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="date" name="date_taken" class="form-control <?= isset($errors['date_taken']) ? 'is-invalid' : '' ?>" 
+                            id="dateTaken" value="<?= htmlspecialchars($data['date_taken']) ?>" required>
+                        <label for="dateTaken">تاريخ السلفه</label>
+                        <?= isset($errors['date_taken']) ? "<div class='invalid-feedback'>{$errors['date_taken']}</div>" : '' ?>
+                    </div>
+                </div>
+
+                <!-- Amount Field -->
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <div class="input-group">
+                            <input type="number" name="money_lent" step="0.001" 
+                                class="form-control form-control-lg <?= isset($errors['money_lent']) ? 'is-invalid' : '' ?>" 
+                                id="moneyLent" value="<?= htmlspecialchars($data['money_lent']) ?>" required>
+                            <span class="input-group-text">ر.ع</span>
+                            <label for="moneyLent">المبلغ</label>
+                            <?= isset($errors['money_lent']) ? "<div class='invalid-feedback'>{$errors['money_lent']}</div>" : '' ?>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reason Field -->
+                <div class="col-12">
+                    <div class="form-floating">
+                        <textarea name="reason" class="form-control <?= isset($errors['reason']) ? 'is-invalid' : '' ?>" 
+                            id="reason" style="height: 100px" required><?= htmlspecialchars($data['reason']) ?></textarea>
+                        <label for="reason">بيان السلف</label>
+                        <?= isset($errors['reason']) ? "<div class='invalid-feedback'>{$errors['reason']}</div>" : '' ?>
+                    </div>
+                </div>
+
+                <!-- Notes Field -->
+                <div class="col-12">
+                    <div class="form-floating">
+                        <textarea name="note" class="form-control" id="note" 
+                            style="height: 100px"><?= htmlspecialchars($data['note']) ?></textarea>
+                        <label for="note">ملاحظات</label>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="col-12 d-flex gap-2 justify-content-end mt-4">
+                    <a href="loans.php" class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i>رجوع
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fas fa-save me-1"></i><?= $do === 'Edit' ? 'تحديث' : 'حفظ' ?>
+                    </button>
+                </div>
+            </div>
+        </form>
     </div>
+</div>
 
-    <div class="mb-3">
-        <label>بيان السلف</label>
-        <textarea name="reason" class="form-control"><?= htmlspecialchars($data['reason']) ?></textarea>
-        <?= isset($errors['reason']) ? "<div class='text-danger'>{$errors['reason']}</div>" : '' ?>
-    </div>
-
-    <div class="mb-3">
-        <label>المبلغ</label>
-        <input type="number" name="money_lent" step="0.001" class="form-control" value="<?= htmlspecialchars($data['money_lent']) ?>">
-        <?= isset($errors['money_lent']) ? "<div class='text-danger'>{$errors['money_lent']}</div>" : '' ?>
-    </div>
-
-
-    <div class="mb-3">
-        <label>ملاحظات</label>
-        <textarea name="note" class="form-control"><?= htmlspecialchars($data['note']) ?></textarea>
-    </div>
-
-    <button type="submit" class="btn btn-primary"><?= $do === 'Edit' ? 'تحديث' : 'حفظ' ?></button>
-    <a href="loans.php" class="btn btn-secondary">رجوع</a>
-</form>
+<script>
+// Form validation script
+(function () {
+    'use strict'
+    var forms = document.querySelectorAll('.needs-validation')
+    Array.prototype.slice.call(forms).forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!form.checkValidity()) {
+                event.preventDefault()
+                event.stopPropagation()
+            }
+            form.classList.add('was-validated')
+        }, false)
+    })
+})()
+</script>

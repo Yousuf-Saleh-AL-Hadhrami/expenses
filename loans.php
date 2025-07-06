@@ -30,30 +30,79 @@ $data = [
             <?php unset($_SESSION['flash']); ?>
         <?php endif; ?>
 
+        <!-- Filter Links and Search Bar -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="btn-group" role="group" aria-label="Loan filters">
+                    <a href="?filter=all" class="btn <?= (!isset($_GET['filter']) || $_GET['filter'] === 'all') ? 'btn-primary' : 'btn-outline-primary' ?>">
+                        جميع السلف
+                    </a>
+                    <a href="?filter=taken" class="btn <?= (isset($_GET['filter']) && $_GET['filter'] === 'taken') ? 'btn-danger' : 'btn-outline-danger' ?>">
+                        السلف غير مستعاضه
+                    </a>
+                    <a href="?filter=returned" class="btn <?= (isset($_GET['filter']) && $_GET['filter'] === 'returned') ? 'btn-success' : 'btn-outline-success' ?>">
+                        السلف المستعاضه
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <form method="GET" class="d-flex">
+                    <input type="text" name="search" class="form-control" placeholder="رقم السلفة أو البيان" 
+                        value="<?= isset($_GET['search']) ? htmlspecialchars($_GET['search']) : '' ?>">
+                    <button type="submit" class="btn btn-primary ms-2">بحث</button>
+                </form>
+            </div>
+        </div>
+
         <a href="?do=Add" class="btn btn-primary btn-sm mb-3"><i class="fa-solid fa-plus me-1"></i>إضافة سلفه</a>
 
         <?php
-        $stmt = $pdo->query("
-                    SELECT 
-                    loans.*,
-                       CONCAT(creator.fname, ' ', creator.tname) AS created_by_name,
-                       CONCAT(returner.fname, ' ', returner.tname) AS returned_by_name
-                    FROM loans
-                    LEFT JOIN staffs AS creator ON loans.created_by = creator.staff_id
-                    LEFT JOIN staffs AS returner ON loans.returned_by = returner.staff_id
-                    ORDER BY loans.fyear DESC , loans.id ASC
+        // Build the SQL query based on filters and search
+        $sql = "SELECT 
+                loans.id,
+                loans.date_taken,
+                loans.reason,
+                loans.money_lent,
+                COALESCE(expenses.money_expensed, '---') as money_returned,
+                COALESCE(expenses.computer_id, '---') as voucher_no,
+                COALESCE(expenses.last_expensed, '---') as return_date,
+                CASE 
+                    WHEN loans.expense_id IS NOT NULL THEN 'returned'
+                    ELSE 'taken'
+                END as money_status
+                FROM loans
+                LEFT JOIN expenses ON loans.expense_id = expenses.id 
+                AND loans.fyear = expenses.fyear
+                WHERE 1=1";
+        
+        $params = [];
 
-                    ");
+        // Apply status filter
+        if (isset($_GET['filter']) && $_GET['filter'] !== 'all') {
+            $sql .= " AND money_status = ?";
+            $params[] = $_GET['filter'];
+        }
+
+        // Apply search
+        if (isset($_GET['search']) && !empty($_GET['search'])) {
+            $searchTerm = trim($_GET['search']);
+            $sql .= " AND (id = ? OR reason LIKE ?)";
+            $params[] = $searchTerm; // For exact ID match
+            $params[] = "%$searchTerm%"; // For partial reason match
+        }
+
+        $sql .= " ORDER BY loans.fyear DESC, loans.id ASC";
+        
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         $loans = $stmt->fetchAll();
         $count = $stmt->rowCount();
 
         if($count === 0){ ?>
 
-            <div class="alert alert-danger">لا توجد سلف مالية مسجلة.</div>
+            <div class="alert alert-info">لا توجد سلف مالية مطابقة للبحث.</div>
             
         <?php }else { ?>
-
-
 
         <table class="table table-bordered text-center">
             <thead style="background-color:#C4E17F">
@@ -62,42 +111,32 @@ $data = [
                     <th>تاريخ السلفه</th>
                     <th>البيان</th>
                     <th>المبلغ</th>
+                    <th>المبلغ المستعاض</th>
+                    <th>رقم السند</th>
+                    <th>تاريخ الإرجاع</th>
                     <th>الحالة</th>
-                    <th>إعداد</th>
-                    <th>إرجاع</th>
-                    <th>تاريخ السداد</th>
-                    <th>الإجراءات</th>
+                    <th>العملية</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($loans as $loan): ?>
                     <tr class="align-middle">
-                        <td style="width:30px;"><?= htmlspecialchars($loan['id']) ?></td>
-                        <td style="width: 100px;"><?= printGoodDate(htmlspecialchars($loan['date_taken'])) ?></td>
-                        <td style="min-width:100px; max-width:200px;"><?= htmlspecialchars($loan['reason']) ?></td>
+                        <td><?= htmlspecialchars($loan['id']) ?></td>
+                        <td><?= printGoodDate(htmlspecialchars($loan['date_taken'])) ?></td>
+                        <td><?= htmlspecialchars($loan['reason']) ?></td>
                         <td><?= htmlspecialchars($loan['money_lent']) ?></td>
+                        <td><?= htmlspecialchars($loan['money_returned']) ?></td>
+                        <td><?= htmlspecialchars($loan['voucher_no']) ?></td>
+                        <td><?= $loan['return_date'] !== '---' ? printGoodDate(htmlspecialchars($loan['return_date'])) : '---' ?></td>
                         <td>
                             <span class="badge <?= $loan['money_status'] === 'returned' ? 'bg-success' : 'bg-danger' ?>">
                                 <?= $loan['money_status'] === 'returned' ? 'تم السداد' : 'لم يتم السداد' ?>
                             </span>
                         </td>
-
-
                         <td>
-                            <?= empty($loan['created_by']) ? '---' : htmlspecialchars($loan['created_by_name']) ?>
-                        </td>
-
-                        <td>
-                            <?= empty($loan['returned_by']) ? '---' : htmlspecialchars($loan['returned_by_name']) ?>
-                        </td>
-
-                        <td>
-                            <?= empty($loan['date_returned']) ? '---' : printGoodDate(htmlspecialchars($loan['date_returned'])) ?>
-                        </td>
-
-                        <td>
-                            <a href="?do=Edit&id=<?= $loan['id'] ?>" class="btn btn-sm btn-primary" title="تعديل"><i class='fa fa-edit'></i></a>
-                            <!-- <a href="?do=Delete&id=<?= $loan['id'] ?>" class="btn btn-sm btn-danger" title="حذف" onclick="return confirm('هل أنت متأكد؟')"><i class='fa fa-trash'></i></a> -->
+                            <a href="?do=Edit&id=<?= $loan['id'] ?>" class="btn btn-sm btn-primary" title="تعديل">
+                                <i class='fa fa-edit'></i>
+                            </a>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -109,7 +148,6 @@ $data = [
 
 <?php if ($do === 'Add'):
 
-echo "nooh";
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data['date_taken'] = $_POST['date_taken'];
