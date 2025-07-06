@@ -25,17 +25,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
     echo "<h2 class='special-heading'>السندات المالية </h2>";
 
-    echo "<div class='mb-3 mb-heading' >";
-
-    echo "<a href='bonds.php?do=Bonds' class='btn btn-success btn-sm me-1'>السندات المصروفة</a>";
-    echo "<a href='bonds.php?do=EmptyBonds' class='btn btn-danger btn-sm me-1'>السندات الفارغة</a>";
-    echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>السندات المطبوعة</a>";
-
-    echo "<a href='bonds.php?do=MyBookedBonds' class='btn btn-warning btn-sm me-1'>سنداتي المحجوزة</a>";
-    echo "<a href='bonds.php?do=AddBonds' class='btn btn-primary btn-sm me-1'>إضافة سندات</a>";
-    echo "<a href='bonds.php?do=BookBonds' class='btn btn-info btn-sm me-1' style='background-color:#ec837d; color:white;'>حجز سندات</a>";
-
-    echo "</div>";
+    include 'includes/bonds_nav.php';
 
 ?>
     <form action="" method="POST" style="background-color: #c9e7eb; padding: 15px 10px 10px 15px; margin-bottom: 10px; ">
@@ -480,18 +470,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
             echo "<h2 class='special-heading'>السندات المالية </h2>";
 
-            echo "<div class='mb-3 mb-heading' >";
-
-            echo "<a href='bonds.php?do=Bonds' class='btn btn-success btn-sm me-1'>السندات المصروفة</a>";
-            echo "<a href='bonds.php?do=EmptyBonds' class='btn btn-danger btn-sm me-1'>السندات الفارغة</a>";
-            echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>السندات المطبوعة</a>";
-
-            echo "<a href='bonds.php?do=MyBookedBonds' class='btn btn-warning btn-sm me-1'>سنداتي المحجوزة</a>";
-            echo "<a href='bonds.php?do=AddBonds' class='btn btn-primary btn-sm me-1'>إضافة سندات</a>";
-            echo "<a href='bonds.php?do=BookBonds' class='btn btn-info btn-sm me-1' style='background-color:#ec837d; color:white;'>حجز سندات</a>";
-
-
-            echo "</div>";
+            include 'includes/bonds_nav.php';
 
 
                 ?>
@@ -786,14 +765,8 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
               echo "<h2 class='special-heading'>السندات المالية </h2>";
 
-              echo "<div class='mb-3 mb-heading' >";
-              echo "<a href='bonds.php?do=Bonds' class='btn btn-success btn-sm me-1'>السندات المصروفة</a>";
-              echo "<a href='bonds.php?do=EmptyBonds' class='btn btn-danger btn-sm me-1'>السندات الفارغة</a>";
-              echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>السندات المطبوعة</a>";
-              echo "<a href='bonds.php?do=MyBookedBonds' class='btn btn-warning btn-sm me-1'>سنداتي المحجوزة</a>";
-              echo "<a href='bonds.php?do=AddBonds' class='btn btn-primary btn-sm me-1'>إضافة سندات</a>";
-              echo "<a href='bonds.php?do=BookBonds' class='btn btn-info btn-sm me-1' style='background-color:#ec837d; color:white;'>حجز سندات</a>";
-              echo "</div>";
+              include 'includes/bonds_nav.php';
+
               ?>
 
                 <div class="container">
@@ -944,14 +917,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
               echo "<div class='container'>";
               echo "<h2 class='special-heading'>السندات المالية </h2>";
 
-              echo "<div class='mb-3 mb-heading'>";
-              echo "<a href='bonds.php?do=Bonds' class='btn btn-success btn-sm me-1'>السندات المصروفة</a>";
-              echo "<a href='bonds.php?do=EmptyBonds' class='btn btn-danger btn-sm me-1'>السندات الفارغة</a>";
-              echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>السندات المطبوعة</a>";
-              echo "<a href='bonds.php?do=MyBookedBonds' class='btn btn-warning btn-sm me-1'>سنداتي المحجوزة</a>";
-              echo "<a href='bonds.php?do=AddBonds' class='btn btn-primary btn-sm me-1'>إضافة سندات</a>";
-              echo "<a href='bonds.php?do=BookBonds' class='btn btn-info btn-sm me-1' style='background-color:#ec837d; color:white;'>حجز سندات</a>";
-              echo "</div>";
+              include 'includes/bonds_nav.php';
 
               ?>
 
@@ -1133,17 +1099,11 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
               } elseif ($do == "MyBookedBonds") {
                 echo "<div class='container'>";
                 echo "<h2 class='special-heading'>السندات المالية </h2>";
-                echo "<div class='mb-3 mb-heading' >";
-                echo "<a href='bonds.php?do=Bonds' class='btn btn-success btn-sm me-1'>السندات المصروفة</a>";
-                echo "<a href='bonds.php?do=EmptyBonds' class='btn btn-danger btn-sm me-1'>السندات الفارغة</a>";
-                echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>السندات المطبوعة</a>";
-                echo "<a href='bonds.php?do=MyBookedBonds' class='btn btn-warning btn-sm me-1'>سنداتي المحجوزة</a>";
-                echo "<a href='bonds.php?do=AddBonds' class='btn btn-primary btn-sm me-1'>إضافة سندات</a>";
-                echo "<a href='bonds.php?do=BookBonds' class='btn btn-info btn-sm me-1' style='background-color:#ec837d; color:white;'>حجز سندات</a>";
-                echo "</div>";
 
-                // Search form
+                include 'includes/bonds_nav.php';
+
                 ?>
+
                 <form action="" method="POST" style="background-color: #c9e7eb; padding: 15px 10px 10px 15px; margin-bottom: 10px;">
                   <div class="row">
                     <label for="" class='col-sm-1'>السنة المالية</label>
@@ -1380,21 +1340,11 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
                 echo "<h2 class='special-heading'>السندات المالية </h2>";
 
-                echo "<div class='mb-3 mb-heading' >";
-
-                echo "<a href='bonds.php?do=Bonds' class='btn btn-success btn-sm me-1'>السندات المصروفة</a>";
-                echo "<a href='bonds.php?do=EmptyBonds' class='btn btn-danger btn-sm me-1'>السندات الفارغة</a>";
-                echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-secondary btn-sm me-1'>السندات المطبوعة</a>";
-
-                echo "<a href='bonds.php?do=MyBookedBonds' class='btn btn-warning btn-sm me-1'>سنداتي المحجوزة</a>";
-                echo "<a href='bonds.php?do=AddBonds' class='btn btn-primary btn-sm me-1'>إضافة سندات</a>";
-                echo "<a href='bonds.php?do=BookBonds' class='btn btn-info btn-sm me-1' style='background-color:#ec837d; color:white;'>حجز سندات</a>";
-
-                echo "</div>";
+                include 'includes/bonds_nav.php';
 
                 ?>
 
-                <form action="" method="POST" style="background-color: #c9e7eb; padding: 15px 10px 10px 15px; margin-bottom: 10px; ">
+                <form action="" method="POST" style="background-color: #c9e7eb; padding: 15px 10px 10px 15px; margin-bottom: 10px;">
                   <div class="row">
                     <label for="" class='col-sm-1'>السنة المالية</label>
                     <div class="col-sm-2">
@@ -2321,52 +2271,52 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                           <th>ملاحظات</th>
                                         </tr>
 
-                                        <?php
-                                        $i = 1;
-                                        while ($arr = $stmt->fetch()) {
+                                <?php
+                                $i = 1;
+                                while ($arr = $stmt->fetch()) {
 
-                                          echo "<tr class='bonds'>";
+                                  echo "<tr class='bonds'>";
 
-                                          echo "<td style='vertical-align:middle;'>$i</td>";
+                                  echo "<td style='vertical-align:middle;'>$i</td>";
 
-                                          echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
+                                  echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
 
-                                          echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
+                                  echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
 
-                                          echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
+                                  echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
 
-                                          echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
+                                  echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
 
-                                          echo "<td style='width:140px; vertical-align:middle;'></td>";
+                                  echo "<td style='width:140px; vertical-align:middle;'></td>";
 
-                                          echo "<td style='width:140px; vertical-align:middle;'></td>";
+                                  echo "<td style='width:140px; vertical-align:middle;'></td>";
 
 
-                                          echo "</tr>";
+                                  echo "</tr>";
 
-                                          $i++;
-                                        }
+                                  $i++;
+                                }
 
-                                        echo "</table>";
-                                        echo "</div>";
-                                        echo "</div>";
+                                echo "</table>";
+                                echo "</div>";
+                                echo "</div>";
 
-                                        echo "</div>";
-                                      } else {
+                                echo "</div>";
+                              } else {
 
-                                        echo "<div class='container'>";
+                                echo "<div class='container'>";
 
-                                        echo "<div class='alert alert-danger'>لا توجد سندات مطبوعة </div>";
+                                echo "<div class='alert alert-danger'>لا توجد سندات مطبوعة </div>";
 
-                                        echo "</div>";
-                                      }
-                                    } else {
+                                echo "</div>";
+                              }
+                            } else {
 
-                                      $year = clearInput($_POST['year']);
-                                      $bond = clearInput($_POST['bond']);
-                                      $date_sent = clearInput($_POST['date_sent']);
+                              $year = clearInput($_POST['year']);
+                              $bond = clearInput($_POST['bond']);
+                              $date_sent = clearInput($_POST['date_sent']);
 
-                                      $sql = " SELECT expenses.id AS expid,
+                              $sql = " SELECT expenses.id AS expid,
                                                     expenses.money_expensed,
                                                     expenses.note,
                                                     MAX(requests.date_sent) AS last_date_sent
@@ -2374,131 +2324,131 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                                     INNER JOIN expenses ON requests.expenses_id = expenses.id WHERE 1 ";
 
 
-                                      if (!empty($_POST['year'])) {
+                              if (!empty($_POST['year'])) {
 
-                                        $sql .= " AND expenses.fyear = :fyear AND created_at IS NOT NULL ";
-                                      }
+                                $sql .= " AND expenses.fyear = :fyear AND created_at IS NOT NULL ";
+                              }
 
-                                      if (!empty($_POST['bond'])) {
+                              if (!empty($_POST['bond'])) {
 
-                                        $sql .= " AND expenses.id = :id AND created_at IS NOT NULL ";
-                                      }
+                                $sql .= " AND expenses.id = :id AND created_at IS NOT NULL ";
+                              }
 
-                                      if (!empty($_POST['date_sent'])) {
+                              if (!empty($_POST['date_sent'])) {
 
-                                        $sql .= " AND requests.date_sent = :date_sent AND created_at IS NOT NULL ";
-                                      }
+                                $sql .= " AND requests.date_sent = :date_sent AND created_at IS NOT NULL ";
+                              }
 
-                                      $sql .= " GROUP BY expenses.id, expenses.money_expensed, expenses.note
+                              $sql .= " GROUP BY expenses.id, expenses.money_expensed, expenses.note
                                                               ORDER BY last_date_sent DESC ";
 
-                                      $stmt = $pdo->prepare($sql);
+                              $stmt = $pdo->prepare($sql);
 
-                                      if (!empty($_POST['year'])) {
+                              if (!empty($_POST['year'])) {
 
-                                        $stmt->bindParam(":fyear", $year);
-                                      }
+                                $stmt->bindParam(":fyear", $year);
+                              }
 
-                                      if (!empty($_POST['bond'])) {
+                              if (!empty($_POST['bond'])) {
 
-                                        $stmt->bindParam(":id", $bond);
-                                      }
-
-
-                                      if (!empty($_POST['date_sent'])) {
-
-                                        $stmt->bindParam(":date_sent", $date_sent);
-                                      }
+                                $stmt->bindParam(":id", $bond);
+                              }
 
 
+                              if (!empty($_POST['date_sent'])) {
 
-                                      $stmt->execute();
-                                      $count = $stmt->rowCount();
-
-
-                                      if ($count > 0) {
-
-                                        echo "<div class='container mb-1'>";
-                                        echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
-                                        echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
-                                        echo "<a href='bonds.php?do=SendBonds' class='btn  btn-outline-danger btn-sm me-1'>تصدير سندات</a>";
-                                        echo "</div>";
-
-                                        ?>
-
-                                        <div class="container">
-
-                                          <button class="btn btn-outline-success btn-sm mb-1" id="export_button" onclick="exportPrintedBonds()">تصدير إكسل</button>
-
-                                          <div class="printable" id="printable" style='min-height: 400px;'>
-
-                                            <div class="table-responsive">
-                                              <table class="table-bordered table table-hover table-striped users-table text-center ">
-                                                <tr>
-                                                  <th colspan="7" class="text-center py-2 fs-15 text-decoration-underline">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= $_POST['year'] ?></th>
-                                                </tr>
-                                                <tr style="background-color: #569baf;color: white;">
-                                                  <th>م</th>
-                                                  <th>بيان السند</th>
-                                                  <th>رقم السند</th>
-                                                  <th>المبلغ</th>
-                                                  <th>تاريخ السند</th>
-                                                  <th>التوقيع بالإستلام</th>
-                                                  <th>ملاحظات</th>
-                                                </tr>
-
-                                        <?php
-                                        $i = 1;
-                                        while ($arr = $stmt->fetch()) {
-
-                                          echo "<tr class='bonds'>";
-
-                                          echo "<td style='vertical-align:middle;'>$i</td>";
-
-                                          echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
-
-                                          echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
-
-                                          echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
-
-                                          echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
-
-                                          echo "<td style='width:140px; vertical-align:middle;'></td>";
-
-                                          echo "<td style='width:140px; vertical-align:middle;'></td>";
-
-
-                                          echo "</tr>";
+                                $stmt->bindParam(":date_sent", $date_sent);
+                              }
 
 
 
-                                          echo "</tr>";
-
-                                          $i++;
-                                        }
-
-                                        echo "</table>";
-                                        echo "</div>";
-                                        echo "</div>";
-
-                                        echo "</div>";
-                                      } else {
-
-                                        echo "<div class='container'>";
-
-                                        echo "<div class='alert alert-danger'>لا توجد نتائج تطابق بحثك </div>";
-
-                                        echo "</div>";
-                                      }
-                                    }
-                                  }
+                              $stmt->execute();
+                              $count = $stmt->rowCount();
 
 
-                                  include "includes/footer.php";
-                                } else {
-                                  header("location: index.php");
+                              if ($count > 0) {
+
+                                echo "<div class='container mb-1'>";
+                                echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
+                                echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
+                                echo "<a href='bonds.php?do=SendBonds' class='btn  btn-outline-danger btn-sm me-1'>تصدير سندات</a>";
+                                echo "</div>";
+
+                                ?>
+
+                                <div class="container">
+
+                                  <button class="btn btn-outline-success btn-sm mb-1" id="export_button" onclick="exportPrintedBonds()">تصدير إكسل</button>
+
+                                  <div class="printable" id="printable" style='min-height: 400px;'>
+
+                                    <div class="table-responsive">
+                                      <table class="table-bordered table table-hover table-striped users-table text-center ">
+                                        <tr>
+                                          <th colspan="7" class="text-center py-2 fs-15 text-decoration-underline">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= $_POST['year'] ?></th>
+                                        </tr>
+                                        <tr style="background-color: #569baf;color: white;">
+                                          <th>م</th>
+                                          <th>بيان السند</th>
+                                          <th>رقم السند</th>
+                                          <th>المبلغ</th>
+                                          <th>تاريخ السند</th>
+                                          <th>التوقيع بالإستلام</th>
+                                          <th>ملاحظات</th>
+                                        </tr>
+
+                                <?php
+                                $i = 1;
+                                while ($arr = $stmt->fetch()) {
+
+                                  echo "<tr class='bonds'>";
+
+                                  echo "<td style='vertical-align:middle;'>$i</td>";
+
+                                  echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
+
+                                  echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
+
+                                  echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
+
+                                  echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
+
+                                  echo "<td style='width:140px; vertical-align:middle;'></td>";
+
+                                  echo "<td style='width:140px; vertical-align:middle;'></td>";
+
+
+                                  echo "</tr>";
+
+
+
+                                  echo "</tr>";
+
+                                  $i++;
                                 }
 
+                                echo "</table>";
+                                echo "</div>";
+                                echo "</div>";
 
-                                ob_end_flush();
+                                echo "</div>";
+                              } else {
+
+                                echo "<div class='container'>";
+
+                                echo "<div class='alert alert-danger'>لا توجد نتائج تطابق بحثك </div>";
+
+                                echo "</div>";
+                              }
+                            }
+                          }
+
+
+                          include "includes/footer.php";
+                        } else {
+                          header("location: index.php");
+                        }
+
+
+                        ob_end_flush();
                                         ?>

@@ -30,7 +30,30 @@ $data = [
             <?php unset($_SESSION['flash']); ?>
         <?php endif; ?>
 
-        <!-- Filter Links and Search Bar -->
+        <!-- Enhanced Search Form -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-body bg-light">
+                <form method="GET" class="row g-3 align-items-center">
+                    <div class="col-md-4">
+                        <label for="searchId" class="form-label">رقم السلفة</label>
+                        <input type="text" id="searchId" name="search_id" class="form-control" placeholder="ابحث برقم السلفة" 
+                            value="<?= isset($_GET['search_id']) ? htmlspecialchars($_GET['search_id']) : '' ?>">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="searchReason" class="form-label">البيان</label>
+                        <input type="text" id="searchReason" name="search_reason" class="form-control" placeholder="ابحث في البيان" 
+                            value="<?= isset($_GET['search_reason']) ? htmlspecialchars($_GET['search_reason']) : '' ?>">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fa fa-search me-2"></i>بحث
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Filter Links -->
         <div class="row mb-4">
             <div class="col-md-8">
                 <div class="btn-group" role="group" aria-label="Loan filters">
@@ -44,13 +67,6 @@ $data = [
                         السلف المستعاضه
                     </a>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <form method="GET" class="d-flex">
-                    <input type="text" name="search" class="form-control" placeholder="رقم السلفة أو البيان" 
-                        value="<?= isset($_GET['search']) ? htmlspecialchars($_GET['search']) : '' ?>">
-                    <button type="submit" class="btn btn-primary ms-2">بحث</button>
-                </form>
             </div>
         </div>
 
@@ -83,12 +99,18 @@ $data = [
             $params[] = $_GET['filter'];
         }
 
-        // Apply search
-        if (isset($_GET['search']) && !empty($_GET['search'])) {
-            $searchTerm = trim($_GET['search']);
-            $sql .= " AND (id = ? OR reason LIKE ?)";
-            $params[] = $searchTerm; // For exact ID match
-            $params[] = "%$searchTerm%"; // For partial reason match
+        // Apply ID search
+        if (isset($_GET['search_id']) && !empty($_GET['search_id'])) {
+            $searchId = trim($_GET['search_id']);
+            $sql .= " AND loans.id = ?";
+            $params[] = $searchId;
+        }
+
+        // Apply reason search
+        if (isset($_GET['search_reason']) && !empty($_GET['search_reason'])) {
+            $searchReason = trim($_GET['search_reason']);
+            $sql .= " AND loans.reason LIKE ?";
+            $params[] = "%$searchReason%";
         }
 
         $sql .= " ORDER BY loans.fyear DESC, loans.id ASC";
@@ -98,11 +120,23 @@ $data = [
         $loans = $stmt->fetchAll();
         $count = $stmt->rowCount();
 
-        if($count === 0){ ?>
-
-            <div class="alert alert-info">لا توجد سلف مالية مطابقة للبحث.</div>
+        if($count === 0){ 
+            // Enhanced alert message
+            $searchTerms = [];
+            if (!empty($_GET['search_id'])) $searchTerms[] = "رقم السلفة: " . htmlspecialchars($_GET['search_id']);
+            if (!empty($_GET['search_reason'])) $searchTerms[] = "البيان: " . htmlspecialchars($_GET['search_reason']);
             
-        <?php }else { ?>
+            $searchMessage = !empty($searchTerms) 
+                ? " للبحث عن (" . implode(" و ", $searchTerms) . ")"
+                : "";
+        ?>
+            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <div>
+                    لا توجد سلف مالية مطابقة<?= $searchMessage ?>
+                </div>
+            </div>
+        <?php } else { ?>
 
         <table class="table table-bordered text-center">
             <thead style="background-color:#C4E17F">
