@@ -133,7 +133,7 @@ $data = [
             <div class="alert alert-warning d-flex align-items-center" role="alert">
                 <i class="fas fa-exclamation-triangle me-2"></i>
                 <div>
-                    لا توجد سلف مالية مطابقة<?= $searchMessage ?>
+                    لا توجد سلف مالية <?= $searchMessage ?>
                 </div>
             </div>
         <?php } else { ?>
@@ -194,7 +194,7 @@ $data = [
         if (empty($data['date_taken'])) $errors['date_taken'] = 'تاريخ السلفة مطلوب.';
         // Prevent future date
         elseif (strtotime($data['date_taken']) > strtotime(date('Y-m-d'))) {
-            $errors['date_taken'] = 'لا يمكن اختيار تاريخ في المستقبل.';
+            $errors['date_taken'] = 'لا يمكن إدخال تاريخ في المستقبل.';
         }
         if (empty($data['reason'])) $errors['reason'] = 'البيان مطلوب.';
         if (!is_numeric($data['money_lent']) || $data['money_lent'] <= 0) $errors['money_lent'] = 'المبلغ غير صالح.';
@@ -253,7 +253,7 @@ $data = [
             if (empty($data['date_taken'])) $errors['date_taken'] = 'تاريخ السلفه مطلوب.';
             // Prevent future date
             elseif (strtotime($data['date_taken']) > strtotime(date('Y-m-d'))) {
-                $errors['date_taken'] = 'لا يمكن اختيار تاريخ في المستقبل.';
+                $errors['date_taken'] = 'لا يمكن إدخال تاريخ في المستقبل.';
             }
             if (empty($data['reason'])) $errors['reason'] = 'السبب مطلوب.';
             if (!is_numeric($data['money_lent']) || $data['money_lent'] <= 0) $errors['money_lent'] = 'المبلغ غير صالح.';

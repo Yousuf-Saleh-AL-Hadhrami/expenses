@@ -6,9 +6,10 @@
                 <div class="col-md-6">
                     <div class="form-floating">
                         <input type="date" name="date_taken" class="form-control <?= isset($errors['date_taken']) ? 'is-invalid' : '' ?>" 
-                            id="dateTaken" value="<?= htmlspecialchars($data['date_taken']) ?>" required>
+                            id="dateTaken" value="<?= htmlspecialchars($data['date_taken']) ?>" max="<?= date('Y-m-d') ?>" required>
                         <label for="dateTaken">تاريخ السلفه</label>
                         <?= isset($errors['date_taken']) ? "<div class='invalid-feedback'>{$errors['date_taken']}</div>" : '' ?>
+                        <div class="invalid-feedback" id="date-feedback">لا يمكن إدخال تاريخ في المستقبل.</div>
                     </div>
                 </div>
 
@@ -63,9 +64,30 @@
 // Form validation script
 (function () {
     'use strict'
+    
+    // Get the date input element
+    const dateInput = document.getElementById('dateTaken');
+    const today = new Date().toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
+    
+    // Add change event listener to validate date
+    dateInput.addEventListener('change', function() {
+        if (this.value > today) {
+            this.setCustomValidity('لا يمكن إدخال تاريخ في المستقبل.');
+            document.getElementById('date-feedback').textContent = 'لا يمكن إدخال تاريخ في المستقبل.';
+        } else {
+            this.setCustomValidity('');
+        }
+    });
+    
     var forms = document.querySelectorAll('.needs-validation')
     Array.prototype.slice.call(forms).forEach(function (form) {
         form.addEventListener('submit', function (event) {
+            // Check date validation
+            if (dateInput.value > today) {
+                dateInput.setCustomValidity('لا يمكن إدخال تاريخ في المستقبل.');
+                document.getElementById('date-feedback').textContent = 'لا يمكن إدخال تاريخ في المستقبل.';
+            }
+            
             if (!form.checkValidity()) {
                 event.preventDefault()
                 event.stopPropagation()
