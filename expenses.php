@@ -579,7 +579,7 @@ header("refresh:3; url=bonds.php?do=EmptyBonds");
     <div class="row ">
     <label for="" class="form-label col-lg-1">المبلغ المصروف <span></span></label>
         <div class="col-lg-5">
-          <input type="text" name="money" class="form-control" autocomplete="off" value="<?php old('money') ?>">
+          <input type="text" name="money" id="money" class="form-control" autocomplete="off" value="<?php old('money') ?>">
           <?php error('money') ?>
         </div>
 
@@ -777,7 +777,7 @@ echo "</div>";
 <div class="row mt-5">
 <label for="" class="form-label col-sm-1 d-flex justify-content-center align-items-center ">بيان السند <span></span></label>
     <div class="col-lg-11">
-      <textarea style="width: calc(100% + 38px);" class="form-control" rows="3" name="note" id="" cols="30" rows="10"> <?= old('note') ?></textarea>
+      <textarea style="width: calc(100% + 38px);" class="form-control" rows="3" name="note" id="note" cols="30" rows="10"> <?= old('note') ?></textarea>
       <?php error('note') ?>
 
     </div>
