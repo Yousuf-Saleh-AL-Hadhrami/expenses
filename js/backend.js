@@ -384,3 +384,99 @@ $(document).ready(function() {
     });
   });
 });
+
+
+/************************************************** */
+
+$(document).ready(function(){
+    $('#date_sent').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+
+
+$(document).ready(function(){
+    $('#replacement_date').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+
+$(document).ready(function(){
+    $('#date_taken').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+$(document).ready(function(){
+    $('#date_returned').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+
+$(document).ready(function(){
+    $('#replacment_date_1').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+
+$(document).ready(function(){
+    $('#replacment_date_2').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+
+
+$(document).ready(function(){
+    $('#replacment_date_3').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
+
+
+
+
+
+// get applicants 
+
+$(document).ready(function(){
+    $('#applicant_type_id').change(function(){
+        var type_id = $(this).val();
+        if(type_id){
+            $.ajax({
+                url: 'get_applicants.php',
+                type: 'GET',
+                data: {type_id: type_id},
+                dataType: 'json',
+                success:function(data){
+                    var options = '<option value="">اختر المتقدم</option>';
+                    $.each(data, function(i, applicant){
+                        options += '<option value="'+applicant.id+'">'+applicant.applicant_name+'</option>';
+                    });
+                    $('#applicant_id').html(options);
+                }
+            });
+        }else{
+            $('#applicant_id').html('<option value="">اختر نوع المتقدم أولاً</option>');
+        }
+    });
+});

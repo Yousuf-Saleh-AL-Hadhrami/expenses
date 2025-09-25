@@ -93,6 +93,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 $_SESSION['last_login'] = $lastLoginTimestamp; // Store the last login time in the session
                 $_SESSION['failed_login'] = $user['failed_login'];
                 $_SESSION['session_life_time'] = time();
+                $_SESSION['is_logged'] = true;
+
 
                 // Redirect the user to the home page.
                 header('Location: dashboard.php');
@@ -116,6 +118,12 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     <p><?= error('username') ?></p>
     <input class="form-control" type="password" name="password"  placeholder="كلمة المرور" >
     <p><?= error('password') ?></p>
+
+    <!-- 
+
+    username : admin
+    password:  admin 
+     -->
 
     <button type="submit" class="btn btn-primary d-block mx-auto w-100">تسجيل الدخول</button>
    </form>
