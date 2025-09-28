@@ -8,13 +8,16 @@ if (!isset($_SESSION['username'])) {
 require './includes/dbconnect.php';
 require './includes/header.php';
 require './includes/navbar.php';
+require './includes/functions.php';
+
 
 $do = $_GET['do'] ?? 'Manage';
 $id = $_GET['id'] ?? null;
 
-echo "<div class='container'>";
 
 $errors = [];
+
+echo "<div class='container'>";
 
 // ===================== Manage =====================
 if ($do == 'Manage') {
@@ -122,20 +125,22 @@ if ($do == 'Manage') {
         <div class="col-md-3">
             <label class="form-label">السنة المالية</label>
             <select name="fyear" class="form-select" id="fyear">
-                <?php
-                $selectedYear = $_GET['fyear'] ?? $_POST['fyear'] ?? $fyear ?? '';
+    <?php
+    // تحديد السنة المختارة: من GET أو POST أو القيمة الحالية في قاعدة البيانات
+    $selectedYear = $_POST['fyear'] ?? $_GET['fyear'] ?? $loan['fyear'] ?? date("Y");
 
-                // السنوات: السنة الحالية، والسنتين قبلها، وسنة واحدة بعد
-                $currentYear = date("Y");
-                $years = [$currentYear - 2, $currentYear - 1, $currentYear, $currentYear + 1];
+    // السنوات: السنة الحالية، والسنتين قبلها، وسنة واحدة بعد
+    $currentYear = date("Y");
+    $years = [$currentYear - 2, $currentYear - 1, $currentYear, $currentYear + 1];
 
-                foreach ($years as $year) {
-                    echo "<option value=\"$year\"";
-                    if ($selectedYear == $year) echo " selected";
-                    echo ">$year</option>";
-                }
-                ?>
-            </select>
+    foreach ($years as $year) {
+        echo "<option value=\"$year\"";
+        if ($selectedYear == $year) echo " selected";
+        echo ">$year</option>";
+    }
+    ?>
+</select>
+
 
         </div>
 
@@ -147,7 +152,6 @@ if ($do == 'Manage') {
         <div class="col-md-2 d-flex align-items-end">
             <div>
                 <button type="submit" class="btn btn-primary">بحث</button>
-                <a href="loans.php?do=Manage" class="btn btn-secondary">إعادة تعيين</a>
             </div>
         </div>
     </form>
@@ -167,6 +171,32 @@ if ($do == 'Manage') {
     else:
     ?>
 
+        <?php
+
+        // تقوم الشيفرة التالية بتحديث حالة السلفة إلى مكتمل في حال كانت مجموع الإستعاضات لهذه السلفه تساوي المبلغ المأخوذ
+        try {
+            $query = "
+        UPDATE loans
+        SET loan_status = 'مكتمل'
+        WHERE EXISTS (
+            SELECT 1
+            FROM (
+                SELECT loan_id, fyear, SUM(replacement_amount) AS total_replacement
+                FROM replacements
+                GROUP BY loan_id, fyear
+            ) AS rep
+            WHERE rep.loan_id = loans.id
+              AND rep.fyear = loans.fyear
+              AND rep.total_replacement = loans.money_lent
+        );
+    ";
+
+            $stmt = $pdo->prepare($query);
+            $stmt->execute();
+        } catch (PDOException $e) {
+        }
+        ?>
+
 
         <table class="table table-bordered table-hover text-center">
             <thead class="align-middle" style="background-color:#e6f4ea;">
@@ -185,6 +215,8 @@ if ($do == 'Manage') {
                     <th class="text-success fw-bold">مبلغ الإستعاضة</th>
                     <th class="text-success fw-bold">رقم السند</th>
                     <th class="text-success fw-bold">مؤيدات الصرف</th>
+                    <th class="text-success fw-bold">حالة السلفة</th>
+                    <th class="text-success fw-bold">الإيداع من وزارة المالية</th>
                     <th class="text-success fw-bold">العملية</th>
                 </tr>
             </thead>
@@ -251,14 +283,51 @@ if ($do == 'Manage') {
 
                             <td>
                                 <?php
-                                if ($loan['flag'] === 'أستلمت') {
-                                    echo "<span class='badge bg-success'>أستلمت</span>";
-                                } else {
-                                    echo "<span class='badge bg-danger'>لم تستلم</span>";
+                                $dateTaken = DateTime::createFromFormat('Y-m-d', $loan['date_taken']);
+                                $now = new DateTime();
+                                $interval = $dateTaken ? $dateTaken->diff($now) : null;
+
+                                if ($interval && $interval->m >= 1 || $interval->d >= 30) {
+                                    if ($loan['flag'] === 'أستلمت') {
+                                        echo "<span class='badge bg-success'>أستلمت</span>";
+                                    } else {
+                                        echo "<span class='badge bg-danger'>لم تستلم</span>";
+                                    }
                                 }
                                 ?>
                             </td>
 
+                            
+                            <td>
+
+
+                                <?php
+                                if ($loan['loan_status'] === 'مكتمل') {
+                                    if ($loan['loan_status'] === 'مكتمل') {
+                                        echo "<span class='badge bg-success'>مكتمل</span>";
+                                    } else {
+                                        echo "<span class='badge bg-danger'>غير مكتمل</span>";
+                                    }
+                                } else {
+                                    echo "-";
+                                }
+
+                                ?>
+                            </td>
+
+                            <td>
+                                <?php
+                                if ($loan['claim_type'] === 'سلفه بسند') {
+                                    if ($loan['credited'] === 'تم الإيداع') {
+                                        echo "<span class='badge bg-success'>تم الإيداع</span>";
+                                    } else {
+                                        echo "<span class='badge bg-danger'>لم يتم الإيداع</span>";
+                                    }
+                                } else {
+                                    echo "-";
+                                }
+                                ?>
+                            </td>
 
 
 
@@ -283,10 +352,7 @@ if ($do == 'Manage') {
                                 }
                                 ?>
 
-
                                 <a href="loans.php?do=ShowLoan&id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>" class="btn btn-outline-info btn-sm" title="عرض التفاصيل"><i class="fa-solid fa-eye me-1"></i>
-
-
                             </td>
                         </tr>
                     <?php endforeach;
@@ -295,6 +361,8 @@ if ($do == 'Manage') {
                 <?php endif; ?>
             </tbody>
         </table>
+        </div>
+
     <?php endif; ?>
 
     <?php if ($totalPages > 1): ?>
@@ -464,13 +532,14 @@ elseif ($do == 'Add') {
                 <div class="col-md-4">
                     <label>نوع المطالبة</label>
                     <select class="form-select" name="claim_type" id="claim_type">
-                        <option value="">----- إختر نوع المطالبة -----</option>
+                        <option value=""><----- إختر نوع المطالبة -----></option>
                         <?php foreach ([1 => 'دعم', 2 => 'سلفه بسند', 3 => 'سلفه بغير سند'] as $key => $value): ?>
                             <option value="<?= htmlspecialchars($value) ?>" <?= (($_POST['claim_type'] ?? $loan['claim_type'] ?? '') == $value) ? 'selected' : '' ?>>
                                 <?= $value ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
+                    <?php if (isset($errors['claim_type'])) echo "<small class='text-danger'>{$errors['claim_type']}</small>"; ?>
                 </div>
 
                 <div class="col-md-4">
@@ -536,6 +605,13 @@ elseif ($do == 'Add') {
                     <div class="col-md-6"><strong>الجهة الطالبة:</strong> <?= htmlspecialchars($loan['applicant_name']) ?></div>
                     <div class="col-md-6"><strong>نوع المطالبة:</strong> <?= htmlspecialchars($loan['claim_type']) ?></div>
                 </div>
+
+                <div class="row mb-2">
+                    <div class="col-md-6"><strong>آخر تعديل:</strong> <?= htmlspecialchars($loan['updated_at']) ?></div>
+                    <div class="col-md-6"><strong>قام بالتعديل:</strong> <?= staff_name($pdo, $loan['updated_by'], 'updated') ?></div>
+                </div>
+
+
                 <div class="row mb-2">
                     <div class="col-md-6"><strong>الحالة:</strong>
                         <?php
@@ -593,8 +669,6 @@ elseif ($do == 'Add') {
 }
 
 
-
-
 // ===================== Edit =====================
 elseif ($do == 'Edit') {
     if (!$id) {
@@ -636,9 +710,14 @@ elseif ($do == 'Edit') {
         if (empty($_POST['claim_type'])) $errors['claim_type'] = "نوع المطالبة مطلوب";
         if (empty($_POST['reason'])) $errors['reason'] = "بيان السلفه مطلوب";
         if (empty($_POST['phone'])) $errors['phone'] = "رقم الهاتف مطلوب";
+        if (empty($_POST['credited'])) $errors['credited'] = "حقل الإيداع مطلوب";
+
+        $_POST['updated_by'] = $_SESSION['username'] ?? null;
+
+
 
         if (empty($errors)) {
-            $allowed = ['ref_no', 'date_taken', 'reason', 'money_lent', 'receiver_name', 'phone', 'applicant_type_id', 'applicant_id', 'claim_type', 'flag'];
+            $allowed = ['ref_no', 'date_taken', 'reason', 'money_lent', 'receiver_name', 'phone', 'applicant_type_id', 'applicant_id', 'claim_type', 'flag', 'credited', 'updated_by'];
             $updates = [];
             $params = [];
             foreach ($allowed as $col) {
@@ -662,6 +741,7 @@ elseif ($do == 'Edit') {
                     }
 
                     if (!empty($realUpdates)) {
+
                         $sql = "UPDATE loans SET " . implode(', ', $realUpdates) . " WHERE id = ?";
                         $realParams[] = $id;
                         $stmt = $pdo->prepare($sql);
@@ -770,7 +850,7 @@ elseif ($do == 'Edit') {
                 <div class="col-md-4">
                     <label>نوع المطالبة</label>
                     <select class="form-select" name="claim_type" id="claim_type">
-                        <option value="">----- إختر نوع المطالبة -----</option>
+                        <option value=""><----- إختر نوع المطالبة -----></option>
                         <?php
                         $claims = [1 => 'دعم', 2 => 'سلفه بسند', 3 => 'سلفه بغير سند'];
                         foreach ($claims as $key => $value): ?>
@@ -790,7 +870,7 @@ elseif ($do == 'Edit') {
                     <?php if (isset($errors['reason'])) echo "<small class='text-danger'>{$errors['reason']}</small>"; ?>
                 </div>
 
-                <!-- الحالة -->
+                <!-- مؤيدات الصرف -->
                 <div class="col-md-4">
                     <label>مؤيدات الصرف</label><br>
                     <div class="form-check form-check-inline">
@@ -804,6 +884,23 @@ elseif ($do == 'Edit') {
                         <label class="form-check-label" for="flag2">أستلمت</label>
                     </div>
                 </div>
+
+                <!-- الإيداع من وزارة المالية -->
+                <div class="col-md-4">
+                    <label>الإيداع من وزارة المالية</label><br>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="credited" id="credited1" value="لم يتم الإيداع"
+                            <?= (($_POST['credited'] ?? $loan['credited'] ?? '') == 'لم يتم الإيداع') ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="credited1">لم يتم الإيداع</label>
+                    </div>
+                    <div class="form-check form-chek-inline">
+                        <input class="form-check-input" type="radio" name="credited" id="credited2" value="تم الإيداع"
+                            <?= (($_POST['credited'] ?? $loan['credited'] ?? '') == 'تم الإيداع') ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="credited2">تم الإيداع</label>
+                    </div>
+                </div>
+
+
             </div>
         </div>
 
@@ -857,7 +954,10 @@ elseif ($do == 'Edit') {
             'applicant_type_id' => null, // NOT NULL + FK, using first record
             'applicant_id' => null, // NOT NULL + FK, using first record
             'expense_id' => null, // Can be NULL
-            'claim_type' => null, // NOT NULL ENUM
+            'flag' => 'لم تستلم', 
+            'credited' => 'لم يتم الإيداع', 
+            'loan_status' => 'غير مكتمل', 
+
             // created_at and updated_at are managed by MySQL
         ];
 

@@ -87,7 +87,8 @@ body {
             width: 33%;
         }
         .boxes-table td.highlight {
-            background: #fff3b0; /* soft highlight */
+            background: white; /* soft highlight */
+            color:black;
         }
     </style>
 </head>
@@ -100,14 +101,26 @@ body {
 ";
 
 // build the boxes table separately so we can inject dynamic classes safely
-$html .= "    <table class='boxes-table'>
-        <tr>
-            <td class='" . $isDamn . "'>دعم</td>
-            <td class='" . $isWithDoc . "'>سلفة بسند</td>
-            <td class='" . $isWithoutDoc . "'>سلفة بغير سند</td>
-        </tr>
-    </table>
-";
+$html .= "<table class='boxes-table'>
+    <tr>
+        <td></td>"; // الخلية اليمنى
+
+if (isset($isDamn) && $isDamn) {
+    $html .= "<td style='background-color:black; color:white;' class='$isDamn'>دعم</td>";
+} elseif (isset($isWithDoc) && $isWithDoc) {
+    $html .= "<td class='$isWithDoc'>سلفه بسند</td>";
+} elseif (isset($isWithoutDoc) && $isWithoutDoc) {
+    $html .= "<td class='$isWithoutDoc'>سلفه بغير سند</td>";
+} else {
+    $html .= "<td></td>"; // إذا لم يكن هناك نوع سلفة
+}
+
+$html .= "<td></td> <!-- الخلية اليسرى -->
+    </tr>
+</table>";
+
+
+
 
 $html .= "    <p class='info-line'>التاريخ: <span class='bold'>{$dateFormatted}</span> &nbsp;&nbsp;&nbsp;&nbsp; رقم السلفة/الدعم: <span class='bold'>{$loan['id']}/{$loan['fyear']}</span></p>
     <p class='info-line'>المبلغ: <span class='bold'>{$amount}</span> &nbsp;&nbsp;&nbsp;&nbsp; البيان: <span class='bold'>{$reason}</span></p>

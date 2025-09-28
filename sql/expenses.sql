@@ -321,6 +321,8 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
   `expense_id` int(11) DEFAULT NULL,
   `claim_type` enum('دعم','سلفه بسند','سلفه بغير سند') NOT NULL,
   `flag` enum('أستلمت','لم تستلم') DEFAULT 'لم تستلم',
+  `credited` enum('تم الإيداع','لم يتم الإيداع') DEFAULT 'لم يتم الإيداع',
+  `loan_status` enum('غير مكتمل','مكتمل') DEFAULT 'غير مكتمل',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`,`fyear`),

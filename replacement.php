@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $do3 = isset($_POST['do_3']);
 
     if (!($do1 || $do2 || $do3)) {
-        $fieldErrors['do'] = 'Please select at least one replacement method to perform.';
+        $fieldErrors['do'] = 'يجب إختيار نوع واحد على الأقل طريقة إستعاضة السلفه.';
     }
 
     // helper to collect a replacement from suffix
@@ -266,7 +266,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($do2)) {
                 // final attempt to fetch the draft expense (outside transaction)
                 try {
-                    $stmtFinal = $pdo->prepare("SELECT id, fyear FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? ORDER BY id ASC LIMIT 1");
+                    $stmtFinal = $pdo->prepare("SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL and booked_by = ? order by id,fyear ASC limit 1;");
                     $stmtFinal->execute([$currentYear, $_SESSION['username']]);
                     $finalRow = $stmtFinal->fetch();
                     $finalDraftId = $finalRow ? $finalRow['id'] : null;
@@ -334,12 +334,7 @@ $ex3 = $_POST['expense_id_3'] ?? '';
         <div class="text-danger mb-2"><?= htmlspecialchars($fieldErrors['do']) ?></div>
     <?php endif; ?>
 
-    <!-- summary of validation errors (if any) -->
-    <?php if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($fieldErrors)): ?>
-        <div class="alert alert-warning">
-            هناك أخطاء في النموذج. يرجى مراجعة الحقول المميزة أدناه.
-        </div>
-    <?php endif; ?>
+
 
 
    <form method="POST" class="replacement-form mt-4">
