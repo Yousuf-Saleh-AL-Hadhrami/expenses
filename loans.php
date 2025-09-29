@@ -850,7 +850,7 @@ elseif ($do == 'Edit') {
                 <div class="col-md-4">
                     <label>نوع المطالبة</label>
                     <select class="form-select" name="claim_type" id="claim_type">
-                        <option value=""><----- إختر نوع المطالبة -----></option>
+
                         <?php
                         $claims = [1 => 'دعم', 2 => 'سلفه بسند', 3 => 'سلفه بغير سند'];
                         foreach ($claims as $key => $value): ?>

@@ -42,12 +42,7 @@ $amount = number_format($loan['money_lent'], 3);
 $reason = htmlspecialchars($loan['reason']);
 $receiver = htmlspecialchars($loan['receiver_name']);
 $phone = htmlspecialchars($loan['phone'] ?? '');
-
-// determine which claim type to highlight
-$claim = $loan['claim_type'] ?? '';
-$isDamn = ($claim === 'دعم') ? 'highlight' : '';
-$isWithDoc = ($claim === 'سلفه بسند') ? 'highlight' : '';
-$isWithoutDoc = ($claim === 'سلفه بغير سند') ? 'highlight' : '';
+$claim = htmlspecialchars($loan['claim_type'] ?? '');
 
 // محتوى HTML للإيصال
 $html = "<!DOCTYPE html>
@@ -55,15 +50,13 @@ $html = "<!DOCTYPE html>
 <head>
     <meta charset='utf-8'>
     <style>
-       
-body {
-        direction: rtl;
-        text-align: right;
-        line-height: 1.8;
-        font-size: 14px;
-        font-family: 'Amiri', 'Traditional Arabic', 'Arial', sans-serif;
-    }
-
+        body {
+            direction: rtl;
+            text-align: right;
+            line-height: 1.8;
+            font-size: 14px;
+            font-family: 'Amiri', 'Traditional Arabic', 'Arial', sans-serif;
+        }
         h2 {
             text-align: center;
             margin-bottom: 20px;
@@ -73,7 +66,6 @@ body {
         }
         .bold { font-weight: bold; }
 
-        /* تنسيق المستطيلات (table-based for reliable PDF rendering) */
         .boxes-table {
             width: 100%;
             border-collapse: collapse;
@@ -86,43 +78,28 @@ body {
             font-weight: bold;
             width: 33%;
         }
-        .boxes-table td.highlight {
-            background: white; /* soft highlight */
-            color:black;
+        .black-bg {
+            background-color: black;
+            color: white;
         }
     </style>
 </head>
 <body>
-    <br>
-    <br>
-    <br>
-    <br>
-    <h2>إيصــــــــــــــــال تعهــــــــــــــــــد</h2>
-";
+    <br><br><br><br>
+    <h2>إيصــــــــــــــــال تعهــــــــــــــــــد</h2>";
 
-// build the boxes table separately so we can inject dynamic classes safely
+// جدول نوع المطالبة مع تظليل جميع الأعمدة
 $html .= "<table class='boxes-table'>
     <tr>
-        <td></td>"; // الخلية اليمنى
-
-if (isset($isDamn) && $isDamn) {
-    $html .= "<td style='background-color:black; color:white;' class='$isDamn'>دعم</td>";
-} elseif (isset($isWithDoc) && $isWithDoc) {
-    $html .= "<td class='$isWithDoc'>سلفه بسند</td>";
-} elseif (isset($isWithoutDoc) && $isWithoutDoc) {
-    $html .= "<td class='$isWithoutDoc'>سلفه بغير سند</td>";
-} else {
-    $html .= "<td></td>"; // إذا لم يكن هناك نوع سلفة
-}
-
-$html .= "<td></td> <!-- الخلية اليسرى -->
+        <td></td>
+        <td class='black-bg'>{$claim}</td>
+        <td></td>
     </tr>
 </table>";
 
-
-
-
-$html .= "    <p class='info-line'>التاريخ: <span class='bold'>{$dateFormatted}</span> &nbsp;&nbsp;&nbsp;&nbsp; رقم السلفة/الدعم: <span class='bold'>{$loan['id']}/{$loan['fyear']}</span></p>
+// باقي البيانات
+$html .= "
+    <p class='info-line'>التاريخ: <span class='bold'>{$dateFormatted}</span> &nbsp;&nbsp;&nbsp;&nbsp; رقم السلفة/الدعم: <span class='bold'>{$loan['id']}/{$loan['fyear']}</span></p>
     <p class='info-line'>المبلغ: <span class='bold'>{$amount}</span> &nbsp;&nbsp;&nbsp;&nbsp; البيان: <span class='bold'>{$reason}</span></p>
     <p class='info-line'>رقم الهاتف: <span class='bold'>{$phone}</span></p>
     <br>
@@ -136,7 +113,7 @@ $html .= "    <p class='info-line'>التاريخ: <span class='bold'>{$dateForm
 
 // توليد ملف PDF وعرضه مباشرة
 $mpdf = new Mpdf([
-    'default_font' => 'Amiri', // أو 'TraditionalArabic' أو 'XB Riyaz' حسب المتوفر
+    'default_font' => 'Amiri',
     'mode' => 'utf-8',
     'format' => 'A4',
     'margin_right' => 15,
@@ -145,7 +122,6 @@ $mpdf = new Mpdf([
     'margin_bottom' => 10
 ]);
 
-
 $mpdf->WriteHTML($html);
-$mpdf->Output("receipt_{$loan['id']}_{$loan['fyear']}.pdf", 'I'); // I = عرض في المتصفح
+$mpdf->Output("receipt_{$loan['id']}_{$loan['fyear']}.pdf", 'I');
 exit;

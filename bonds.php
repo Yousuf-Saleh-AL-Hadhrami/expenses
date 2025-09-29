@@ -473,7 +473,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
             include 'includes/bonds_nav.php';
 
 
-                ?>
+            ?>
 
 
                 <div class="container">
@@ -528,162 +528,95 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
                 <?php
 
-                if ($_SERVER['REQUEST_METHOD'] == "POST") {
+               if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
-                  $year = intval(clearInput($_POST['year']));
-                  $from = intval(clearInput($_POST['from']));
-                  $to = intval(clearInput($_POST['to']));
+    $year = intval(clearInput($_POST['year']));
+    $from = intval(clearInput($_POST['from']));
+    $to = intval(clearInput($_POST['to']));
 
-                  $formErrors = array();
+    $formErrors = [];
 
-                  if (empty($year)) {
+    // التحقق من الإدخالات
+    if (empty($year)) {
+        $formErrors['year']['error1'] = 'يجب اختيار السنة المالية.';
+    }
 
-                    $formErrors['year']['error1'] = 'يجب إختيار السنة المالية';
-                  }
+    if (empty($from)) {
+        $formErrors['from']['error1'] = 'يجب إدخال بداية السند.';
+    } elseif ($from <= 0) {
+        $formErrors['from']['error4'] = 'بداية السند لا تقبل القيم أقل من أو تساوي صفر.';
+    }
 
-                  if (empty($from)) {
+    if (empty($to)) {
+        $formErrors['to']['error1'] = 'يجب إدخال نهاية السند.';
+    } elseif ($to <= 0) {
+        $formErrors['to']['error4'] = 'نهاية السند لا تقبل القيم أقل من أو تساوي صفر.';
+    }
 
-                    $formErrors['from']['error1'] = 'يجب إدخال بداية السند المطلوب حجزه';
-                  }
+    // التحقق من صحة النطاق
+    if (empty($formErrors) && $from > $to) {
+        $formErrors['range']['error'] = 'بداية السند يجب أن تكون أقل من أو تساوي نهاية السند.';
+    }
 
-                  if (!empty($from)) {
+    if (empty($formErrors)) {
 
-                    $sql = " SELECT id FROM expenses WHERE fyear = :fyear AND id = :xfrom";
-                    $stmt = $pdo->prepare($sql);
-                    $stmt->bindParam(":fyear", $year);
-                    $stmt->bindParam(":xfrom", $from);
+        // جلب السندات في هذا النطاق
+        $sql = "SELECT id, is_booked, created_at 
+                FROM expenses 
+                WHERE fyear = :fyear 
+                AND id BETWEEN :from AND :to";
+        $stmt = $pdo->prepare($sql);
+        $stmt->bindParam(":fyear", $year);
+        $stmt->bindParam(":from", $from);
+        $stmt->bindParam(":to", $to);
+        $stmt->execute();
+        $results = $stmt->fetchAll();
 
-                    $stmt->execute();
-                    $count = $stmt->rowCount();
+        // تحقق من عدد السجلات فعلاً في القاعدة
+        $expectedCount = $to - $from + 1;
+        if (count($results) < $expectedCount) {
+            $formErrors['range']['missing'] = 'بعض السندات غير موجودة في قاعدة البيانات.';
+        }
 
+        // تحقق من وجود محجوز أو مصروف
+        $problematic = [];
+        foreach ($results as $row) {
+            if ($row['is_booked'] == 1) {
+                $problematic["errorOne"] = "السند رقم {$row['id']} محجوز مسبقًا";
+            }
+            if (!empty($row['created_at'])) {
+                $problematic["errorTwo"] = "السند رقم {$row['id']} تم صرفه سابقًا";
+            }
+        }
 
-                    if ($count == 0) {
+        if (!empty($problematic)) {
+            $formErrors['range']['conflict'] = implode("<br>", $problematic);
+        }
+    }
 
-                      $formErrors['from']['error2'] = 'رقم بداية السند المدخل غير موجود في قاعدة البيانات';
-                    }
+    // تنفيذ الحجز إذا لم تكن هناك أخطاء
+    if (empty($formErrors)) {
+        $updatedCount = 0;
 
+        for ($i = $from; $i <= $to; $i++) {
+            $sql = "UPDATE expenses 
+                    SET is_booked = 1, booked_by = :booked 
+                    WHERE id = :id AND fyear = :fyear";
+            $stmt = $pdo->prepare($sql);
+            $stmt->bindParam(":fyear", $year);
+            $stmt->bindParam(":booked", $_SESSION['username']);
+            $stmt->bindParam(":id", $i);
+            $stmt->execute();
+            $updatedCount += $stmt->rowCount();
+        }
 
-                    if ($from <= 0) {
-
-                      $formErrors['from']['error4'] = 'بداية السند لا يقبل القيم أقل من أو يساوي صفر';
-                    }
-
-
-                    $sql = " SELECT is_booked FROM expenses WHERE fyear = :fyear AND id = :xfrom";
-                    $stmt = $pdo->prepare($sql);
-                    $stmt->bindParam(":fyear", $year);
-                    $stmt->bindParam(":xfrom", $from);
-                    $stmt->execute();
-                    $count = $stmt->rowCount();
-                    $rows = $stmt->fetch();
-
-                    if ($rows['is_booked'] == 1) {
-
-                      $formErrors['from']['error5'] = 'رقم بداية السند ' . $from . ' محجوز ';
-                    }
-                  }
-
-
-                  $sql = " SELECT created_at FROM expenses WHERE fyear =  :fyear AND id = :xfrom ";
-                  $stmt = $pdo->prepare($sql);
-                  $stmt->bindParam(":fyear", $year);
-                  $stmt->bindParam(":xfrom", $from);
-                  $stmt->execute();
-                  $res = $stmt->fetch();
-
-                  if ($res['created_at']) {
-
-                    $formErrors['from']['error6'] = 'لا يمكن حجز سند مصروف سابقا';
-                  }
-
-
-
-                  /****************************************************************************************************************** */
-
-                  if (empty($to)) {
-
-                    $formErrors['to']['error1'] = 'يجب إدخال نهاية السند المطلوب حجزه';
-                  }
-
-                  if (!empty($to)) {
-
-                    $sql = " SELECT id FROM expenses WHERE fyear = :fyear  AND id = :xto";
-                    $stmt = $pdo->prepare($sql);
-                    $stmt->bindParam(":fyear", $year);
-                    $stmt->bindParam(":xto", $to);
-                    $stmt->execute();
-                    $count = $stmt->rowCount();
-
-
-                    if ($count == 0) {
-
-                      $formErrors['to']['error2'] = 'رقم نهاية السند المدخل غير موجود في قاعدة البيانات';
-                    }
-
-
-
-                    if ($to <= 0) {
-
-                      $formErrors['to']['error4'] = ' نهاية السند لا يقبل القيم أقل من أو يساوي صفر';
-                    }
-
-
-                    $sql = " SELECT is_booked FROM expenses WHERE fyear = :fyear AND id = :xto";
-                    $stmt = $pdo->prepare($sql);
-                    $stmt->bindParam(":fyear", $year);
-                    $stmt->bindParam(":xto", $to);
-                    $stmt->execute();
-                    $count = $stmt->rowCount();
-                    $rows = $stmt->fetch();
-
-                    if ($rows['is_booked'] == 1) {
-
-                      $formErrors['to']['error5'] = 'رقم نهاية السند ' . $to . ' محجوز ';
-                    }
-                  }
-
-
-                  $sql = " SELECT created_at FROM expenses WHERE fyear = :fyear AND id = :xto";
-                  $stmt = $pdo->prepare($sql);
-                  $stmt->bindParam(":fyear", $year);
-                  $stmt->bindParam(":xto", $to);
-                  $stmt->execute();
-                  $res = $stmt->fetch();
-
-                  if ($res['created_at']) {
-
-                    $formErrors['to']['error6'] = 'لا يمكن حجز سند مصروف سابقا';
-                  }
-
-
-
-                  // Get The total records want to be updated
-
-                  if (empty($formErrors)) {
-
-                    for ($i = $from; $i < $to + 1; $i++) {
-
-                      $sql = " UPDATE expenses SET is_booked = 1 , booked_by = :booked WHERE id = :id AND fyear = :fyear ";
-                      $stmt = $pdo->prepare($sql);
-                      $stmt->bindParam(":fyear", $year);
-                      $stmt->bindParam(":booked", $_SESSION['username']);
-                      $stmt->bindParam(":id", $i);
-                      $stmt->execute();
-                    }
-
-
-                    if ($stmt->rowCount() > 0) {
-                      // Set a success message in the session variable.
-                      $_SESSION['success'] = '<p class="alert alert-success">لقد قمت بحجز ' . $to + 1 - $from . ' سند للسنة المالية <strong class="text-danger">' . $year . '</strong> </p>';
-
-                      // Redirect to the users.php page.
-                      header('Location: bonds.php?do=EmptyBonds');
-                      exit;
-                    }
-                  }
-                }
-
-
+        if ($updatedCount > 0) {
+            $_SESSION['success'] = '<p class="alert alert-success">تم حجز <strong>' . $updatedCount . '</strong> سند للسنة المالية <strong class="text-danger">' . $year . '</strong>.</p>';
+            header('Location: bonds.php?do=EmptyBonds');
+            exit;
+        }
+    }
+}
 
 
                 ?>
@@ -713,6 +646,21 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                   $years = [$currentYear];
                 }
                 ?>
+
+<?php 
+
+if(isset($problematic["errorOne"] ))
+{
+  echo "<div class='alert alert-danger'>$problematic[errorOne]</div>";
+}
+
+if(isset($problematic["errorTwo"] ))
+{
+  echo "<div class='alert alert-danger'>$problematic[errorTwo]</div>";
+}
+
+?>
+
 
                 <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST" class="p-4 rounded-3  shadow-sm border border-light" style="background-color: #d5cdcd40; margin-top:40px;">
                   <!-- Year selection row -->
