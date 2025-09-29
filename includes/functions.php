@@ -297,7 +297,7 @@ function check_session_timeout($redirect_url){
 
     if(isset($_SESSION["session_life_time"])){
 
-        if( (time() - $_SESSION['session_life_time'] > 900) ){
+        if( (time() - $_SESSION['session_life_time'] > 36000) ){
 
             header("location: $redirect_url ");
             exit();

@@ -287,7 +287,7 @@ if ($do == 'Manage') {
                                 $now = new DateTime();
                                 $interval = $dateTaken ? $dateTaken->diff($now) : null;
 
-                                if ($interval && $interval->m >= 1 || $interval->d >= 30) {
+                                if ($interval && $interval->m >= 1 || $interval->d >= 30 || $loan['flag'] === 'أستلمت') {
                                     if ($loan['flag'] === 'أستلمت') {
                                         echo "<span class='badge bg-success'>أستلمت</span>";
                                     } else {
@@ -957,6 +957,7 @@ elseif ($do == 'Edit') {
             'flag' => 'لم تستلم', 
             'credited' => 'لم يتم الإيداع', 
             'loan_status' => 'غير مكتمل', 
+            'claim_type' => null,
 
             // created_at and updated_at are managed by MySQL
         ];

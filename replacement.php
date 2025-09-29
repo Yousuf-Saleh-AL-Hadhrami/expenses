@@ -41,6 +41,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!($do1 || $do2 || $do3)) {
         $fieldErrors['do'] = 'يجب إختيار نوع واحد على الأقل طريقة إستعاضة السلفه.';
     }
+    
+    // تنفيذ الاستعلام للتحقق من وجود سند محجوز
+$sql = "SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? AND is_booked = 1 ORDER BY id ASC LIMIT 1";
+$stmt = $pdo->prepare($sql);
+$stmt->execute([$fyear, $_SESSION['username']]);
+
+// التحقق من نتيجة الاستعلام
+if ($do2 && $stmt->rowCount() != 1) {
+    $fieldErrors['do'] = 'لا يمكن إجراء إستعاضة لسلفه بسند في حال عدم وجود سند محجوز.';
+}
 
     // helper to collect a replacement from suffix
     $collect = function ($suffix) use (&$fieldErrors) {
@@ -146,36 +156,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // If method 2 is requested but we couldn't find a draft expense earlier,
             // create a new draft expense row for the current year and user inside
             // the same transaction so everything is atomic.
-            if (!empty($do2) && $draftExpenseId === null) {
-                try {
-                    // determine next id for this financial year
-                    $stmtMax = $pdo->prepare("SELECT MAX(id) AS maxid FROM expenses WHERE fyear = ?");
-                    $stmtMax->execute([$currentYear]);
-                    $rmax = $stmtMax->fetch();
-                    $nextId = ($rmax && $rmax['maxid'] !== null) ? intval($rmax['maxid']) + 1 : 1;
+            // if (!empty($do2) && $draftExpenseId === null) {
+            //     try {
+            //         // determine next id for this financial year
+            //         $stmtMax = $pdo->prepare("SELECT MAX(id) AS maxid FROM expenses WHERE fyear = ?");
+            //         $stmtMax->execute([$currentYear]);
+            //         $rmax = $stmtMax->fetch();
+            //         //$nextId = ($rmax && $rmax['maxid'] !== null) ? intval($rmax['maxid']) + 1 : 1;
 
-                    // insert a minimal draft expense (created_at NULL so it counts as draft)
-                    // set booked_by so the bonds/expenses lookup by booked_by can find this draft
-                    $stmtCreate = $pdo->prepare("INSERT INTO expenses (id, fyear, created_at, booked_by, created_by, updated_at) VALUES (:id, :fyear, NULL, :booked_by, :created_by, NULL)");
-                    $stmtCreate->execute([
-                        ':id' => $nextId,
-                        ':fyear' => $currentYear,
-                        ':booked_by' => $_SESSION['username'],
-                        ':created_by' => $_SESSION['username']
-                    ]);
+            //         // insert a minimal draft expense (created_at NULL so it counts as draft)
+            //         // set booked_by so the bonds/expenses lookup by booked_by can find this draft
+            //         // $stmtCreate = $pdo->prepare("INSERT INTO expenses (id, fyear, created_at, booked_by, created_by, updated_at) VALUES (:id, :fyear, NULL, :booked_by, :created_by, NULL)");
+            //         // $stmtCreate->execute([
+            //         //     ':id' => $nextId,
+            //         //     ':fyear' => $currentYear,
+            //         //     ':booked_by' => $_SESSION['username'],
+            //         //     ':created_by' => $_SESSION['username']
+            //         // ]);
 
-                    // if insert succeeded, use this id
-                    if ($stmtCreate->rowCount() > 0) {
-                        $draftExpenseId = $nextId;
-                    } else {
-                        // couldn't create a draft; leave as null and continue
-                        $draftExpenseId = null;
-                    }
-                } catch (PDOException $e) {
-                    // creation failed; set to null and continue so transaction may still try inserts
-                    $draftExpenseId = null;
-                }
-            }
+            //         // if insert succeeded, use this id
+            //         if ($stmtCreate->rowCount() > 0) {
+            //             $draftExpenseId = $nextId;
+            //         } else {
+            //             // couldn't create a draft; leave as null and continue
+            //             $draftExpenseId = null;
+            //         }
+            //     } catch (PDOException $e) {
+            //         // creation failed; set to null and continue so transaction may still try inserts
+            //         $draftExpenseId = null;
+            //     }
+            // }
             $stmtIns = $pdo->prepare("INSERT INTO replacements (loan_id,fyear,method,replacement_date,replacement_amount,expense_id) VALUES (?,?,?,?,?,?)");
             $anyInserted = false;
             $setLoanClaimTo = null;
@@ -300,6 +310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+
 ?>
 <?php
 // prepare old values and checked states so the form can persist inputs after validation
@@ -331,7 +342,7 @@ $ex3 = $_POST['expense_id_3'] ?? '';
 
     <!-- show form-level error near the methods label -->
     <?php if (!empty($fieldErrors['do'])): ?>
-        <div class="text-danger mb-2"><?= htmlspecialchars($fieldErrors['do']) ?></div>
+        <div class="alert alert-danger mb-2"><?= htmlspecialchars($fieldErrors['do']) ?></div>
     <?php endif; ?>
 
 

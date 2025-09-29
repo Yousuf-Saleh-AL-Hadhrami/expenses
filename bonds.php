@@ -1511,7 +1511,7 @@ if (!isset($_POST['search'])) {
 <?php
     } else {
       echo "<div class='container'><div class='alert alert-danger'>لا توجد سندات مطبوعة </div>
-        // <a href='bonds.php?do=SendBonds' class='btn btn-primary btn-sm'><i class='fa-solid fa-plus me-1'></i>طباعة سندات</a></div>";
+        <a href='bonds.php?do=SendBonds' class='btn btn-primary btn-sm'><i class='fa-solid fa-plus me-1'></i>طباعة سندات</a></div>";
     }
 
   } catch (PDOException $e) {

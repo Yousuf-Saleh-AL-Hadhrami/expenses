@@ -162,8 +162,6 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
 
 
 
-
-
 INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
 (2,'فــــرق للتعليم الاساسى الصفوف (1-4)'),
 (2,'ابراهيم بن  قيس الحضـرمى للتعليم الاساسى للبنين الصفوف (5-10)-مسائى'),
@@ -319,7 +317,7 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
   `applicant_type_id` smallint(6) NULL,
   `applicant_id` int(11) NULL,
   `expense_id` int(11) DEFAULT NULL,
-  `claim_type` enum('دعم','سلفه بسند','سلفه بغير سند') NOT NULL,
+  `claim_type` enum('دعم','سلفه بسند','سلفه بغير سند') NULL,
   `flag` enum('أستلمت','لم تستلم') DEFAULT 'لم تستلم',
   `credited` enum('تم الإيداع','لم يتم الإيداع') DEFAULT 'لم يتم الإيداع',
   `loan_status` enum('غير مكتمل','مكتمل') DEFAULT 'غير مكتمل',
@@ -332,7 +330,7 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
   CONSTRAINT `loans_ibfk_1` FOREIGN KEY (`applicant_type_id`) REFERENCES `applicant_types` (`id`),
   CONSTRAINT `loans_ibfk_2` FOREIGN KEY (`applicant_id`) REFERENCES `applicants` (`id`),
   CONSTRAINT `loans_ibfk_3` FOREIGN KEY (`expense_id`) REFERENCES `expenses` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 CREATE TABLE IF NOT EXISTS replacements (
