@@ -20,6 +20,19 @@ function printGoodDate($datetime) {
 
 }
 
+function orderDate($date) {
+    // Convert the date string to a DateTime object
+    $dateObj = DateTime::createFromFormat('Y-m-d', $date);
+
+    // Check if the date is valid
+    if ($dateObj === false) {
+        return 'Invalid date format';
+    }
+
+    // Return the date in day-month-year format
+    return  '<span class="text-primary">' . $dateObj->format('d-m-Y') . '</span>';
+}
+
 
 function print_my_date($timestamp){
 

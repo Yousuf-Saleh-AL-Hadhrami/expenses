@@ -308,7 +308,7 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
  CREATE TABLE `loans` (
   `id` int(10) unsigned NOT NULL ,
   `fyear` year(4) NOT NULL,
-  `ref_no` int(11) NULL DEFAULT NULL,
+  `ref_no` VARCHAR(30) NULL DEFAULT NULL,
   `date_taken` date NULL,
   `reason` text NULL,
   `money_lent` decimal(10,3) NULL,

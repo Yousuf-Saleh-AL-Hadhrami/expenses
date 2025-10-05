@@ -812,7 +812,7 @@ width: 170px;
 
 
 .special-heading{
-    background-color: #d4d9ed;
+    background-color:#d4edda;
     padding: 10px 0;
     font-size: 23px;
     border-radius: 6px;
@@ -837,4 +837,9 @@ width: 170px;
     color:red !important;
   }
 
+
+  .completed-row {
+    background-color: #d4edda; /* Light green background */
+    color: #155724;            /* Dark green text */
+}
 /* End Reports */

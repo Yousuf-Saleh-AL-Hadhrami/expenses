@@ -344,6 +344,18 @@ function html_table_to_excel2(type)
     XLSX.writeFile(file, 'file.' + type);
 }
 
+    
+function html_table_to_excel3(type)
+{
+    var data = document.getElementById('loans');
+
+    var file = XLSX.utils.table_to_book(data, {sheet: "sheet1"});
+
+    XLSX.write(file, { bookType: type, bookSST: true, type: 'base64' });
+
+    XLSX.writeFile(file, 'file.' + type);
+}
+
 
 function exportPrintedBonds(){
 
@@ -356,6 +368,13 @@ function exportExpenses(){
   html_table_to_excel2('xlsx');
 
 }
+
+function exportLoans(){
+
+  html_table_to_excel3('xlsx');
+
+}
+
 
 
 /************************************************ */

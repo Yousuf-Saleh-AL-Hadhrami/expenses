@@ -63,7 +63,6 @@ if ($do == 'Manage') {
         LEFT JOIN applicant_types ON applicant_types.id = loans.applicant_type_id
         LEFT JOIN applicants ON applicants.id = loans.applicant_id
         $whereClause
-        ORDER BY loans.id DESC
         LIMIT $perPage OFFSET $offset
     ";
 
@@ -162,6 +161,7 @@ if ($do == 'Manage') {
             إجمالي السجلات: <?= $totalRecords ?>
         </div>
     </div>
+    
 
     <?php
 
@@ -190,21 +190,23 @@ if ($do == 'Manage') {
               AND rep.total_replacement = loans.money_lent
         );
     ";
-
             $stmt = $pdo->prepare($query);
             $stmt->execute();
         } catch (PDOException $e) {
         }
         ?>
 
+    </div>
 
-        <table class="table table-bordered table-hover text-center">
-            <thead class="align-middle" style="background-color:#e6f4ea;">
+    <div style="width:95%; margin:auto;">
+        <button type="button" id="button1" onclick="exportLoans();" class="btn btn-outline-primary btn-sm mb-1">تصدير لملف إكسل</button>
+        <table class="table-responsive table-bordered table-hover text-center" id="loans">
+            <thead class="align-middle" style="background-color:#cae2ff;">
                 <tr>
-                    <th class="text-danger">م</th>
+                    <th class="text-danger" style="width:50px;">م</th>
                     <th class="text-danger">Ref No</th>
-                    <th class="text-danger">رقم السلفة</th>
-                    <th class="text-danger">تاريخ السلفه</th>
+                    <th class="text-danger" style="width:100px;">رقم السلفة</th>
+                    <th class="text-danger" style="width:100px;">تاريخ السلفه</th>
                     <th class="text-danger">البيان</th>
                     <th class="text-danger">المبلغ</th>
                     <th class="text-danger">المستلم</th>
@@ -230,11 +232,15 @@ if ($do == 'Manage') {
                         $date_taken = explode('-', $loan['date_taken']);
                         $year = $date_taken[0];
                 ?>
-                        <tr>
-                            <td><?= $i++ ?></td>
+                   
+
+                       
+                          <tr <?php if ($loan['loan_status'] === 'مكتمل') echo 'class="completed-row"'; ?>>
+
+                            <td><?= $i ?></td>
                             <td><?= htmlspecialchars($loan['ref_no'])  ?></td>
                             <td><?= $loan['id'] . '/' . $loan['fyear'] ?></td>
-                            <td><?= htmlspecialchars($loan['date_taken']) ?></td>
+                            <td><?= orderDate(htmlspecialchars($loan['date_taken'])) ?></td>
                             <td><?= htmlspecialchars($loan['reason']) ?></td>
                             <td><?= htmlspecialchars($loan['money_lent']) ?></td>
                             <td><?= htmlspecialchars($loan['receiver_name']) ?></td>
@@ -272,7 +278,6 @@ if ($do == 'Manage') {
                                             <div>-</div>
                                         <?php endif; ?>
                                     <?php
-                                        $i++;
                                     endforeach;
 
                                     ?>
@@ -351,11 +356,15 @@ if ($do == 'Manage') {
                                     echo '<a href="replacement.php?id=' . $loan['id'] . '&fyear=' . $loan['fyear'] . '" class="btn btn-outline-warning btn-sm" title="إجراء الإستعاضة"><i class="fa-solid fa-exchange-alt me-1"></i></a>';
                                 }
                                 ?>
-
                                 <a href="loans.php?do=ShowLoan&id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>" class="btn btn-outline-info btn-sm" title="عرض التفاصيل"><i class="fa-solid fa-eye me-1"></i>
                             </td>
                         </tr>
-                    <?php endforeach;
+                                     
+                    <?php 
+
+                       $i++;
+                    
+                endforeach;
                 else: ?>
 
                 <?php endif; ?>
@@ -425,8 +434,6 @@ elseif ($do == 'Add') {
 
         // التحقق من المدخلات
         if (empty($_POST['date_taken'])) $errors['date_taken'] = "تاريخ السلفه مطلوب";
-        elseif ($_POST['date_taken'] !== $today) $errors['date_taken'] = "يجب أن يكون تاريخ السلفة هو تاريخ اليوم فقط: $today";
-
         if (empty($_POST['applicant_type_id'])) $errors['applicant_type_id'] = "نوع الجهة الطالبة مطلوب";
         if (empty($_POST['applicant_id'])) $errors['applicant_id'] = "الجهة الطالبة مطلوب";
         if (empty($_POST['money_lent'])) $errors['money_lent'] = "المبلغ مطلوب";
@@ -475,7 +482,7 @@ elseif ($do == 'Add') {
             <div class="card-body row g-3">
                 <div class="col-md-4">
                     <label>رقم المرجع (اختياري)</label>
-                    <input type="number" name="ref_no" class="form-control" value="<?= htmlspecialchars($_POST['ref_no'] ?? $loan['ref_no'] ?? '') ?>">
+                    <input type="text" name="ref_no" class="form-control" value="<?= htmlspecialchars($_POST['ref_no'] ?? $loan['ref_no'] ?? '') ?>">
                     <?php if (isset($errors['ref_no'])) echo "<small class='text-danger'>{$errors['ref_no']}</small>"; ?>
                 </div>
 
@@ -772,7 +779,7 @@ elseif ($do == 'Edit') {
                 <!-- رقم المرجع -->
                 <div class="col-md-4">
                     <label>رقم المرجع (اختياري)</label>
-                    <input type="number" name="ref_no" class="form-control"
+                    <input type="text" name="ref_no" class="form-control"
                         value="<?= htmlspecialchars($_POST['ref_no'] ?? $loan['ref_no'] ?? '') ?>">
                     <?php if (isset($errors['ref_no'])) echo "<small class='text-danger'>{$errors['ref_no']}</small>"; ?>
                 </div>
@@ -899,8 +906,6 @@ elseif ($do == 'Edit') {
                         <label class="form-check-label" for="credited2">تم الإيداع</label>
                     </div>
                 </div>
-
-
             </div>
         </div>
 
