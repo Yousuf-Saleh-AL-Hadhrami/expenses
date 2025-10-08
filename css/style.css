@@ -82,10 +82,10 @@ ul{
   }
 
 .os:hover {
-    transform: scale(1.1);
+   transform: scale(1.1);
 }
 
-.os:hover div p{
+/* .os:hover div p{
     border: 2px dotted #fff;
     width: 60px;
     height: 60px;
@@ -96,7 +96,7 @@ ul{
     transition: 1s;
     animation: bordercolor 1s infinite ease-in-out;
 
-}
+} */
 
 
 @keyframes bordercolor{

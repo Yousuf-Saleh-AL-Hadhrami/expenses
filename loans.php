@@ -17,37 +17,45 @@ $id = $_GET['id'] ?? null;
 
 $errors = [];
 
-echo "<div class='container'>";
+echo "<div style='width:95%; margin:auto;'>";
 
 // ===================== Manage =====================
 if ($do == 'Manage') {
     // Get current page and filters
     $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-    $perPage = 10;
+    $perPage = 100;
     $offset = ($page - 1) * $perPage;
 
-    // Get filter values
-    $filter_id = isset($_GET['loan_id']) ? trim($_GET['loan_id']) : '';
-    $filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
-    $filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
+   // Get filter values
+$filter_id = isset($_GET['loan_id']) ? trim($_GET['loan_id']) : '';
+$filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
+$filter_month = isset($_GET['month']) ? trim($_GET['month']) : '';
+$filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
 
-    // Build WHERE clause for filters
-    $where = [];
-    $params = [];
-    if ($filter_id !== '') {
-        $where[] = "loans.id = ?";
-        $params[] = $filter_id;
-    }
-    if ($filter_fyear !== '') {
-        $where[] = "loans.fyear = ?";
-        $params[] = $filter_fyear;
-    }
-    if ($filter_reason !== '') {
-        $where[] = "loans.reason LIKE ?";
-        $params[] = "%$filter_reason%";
-    }
+// Build WHERE clause for filters
+$where = [];
+$params = [];
 
-    $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
+if ($filter_id !== '') {
+    $where[] = "loans.id = ?";
+    $params[] = $filter_id;
+}
+if ($filter_fyear !== '') {
+    $where[] = "YEAR(loans.date_taken) = ?";
+    $params[] = $filter_fyear;
+}
+if ($filter_month !== '') {
+    $where[] = "MONTH(loans.date_taken) = ?";
+    $params[] = $filter_month;
+}
+if ($filter_reason !== '') {
+    $where[] = "loans.reason LIKE ?";
+    $params[] = "%$filter_reason%";
+}
+
+$whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
+
+
 
     // Get total count for pagination
     $countQuery = "SELECT COUNT(*) FROM loans $whereClause";
@@ -85,7 +93,7 @@ if ($do == 'Manage') {
         $replacements_by_loan = [];
     }
 ?>
-    <h2 class='text-center my-3'>السلف المالية</h2>
+    <h2 class='text-center' style="margin:20px 0;">السلف المالية</h2>
     <style>
         /* blinking badge animation */
         @keyframes blink {
@@ -113,34 +121,58 @@ if ($do == 'Manage') {
     }
     ?>
     <!-- Filter Form -->
-    <form method="GET" class="row g-3 mb-4" style="background-color:#f8f9fa; padding:15px; border-radius:5px;">
-        <input type="hidden" name="do" value="Manage">
+    <form method="GET" class="row g-3 mb-4 mt-3" style="background-color:#cae2ff; padding:15px 5px; border-radius:5px;">
 
+        <input type="hidden" name="do" value="Manage">
         <div class="col-md-3">
             <label class="form-label">رقم السلفه</label>
             <input type="number" name="loan_id" class="form-control" value="<?= htmlspecialchars($filter_id) ?>">
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">السنة المالية</label>
             <select name="fyear" class="form-select" id="fyear">
-    <?php
-    // تحديد السنة المختارة: من GET أو POST أو القيمة الحالية في قاعدة البيانات
-    $selectedYear = $_POST['fyear'] ?? $_GET['fyear'] ?? $loan['fyear'] ?? date("Y");
+                <?php
+                $selectedYear = $_POST['fyear'] ?? $_GET['fyear'] ?? $loan['fyear'] ?? date("Y");
+                $currentYear = date("Y");
+                $years = [$currentYear - 2, $currentYear - 1, $currentYear, $currentYear + 1];
 
-    // السنوات: السنة الحالية، والسنتين قبلها، وسنة واحدة بعد
-    $currentYear = date("Y");
-    $years = [$currentYear - 2, $currentYear - 1, $currentYear, $currentYear + 1];
+                foreach ($years as $year) {
+                    echo "<option value=\"$year\"";
+                    if ($selectedYear == $year) echo " selected";
+                    echo ">$year</option>";
+                }
+                ?>
+            </select>
+        </div>
 
-    foreach ($years as $year) {
-        echo "<option value=\"$year\"";
-        if ($selectedYear == $year) echo " selected";
-        echo ">$year</option>";
-    }
-    ?>
-</select>
+        <div class="col-md-2">
+            <label class="form-label">الشهر</label>
+            <select name="month" class="form-select">
+                <?php
+                $months = [
+                    1 => 'يناير',
+                    2 => 'فبراير',
+                    3 => 'مارس',
+                    4 => 'أبريل',
+                    5 => 'مايو',
+                    6 => 'يونيو',
+                    7 => 'يوليو',
+                    8 => 'أغسطس',
+                    9 => 'سبتمبر',
+                    10 => 'أكتوبر',
+                    11 => 'نوفمبر',
+                    12 => 'ديسمبر'
+                ];
+                $selectedMonth = $_POST['month'] ?? $_GET['month'] ?? date("n");
 
-
+                foreach ($months as $num => $name) {
+                    echo "<option value=\"$num\"";
+                    if ($selectedMonth == $num) echo " selected";
+                    echo ">$name</option>";
+                }
+                ?>
+            </select>
         </div>
 
         <div class="col-md-4">
@@ -148,26 +180,91 @@ if ($do == 'Manage') {
             <input type="text" name="reason" class="form-control" value="<?= htmlspecialchars($filter_reason) ?>">
         </div>
 
-        <div class="col-md-2 d-flex align-items-end">
+        <div class="col-md-1 d-flex align-items-end">
             <div>
                 <button type="submit" class="btn btn-primary">بحث</button>
             </div>
         </div>
     </form>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <a href="loans.php?do=Add" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>إضافة سلفه</a>
-        <div class="text-muted">
-            إجمالي السجلات: <?= $totalRecords ?>
+
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="os" style="background-color: #6c5ce7;">
+                <div>
+                    <h6>إجمالي السلف</h6>
+                    <p>
+                        <?php
+                        $sql = " SELECT COUNT(*) as c From loans WHERE fyear = year(curdate())";
+                        $stmt = $pdo->prepare($sql);
+                        $stmt->execute();
+                        $rows = $stmt->fetch();
+
+                        if ($_SESSION['role'] == 1) {
+
+                            echo "<a href='users.php?do=Manage'> $rows[c] </a>";
+                        } else {
+
+                            echo $rows['c'];
+                        }
+
+                        ?>
+
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="os" style="background-color: #ff7675">
+                <div>
+                    <h6>إجمالي الدعم</h6>
+                    <p>
+                        <?php
+                        $sql = " SELECT SUM(money_lent) AS sum FROM loans WHERE fyear = year(curdate()) AND claim_type = 'دعم'";
+                        $stmt = $pdo->prepare($sql);
+                        $stmt->execute();
+                        $rows = $stmt->fetch();
+
+                        echo "<a href='items.php?do=Items'> $rows[sum] </a>";
+
+                        ?>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-lg-4">
+            <div class="os" style="background-color: #e84393">
+                <div>
+                    <h6>مؤيدات الصرف</h6>
+                    <p>
+
+                        <?php
+                        $sql = " SELECT *
+                                    FROM loans
+                                    WHERE flag = 'لم تستلم'
+                                    AND date_taken <= DATE_SUB(CURDATE(), INTERVAL 30 DAY);
+                                    ";
+                        $stmt = $pdo->prepare($sql);
+                        $stmt->execute();
+                        $count2 = $stmt->rowCount();
+
+                        echo "<a href='items.php?do=Items'> $count2 </a>";
+
+                        ?>
+
+                    </p>
+                </div>
+            </div>
         </div>
     </div>
-    
-
     <?php
 
     if ($count == 0):
 
-        echo "<p class='alert alert-danger'>لا توجد سلف مالية</p>";
+        echo "<p class='alert alert-danger mt-3'>لا توجد سلف مالية</p>";
     else:
     ?>
 
@@ -196,229 +293,230 @@ if ($do == 'Manage') {
         }
         ?>
 
-    </div>
+        </div>
 
-    <div style="width:95%; margin:auto;">
-        <button type="button" id="button1" onclick="exportLoans();" class="btn btn-outline-primary btn-sm mb-1">تصدير لملف إكسل</button>
-        <table class="table-responsive table-bordered table-hover text-center" id="loans">
-            <thead class="align-middle" style="background-color:#cae2ff;">
-                <tr>
-                    <th class="text-danger" style="width:50px;">م</th>
-                    <th class="text-danger">Ref No</th>
-                    <th class="text-danger" style="width:100px;">رقم السلفة</th>
-                    <th class="text-danger" style="width:100px;">تاريخ السلفه</th>
-                    <th class="text-danger">البيان</th>
-                    <th class="text-danger">المبلغ</th>
-                    <th class="text-danger">المستلم</th>
-                    <th class="text-danger">الهاتف</th>
-                    <th class="text-danger">الجهة الطالبة</th>
-                    <th class="text-danger">نوع المطالبة</th>
-                    <th class="text-success fw-bold">تاريخ الإستعاضة</th>
-                    <th class="text-success fw-bold">مبلغ الإستعاضة</th>
-                    <th class="text-success fw-bold">رقم السند</th>
-                    <th class="text-success fw-bold">مؤيدات الصرف</th>
-                    <th class="text-success fw-bold">حالة السلفة</th>
-                    <th class="text-success fw-bold">الإيداع من وزارة المالية</th>
-                    <th class="text-success fw-bold">العملية</th>
-                </tr>
-            </thead>
-            <tbody class="align-middle">
-                <?php
+        <?php if ($totalPages > 1): ?>
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <?php
+                    // Previous page link
+                    $prevPage = $page - 1;
+                    $prevDisabled = $page <= 1 ? 'disabled' : '';
+                    $prevLink = "loans.php?do=Manage&page=$prevPage";
+                    if ($filter_id) $prevLink .= "&loan_id=" . urlencode($filter_id);
+                    if ($filter_fyear) $prevLink .= "&fyear=" . urlencode($filter_fyear);
+                    if ($filter_reason) $prevLink .= "&reason=" . urlencode($filter_reason);
+                    ?>
+                    <li class="page-item <?= $prevDisabled ?>">
+                        <a class="page-link" href="<?= $prevLink ?>" <?= $prevDisabled ? 'tabindex="-1"' : '' ?>>السابق</a>
+                    </li>
 
-                $i = 1;
+                    <?php
+                    // Page numbers
+                    for ($i = 1; $i <= $totalPages; $i++) {
+                        $active = $i == $page ? 'active' : '';
+                        $link = "loans.php?do=Manage&page=$i";
+                        if ($filter_id) $link .= "&loan_id=" . urlencode($filter_id);
+                        if ($filter_fyear) $link .= "&fyear=" . urlencode($filter_fyear);
+                        if ($filter_reason) $link .= "&reason=" . urlencode($filter_reason);
+                    ?>
+                        <li class="page-item <?= $active ?>">
+                            <a class="page-link" href="<?= $link ?>"><?= $i ?></a>
+                        </li>
+                    <?php } ?>
 
-                if ($loans): foreach ($loans as $loan):
+                    <?php
+                    // Next page link
+                    $nextPage = $page + 1;
+                    $nextDisabled = $page >= $totalPages ? 'disabled' : '';
+                    $nextLink = "loans.php?do=Manage&page=$nextPage";
+                    if ($filter_id) $nextLink .= "&loan_id=" . urlencode($filter_id);
+                    if ($filter_fyear) $nextLink .= "&fyear=" . urlencode($filter_fyear);
+                    if ($filter_reason) $nextLink .= "&reason=" . urlencode($filter_reason);
+                    ?>
+                    <li class="page-item <?= $nextDisabled ?>">
+                        <a class="page-link" href="<?= $nextLink ?>" <?= $nextDisabled ? 'tabindex="-1"' : '' ?>>التالي</a>
+                    </li>
+                </ul>
+            </nav>
+        <?php endif; ?>
 
-                        $date_taken = explode('-', $loan['date_taken']);
-                        $year = $date_taken[0];
-                ?>
-                   
+        <div style="width:95%; margin:10px auto;">
+            <button type="button" id="button1" onclick="exportLoans();" class="btn btn-outline-success btn-sm mb-1">تصدير لملف إكسل</button>
+            <a href="loans.php?do=Add" class="btn btn-outline-primary btn-sm"><i class="fa fa-plus me-1"></i>إضافة سلفه</a>
+            <table class="table-responsive table-bordered table-hover text-center my-2" id="loans">
+                <thead class="align-middle" style="background-color:#cae2ff;">
+                    <tr>
+                        <th class="text-danger" style="width:50px;">م</th>
+                        <th class="text-danger">Ref No</th>
+                        <th class="text-danger" style="width:100px;">رقم السلفة</th>
+                        <th class="text-danger" style="width:100px;">تاريخ السلفه</th>
+                        <th class="text-danger">البيان</th>
+                        <th class="text-danger">المبلغ</th>
+                        <th class="text-danger">المستلم</th>
+                        <th class="text-danger">الهاتف</th>
+                        <th class="text-danger">الجهة الطالبة</th>
+                        <th class="text-danger">نوع المطالبة</th>
+                        <th class="text-success fw-bold">تاريخ الإستعاضة</th>
+                        <th class="text-success fw-bold">مبلغ الإستعاضة</th>
+                        <th class="text-success fw-bold">رقم السند</th>
+                        <th class="text-success fw-bold">مؤيدات الصرف</th>
+                        <th class="text-success fw-bold">حالة السلفة</th>
+                        <th class="text-success fw-bold">الإيداع من وزارة المالية</th>
+                        <th class="text-success fw-bold">العملية</th>
+                    </tr>
+                </thead>
+                <tbody class="align-middle">
+                    <?php
 
-                       
-                          <tr <?php if ($loan['loan_status'] === 'مكتمل') echo 'class="completed-row"'; ?>>
+                    $i = 1;
 
-                            <td><?= $i ?></td>
-                            <td><?= htmlspecialchars($loan['ref_no'])  ?></td>
-                            <td><?= $loan['id'] . '/' . $loan['fyear'] ?></td>
-                            <td><?= orderDate(htmlspecialchars($loan['date_taken'])) ?></td>
-                            <td><?= htmlspecialchars($loan['reason']) ?></td>
-                            <td><?= htmlspecialchars($loan['money_lent']) ?></td>
-                            <td><?= htmlspecialchars($loan['receiver_name']) ?></td>
-                            <td><?= htmlspecialchars($loan['phone']) ?></td>
-                            <td><?= htmlspecialchars($loan['applicant_name']) ?></td>
-                            <td><?= htmlspecialchars($loan['claim_type']) ?></td>
-                            <?php
-                            $key = $loan['id'] . '_' . $loan['fyear'];
-                            $repls = $replacements_by_loan[$key] ?? [];
-                            ?>
-                            <td>
-                                <?php if (!empty($repls)): ?>
-                                    <?php foreach ($repls as $r): ?>
-                                        <div><?= htmlspecialchars($r['replacement_date']) ?> <small class="text-muted">(<?= htmlspecialchars($r['method']) ?>)</small></div>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <?= htmlspecialchars($loan['replacement_date']) ?>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if (!empty($repls)): ?>
-                                    <?php foreach ($repls as $r): ?>
-                                        <div><?= htmlspecialchars($r['replacement_amount']) ?></div>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <?= htmlspecialchars($loan['replacement_amount']) ?>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if (!empty($repls)): ?>
-                                    <?php foreach ($repls as $r): ?>
-                                        <?php if (!empty($r['expense_id'])): ?>
-                                            <div><a href="expenses.php?do=ViewExpense&id=<?= urlencode($r['expense_id']) ?>&fyear=<?= urlencode($r['fyear']) ?>">#<?= htmlspecialchars($r['expense_id']) ?></a></div>
-                                        <?php else: ?>
-                                            <div>-</div>
-                                        <?php endif; ?>
+                    if ($loans): foreach ($loans as $loan):
+
+                            $date_taken = explode('-', $loan['date_taken']);
+                            $year = $date_taken[0];
+                    ?>
+
+                            <tr <?php if ($loan['loan_status'] === 'مكتمل') echo 'class="completed-row"'; ?>>
+
+                                <td><?= $i ?></td>
+                                <td><?= htmlspecialchars($loan['ref_no'])  ?></td>
+                                <td><?= $loan['id'] . '/' . $loan['fyear'] ?></td>
+                                <td><?= orderDate(htmlspecialchars($loan['date_taken'])) ?></td>
+                                <td><?= htmlspecialchars($loan['reason']) ?></td>
+                                <td><?= htmlspecialchars($loan['money_lent']) ?></td>
+                                <td><?= htmlspecialchars($loan['receiver_name']) ?></td>
+                                <td><?= htmlspecialchars($loan['phone']) ?></td>
+                                <td><?= htmlspecialchars($loan['applicant_name']) ?></td>
+                                <td><?= htmlspecialchars($loan['claim_type']) ?></td>
+                                <?php
+                                $key = $loan['id'] . '_' . $loan['fyear'];
+                                $repls = $replacements_by_loan[$key] ?? [];
+                                ?>
+                                <td>
+                                    <?php if (!empty($repls)): ?>
+                                        <?php foreach ($repls as $r): ?>
+                                            <div><?= htmlspecialchars($r['replacement_date']) ?> <small class="text-muted">(<?= htmlspecialchars($r['method']) ?>)</small></div>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <?= htmlspecialchars($loan['replacement_date']) ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if (!empty($repls)): ?>
+                                        <?php foreach ($repls as $r): ?>
+                                            <div><?= htmlspecialchars($r['replacement_amount']) ?></div>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <?= htmlspecialchars($loan['replacement_amount']) ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if (!empty($repls)): ?>
+                                        <?php foreach ($repls as $r): ?>
+                                            <?php if (!empty($r['expense_id'])): ?>
+                                                <div><a href="expenses.php?do=ViewExpense&id=<?= urlencode($r['expense_id']) ?>&fyear=<?= urlencode($r['fyear']) ?>">#<?= htmlspecialchars($r['expense_id']) ?></a></div>
+                                            <?php else: ?>
+                                                <div>-</div>
+                                            <?php endif; ?>
+                                        <?php
+                                        endforeach;
+
+                                        ?>
+                                    <?php else: ?>
+                                        -
+                                    <?php endif; ?>
+                                </td>
+
+                                <td>
                                     <?php
-                                    endforeach;
+                                    $dateTaken = DateTime::createFromFormat('Y-m-d', $loan['date_taken']);
+                                    $now = new DateTime();
+                                    $interval = $dateTaken ? $dateTaken->diff($now) : null;
+
+                                    if ($interval && $interval->m >= 1 || $interval->d >= 30 || $loan['flag'] === 'أستلمت') {
+                                        if ($loan['flag'] === 'أستلمت') {
+                                            echo "<span class='badge bg-success'>أستلمت</span>";
+                                        } else {
+                                            echo "<span class='badge bg-danger'>لم تستلم</span>";
+                                        }
+                                    }
+                                    ?>
+                                </td>
+
+
+                                <td>
+
+
+                                    <?php
+                                    if ($loan['loan_status'] === 'مكتمل') {
+                                        if ($loan['loan_status'] === 'مكتمل') {
+                                            echo "<span class='badge bg-success'>مكتمل</span>";
+                                        } else {
+                                            echo "<span class='badge bg-danger'>غير مكتمل</span>";
+                                        }
+                                    } else {
+                                        echo "-";
+                                    }
 
                                     ?>
-                                <?php else: ?>
-                                    -
-                                <?php endif; ?>
-                            </td>
+                                </td>
 
-                            <td>
-                                <?php
-                                $dateTaken = DateTime::createFromFormat('Y-m-d', $loan['date_taken']);
-                                $now = new DateTime();
-                                $interval = $dateTaken ? $dateTaken->diff($now) : null;
-
-                                if ($interval && $interval->m >= 1 || $interval->d >= 30 || $loan['flag'] === 'أستلمت') {
-                                    if ($loan['flag'] === 'أستلمت') {
-                                        echo "<span class='badge bg-success'>أستلمت</span>";
+                                <td>
+                                    <?php
+                                    if ($loan['claim_type'] === 'سلفه بسند') {
+                                        if ($loan['credited'] === 'تم الإيداع') {
+                                            echo "<span class='badge bg-success'>تم الإيداع</span>";
+                                        } else {
+                                            echo "<span class='badge bg-danger'>لم يتم الإيداع</span>";
+                                        }
                                     } else {
-                                        echo "<span class='badge bg-danger'>لم تستلم</span>";
+                                        echo "-";
                                     }
-                                }
-                                ?>
-                            </td>
-
-                            
-                            <td>
+                                    ?>
+                                </td>
 
 
-                                <?php
-                                if ($loan['loan_status'] === 'مكتمل') {
-                                    if ($loan['loan_status'] === 'مكتمل') {
-                                        echo "<span class='badge bg-success'>مكتمل</span>";
-                                    } else {
-                                        echo "<span class='badge bg-danger'>غير مكتمل</span>";
+
+                                <td>
+                                    <a href="loans.php?do=Edit&id=<?= $loan['id'] ?>" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1" title='تعديل'></i></a>
+                                    <a href="loans.php?do=Delete&id=<?= $loan['id'] ?>" class="btn btn-outline-danger btn-sm" title='حذف' onclick="return confirm('هل أنت متأكد من الحذف؟')"><i class="fa-solid fa-trash me-1"></i></a>
+                                    <a href="generate_receipt.php?id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>" class="btn btn-outline-success btn-sm" title="طباعة الإيصال">
+                                        <i class="fa-solid fa-print me-1"></i>
+                                    </a>
+                                    </a>
+                                    <?php
+                                    // recompute existing replacements total for this loan to decide if replacement link should show
+                                    $existingTotalForAction = 0.0;
+                                    if (!empty($repls)) {
+                                        foreach ($repls as $rr) {
+                                            $existingTotalForAction += floatval($rr['replacement_amount'] ?? 0);
+                                        }
                                     }
-                                } else {
-                                    echo "-";
-                                }
-
-                                ?>
-                            </td>
-
-                            <td>
-                                <?php
-                                if ($loan['claim_type'] === 'سلفه بسند') {
-                                    if ($loan['credited'] === 'تم الإيداع') {
-                                        echo "<span class='badge bg-success'>تم الإيداع</span>";
-                                    } else {
-                                        echo "<span class='badge bg-danger'>لم يتم الإيداع</span>";
+                                    $loanAmountForAction = isset($loan['money_lent']) ? floatval($loan['money_lent']) : 0.0;
+                                    if ($existingTotalForAction < $loanAmountForAction) {
+                                        echo '<a href="replacement.php?id=' . $loan['id'] . '&fyear=' . $loan['fyear'] . '" class="btn btn-outline-warning btn-sm" title="إجراء الإستعاضة"><i class="fa-solid fa-exchange-alt me-1"></i></a>';
                                     }
-                                } else {
-                                    echo "-";
-                                }
-                                ?>
-                            </td>
+                                    ?>
+                                    <a href="loans.php?do=ShowLoan&id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>" class="btn btn-outline-info btn-sm" title="عرض التفاصيل"><i class="fa-solid fa-eye me-1"></i>
+                                </td>
+                            </tr>
 
+                        <?php
 
+                            $i++;
 
-                            <td>
-                                <a href="loans.php?do=Edit&id=<?= $loan['id'] ?>" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1" title='تعديل'></i></a>
-                                <a href="loans.php?do=Delete&id=<?= $loan['id'] ?>" class="btn btn-outline-danger btn-sm" title='حذف' onclick="return confirm('هل أنت متأكد من الحذف؟')"><i class="fa-solid fa-trash me-1"></i></a>
-                                <a href="generate_receipt.php?id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>" class="btn btn-outline-success btn-sm" title="طباعة الإيصال">
-                                    <i class="fa-solid fa-print me-1"></i>
-                                </a>
-                                </a>
-                                <?php
-                                // recompute existing replacements total for this loan to decide if replacement link should show
-                                $existingTotalForAction = 0.0;
-                                if (!empty($repls)) {
-                                    foreach ($repls as $rr) {
-                                        $existingTotalForAction += floatval($rr['replacement_amount'] ?? 0);
-                                    }
-                                }
-                                $loanAmountForAction = isset($loan['money_lent']) ? floatval($loan['money_lent']) : 0.0;
-                                if ($existingTotalForAction < $loanAmountForAction) {
-                                    echo '<a href="replacement.php?id=' . $loan['id'] . '&fyear=' . $loan['fyear'] . '" class="btn btn-outline-warning btn-sm" title="إجراء الإستعاضة"><i class="fa-solid fa-exchange-alt me-1"></i></a>';
-                                }
-                                ?>
-                                <a href="loans.php?do=ShowLoan&id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>" class="btn btn-outline-info btn-sm" title="عرض التفاصيل"><i class="fa-solid fa-eye me-1"></i>
-                            </td>
-                        </tr>
-                                     
-                    <?php 
+                        endforeach;
+                    else: ?>
 
-                       $i++;
-                    
-                endforeach;
-                else: ?>
-
-                <?php endif; ?>
-            </tbody>
-        </table>
+                    <?php endif; ?>
+                </tbody>
+            </table>
         </div>
 
     <?php endif; ?>
 
-    <?php if ($totalPages > 1): ?>
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                <?php
-                // Previous page link
-                $prevPage = $page - 1;
-                $prevDisabled = $page <= 1 ? 'disabled' : '';
-                $prevLink = "loans.php?do=Manage&page=$prevPage";
-                if ($filter_id) $prevLink .= "&loan_id=" . urlencode($filter_id);
-                if ($filter_fyear) $prevLink .= "&fyear=" . urlencode($filter_fyear);
-                if ($filter_reason) $prevLink .= "&reason=" . urlencode($filter_reason);
-                ?>
-                <li class="page-item <?= $prevDisabled ?>">
-                    <a class="page-link" href="<?= $prevLink ?>" <?= $prevDisabled ? 'tabindex="-1"' : '' ?>>السابق</a>
-                </li>
 
-                <?php
-                // Page numbers
-                for ($i = 1; $i <= $totalPages; $i++) {
-                    $active = $i == $page ? 'active' : '';
-                    $link = "loans.php?do=Manage&page=$i";
-                    if ($filter_id) $link .= "&loan_id=" . urlencode($filter_id);
-                    if ($filter_fyear) $link .= "&fyear=" . urlencode($filter_fyear);
-                    if ($filter_reason) $link .= "&reason=" . urlencode($filter_reason);
-                ?>
-                    <li class="page-item <?= $active ?>">
-                        <a class="page-link" href="<?= $link ?>"><?= $i ?></a>
-                    </li>
-                <?php } ?>
-
-                <?php
-                // Next page link
-                $nextPage = $page + 1;
-                $nextDisabled = $page >= $totalPages ? 'disabled' : '';
-                $nextLink = "loans.php?do=Manage&page=$nextPage";
-                if ($filter_id) $nextLink .= "&loan_id=" . urlencode($filter_id);
-                if ($filter_fyear) $nextLink .= "&fyear=" . urlencode($filter_fyear);
-                if ($filter_reason) $nextLink .= "&reason=" . urlencode($filter_reason);
-                ?>
-                <li class="page-item <?= $nextDisabled ?>">
-                    <a class="page-link" href="<?= $nextLink ?>" <?= $nextDisabled ? 'tabindex="-1"' : '' ?>>التالي</a>
-                </li>
-            </ul>
-        </nav>
-    <?php endif; ?>
 <?php
 }
 
@@ -959,9 +1057,9 @@ elseif ($do == 'Edit') {
             'applicant_type_id' => null, // NOT NULL + FK, using first record
             'applicant_id' => null, // NOT NULL + FK, using first record
             'expense_id' => null, // Can be NULL
-            'flag' => 'لم تستلم', 
-            'credited' => 'لم يتم الإيداع', 
-            'loan_status' => 'غير مكتمل', 
+            'flag' => 'لم تستلم',
+            'credited' => 'لم يتم الإيداع',
+            'loan_status' => 'غير مكتمل',
             'claim_type' => null,
 
             // created_at and updated_at are managed by MySQL
