@@ -34,23 +34,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // methods: 1 => 'دعم', 2 => 'سلفه بسند', 3 => 'إيداع'
     $submitted = [];
     // read checkboxes
-    $do1 = isset($_POST['do_1']);
     $do2 = isset($_POST['do_2']);
     $do3 = isset($_POST['do_3']);
 
-    if (!($do1 || $do2 || $do3)) {
+    if (!($do2 || $do3)) {
         $fieldErrors['do'] = 'يجب إختيار نوع واحد على الأقل طريقة إستعاضة السلفه.';
     }
-    
-    // تنفيذ الاستعلام للتحقق من وجود سند محجوز
-$sql = "SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? AND is_booked = 1 ORDER BY id ASC LIMIT 1";
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$fyear, $_SESSION['username']]);
 
-// التحقق من نتيجة الاستعلام
-if ($do2 && $stmt->rowCount() != 1) {
-    $fieldErrors['do'] = 'لا يمكن إجراء إستعاضة لسلفه بسند في حال عدم وجود سند محجوز.';
-}
+    // تنفيذ الاستعلام للتحقق من وجود سند محجوز
+    $sql = "SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? AND is_booked = 1 ORDER BY id ASC LIMIT 1";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$fyear, $_SESSION['username']]);
+
+    // التحقق من نتيجة الاستعلام
+    if ($do2 && $stmt->rowCount() != 1) {
+        $fieldErrors['do'] = 'لا يمكن إجراء إستعاضة لسلفه بسند في حال عدم وجود سند محجوز.';
+    }
 
     // helper to collect a replacement from suffix
     $collect = function ($suffix) use (&$fieldErrors) {
@@ -83,7 +82,6 @@ if ($do2 && $stmt->rowCount() != 1) {
     };
 
     $toInsert = [];
-    if ($do1) $toInsert[1] = ['method' => 'دعم', 'data' => $collect(1)];
     if ($do2) $toInsert[2] = ['method' => 'سلفه بسند', 'data' => $collect(2)];
     if ($do3) $toInsert[3] = ['method' => 'إيداع', 'data' => $collect(3)];
 
@@ -314,13 +312,8 @@ if ($do2 && $stmt->rowCount() != 1) {
 ?>
 <?php
 // prepare old values and checked states so the form can persist inputs after validation
-$do1_checked = isset($_POST['do_1']) || ($_SERVER['REQUEST_METHOD'] !== 'POST' && $loan['claim_type'] === 'دعم');
 $do2_checked = isset($_POST['do_2']) || ($_SERVER['REQUEST_METHOD'] !== 'POST' && $loan['claim_type'] === 'سلفه بسند');
 $do3_checked = isset($_POST['do_3']) || ($_SERVER['REQUEST_METHOD'] !== 'POST' && $loan['claim_type'] === 'سلفه بغير سند');
-
-$rd1 = $_POST['replacement_date_1'] ?? '';
-$ra1 = $_POST['replacement_amount_1'] ?? '';
-$ex1 = $_POST['expense_id_1'] ?? '';
 
 $rd2 = $_POST['replacement_date_2'] ?? '';
 $ra2 = $_POST['replacement_amount_2'] ?? '';
@@ -348,136 +341,115 @@ $ex3 = $_POST['expense_id_3'] ?? '';
 
 
 
-   <form method="POST" class="replacement-form mt-4">
-    <!-- بطاقة نوع السلفة -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-info text-white">نوع السلفة الحالية</div>
-        <div class="card-body">
-            <p>نوع السلفة الحالية: <strong><?= htmlspecialchars($loan['claim_type']) ?></strong></p>
+    <form method="POST" class="replacement-form mt-4">
+        <!-- بطاقة نوع السلفة -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-info text-white">نوع السلفة الحالية</div>
+            <div class="card-body">
+                <p>نوع السلفة الحالية: <strong><?= htmlspecialchars($loan['claim_type']) ?></strong></p>
+            </div>
         </div>
-    </div>
 
-    <!-- بطاقة طرق الاستعاضة -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-success text-white">اختر طرق الإستعاضة (يمكن اختيار أكثر من طريقة)</div>
-        <div class="card-body">
+        <!-- بطاقة طرق الاستعاضة -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">اختر طرق الإستعاضة (يمكن اختيار أكثر من طريقة)</div>
+            <div class="card-body">
 
-            <!-- طريقة 1: دعم -->
-            <div class="border rounded p-3 mb-3">
-                <div class="form-check mb-2">
-                    <input class="form-check-input" type="checkbox" name="do_1" id="do_1" <?= $do1_checked ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="do_1">دعم</label>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <input type="text" name="replacement_date_1" id="replacement_date_1" class="form-control" placeholder="تاريخ الإستعاضة" value="<?= htmlspecialchars($rd1) ?>">
-                        <?php if (!empty($fieldErrors['replacement_date_1'])): ?>
-                            <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_date_1']) ?></div>
-                        <?php endif; ?>
+
+                <!-- طريقة 2: سلفه بسند -->
+                <div class="border rounded p-3 mb-3">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="do_2" id="do_2" <?= $do2_checked ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="do_2">سلفه بسند</label>
                     </div>
-                    <div class="col-md-6">
-                        <input type="number" step="0.001" name="replacement_amount_1" class="form-control" placeholder="مبلغ الإستعاضة" value="<?= htmlspecialchars($ra1) ?>">
-                        <?php if (!empty($fieldErrors['replacement_amount_1'])): ?>
-                            <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_amount_1']) ?></div>
-                        <?php endif; ?>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <input type="text" name="replacement_date_2" id="replacement_date_2" class="form-control" placeholder="تاريخ الإستعاضة" value="<?= htmlspecialchars($rd2) ?>">
+                            <?php if (!empty($fieldErrors['replacement_date_2'])): ?>
+                                <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_date_2']) ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="number" step="0.001" name="replacement_amount_2" class="form-control" placeholder="مبلغ الإستعاضة" value="<?= htmlspecialchars($ra2) ?>">
+                            <?php if (!empty($fieldErrors['replacement_amount_2'])): ?>
+                                <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_amount_2']) ?></div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
+
+                <!-- طريقة 3: إيداع -->
+                <div class="border rounded p-3 mb-3">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="do_3" id="do_3" <?= $do3_checked ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="do_3">إيداع</label>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <input type="text" name="replacement_date_3" id="replacement_date_3" class="form-control" placeholder="تاريخ الإستعاضة" value="<?= htmlspecialchars($rd3) ?>">
+                            <?php if (!empty($fieldErrors['replacement_date_3'])): ?>
+                                <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_date_3']) ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="number" step="0.001" name="replacement_amount_3" class="form-control" placeholder="مبلغ الإستعاضة" value="<?= htmlspecialchars($ra3) ?>">
+                            <?php if (!empty($fieldErrors['replacement_amount_3'])): ?>
+                                <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_amount_3']) ?></div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+
             </div>
-
-            <!-- طريقة 2: سلفه بسند -->
-            <div class="border rounded p-3 mb-3">
-                <div class="form-check mb-2">
-                    <input class="form-check-input" type="checkbox" name="do_2" id="do_2" <?= $do2_checked ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="do_2">سلفه بسند</label>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <input type="text" name="replacement_date_2" id="replacement_date_2" class="form-control" placeholder="تاريخ الإستعاضة" value="<?= htmlspecialchars($rd2) ?>">
-                        <?php if (!empty($fieldErrors['replacement_date_2'])): ?>
-                            <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_date_2']) ?></div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="col-md-6">
-                        <input type="number" step="0.001" name="replacement_amount_2" class="form-control" placeholder="مبلغ الإستعاضة" value="<?= htmlspecialchars($ra2) ?>">
-                        <?php if (!empty($fieldErrors['replacement_amount_2'])): ?>
-                            <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_amount_2']) ?></div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-
-            <!-- طريقة 3: إيداع -->
-            <div class="border rounded p-3 mb-3">
-                <div class="form-check mb-2">
-                    <input class="form-check-input" type="checkbox" name="do_3" id="do_3" <?= $do3_checked ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="do_3">إيداع</label>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <input type="text" name="replacement_date_3" id="replacement_date_3" class="form-control" placeholder="تاريخ الإستعاضة" value="<?= htmlspecialchars($rd3) ?>">
-                        <?php if (!empty($fieldErrors['replacement_date_3'])): ?>
-                            <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_date_3']) ?></div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="col-md-6">
-                        <input type="number" step="0.001" name="replacement_amount_3" class="form-control" placeholder="مبلغ الإستعاضة" value="<?= htmlspecialchars($ra3) ?>">
-                        <?php if (!empty($fieldErrors['replacement_amount_3'])): ?>
-                            <div class="text-danger small mt-1"><?= htmlspecialchars($fieldErrors['replacement_amount_3']) ?></div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-
         </div>
-    </div>
 
-<!-- زر التنفيذ والرجوع -->
-    <div class="text-center mt-4">
-        <button type="submit" class="btn btn-lg btn-primary px-5">✅ تنفيذ الإستعاضات</button>
-        <a href="loans.php?do=Manage" class="btn btn-lg btn-secondary px-5 ms-2">🔙 رجوع إلى قائمة السلف</a>
-</div>
+        <!-- زر التنفيذ والرجوع -->
+        <div class="text-center mt-4">
+            <button type="submit" class="btn btn-lg btn-primary px-5">✅ تنفيذ الإستعاضات</button>
+            <a href="loans.php?do=Manage" class="btn btn-lg btn-secondary px-5 ms-2">🔙 رجوع إلى قائمة السلف</a>
+        </div>
 
-<?php
-?>
+        <?php
+        ?>
 
-<!-- initialize datetimepicker for replacement date fields after all scripts load -->
-<script>
-    window.addEventListener('load', function() {
-        try {
-            if (typeof jQuery !== 'undefined' && typeof jQuery.fn.datetimepicker === 'function') {
-                jQuery(function($) {
-                    $('#replacement_date_1, #replacement_date_2, #replacement_date_3').datetimepicker({
-                        format: 'Y-m-d',
-                        timepicker: false,
-                        scrollInput: false,
-                        mask: true
-                    });
-                });
-            } else {
-                // if plugin not yet ready, try a short retry after DOM ready
-                var tries = 0;
-                var id = setInterval(function() {
-                    tries++;
+        <!-- initialize datetimepicker for replacement date fields after all scripts load -->
+        <script>
+            window.addEventListener('load', function() {
+                try {
                     if (typeof jQuery !== 'undefined' && typeof jQuery.fn.datetimepicker === 'function') {
-                        clearInterval(id);
                         jQuery(function($) {
-                            $('#replacement_date_1, #replacement_date_2, #replacement_date_3').datetimepicker({
+                            $('#replacement_date_2, #replacement_date_3').datetimepicker({
                                 format: 'Y-m-d',
                                 timepicker: false,
                                 scrollInput: false,
                                 mask: true
                             });
                         });
-                    } else if (tries > 20) {
-                        clearInterval(id);
+                    } else {
+                        // if plugin not yet ready, try a short retry after DOM ready
+                        var tries = 0;
+                        var id = setInterval(function() {
+                            tries++;
+                            if (typeof jQuery !== 'undefined' && typeof jQuery.fn.datetimepicker === 'function') {
+                                clearInterval(id);
+                                jQuery(function($) {
+                                    $('#replacement_date_2, #replacement_date_3').datetimepicker({
+                                        format: 'Y-m-d',
+                                        timepicker: false,
+                                        scrollInput: false,
+                                        mask: true
+                                    });
+                                });
+                            } else if (tries > 20) {
+                                clearInterval(id);
+                            }
+                        }, 200);
                     }
-                }, 200);
-            }
-        } catch (e) {
-            console && console.warn && console.warn('Datetimepicker init failed', e);
-        }
-    });
-</script>
+                } catch (e) {
+                    console && console.warn && console.warn('Datetimepicker init failed', e);
+                }
+            });
+        </script>
 
-<?php
-require './includes/footer.php';
+        <?php
+        require './includes/footer.php';

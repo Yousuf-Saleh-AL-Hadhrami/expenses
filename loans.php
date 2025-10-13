@@ -10,6 +10,8 @@ require './includes/header.php';
 require './includes/navbar.php';
 require './includes/functions.php';
 
+date_default_timezone_set('Asia/Muscat');
+
 
 $do = $_GET['do'] ?? 'Manage';
 $id = $_GET['id'] ?? null;
@@ -26,34 +28,34 @@ if ($do == 'Manage') {
     $perPage = 100;
     $offset = ($page - 1) * $perPage;
 
-   // Get filter values
-$filter_id = isset($_GET['loan_id']) ? trim($_GET['loan_id']) : '';
-$filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
-$filter_month = isset($_GET['month']) ? trim($_GET['month']) : '';
-$filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
+    // Get filter values
+    $filter_id = isset($_GET['loan_id']) ? trim($_GET['loan_id']) : '';
+    $filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
+    $filter_month = isset($_GET['month']) ? trim($_GET['month']) : '';
+    $filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
 
-// Build WHERE clause for filters
-$where = [];
-$params = [];
+    // Build WHERE clause for filters
+    $where = [];
+    $params = [];
 
-if ($filter_id !== '') {
-    $where[] = "loans.id = ?";
-    $params[] = $filter_id;
-}
-if ($filter_fyear !== '') {
-    $where[] = "YEAR(loans.date_taken) = ?";
-    $params[] = $filter_fyear;
-}
-if ($filter_month !== '') {
-    $where[] = "MONTH(loans.date_taken) = ?";
-    $params[] = $filter_month;
-}
-if ($filter_reason !== '') {
-    $where[] = "loans.reason LIKE ?";
-    $params[] = "%$filter_reason%";
-}
+    if ($filter_id !== '') {
+        $where[] = "loans.id = ?";
+        $params[] = $filter_id;
+    }
+    if ($filter_fyear !== '') {
+        $where[] = "YEAR(loans.date_taken) = ?";
+        $params[] = $filter_fyear;
+    }
+    if ($filter_month !== '') {
+        $where[] = "MONTH(loans.date_taken) = ?";
+        $params[] = $filter_month;
+    }
+    if ($filter_reason !== '') {
+        $where[] = "loans.reason LIKE ?";
+        $params[] = "%$filter_reason%";
+    }
 
-$whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
+    $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
 
 
@@ -118,6 +120,11 @@ $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
     if (!empty($_SESSION['flash'])) {
         echo "<div class='alert alert-success'>" . htmlspecialchars($_SESSION['flash']) . "</div>";
         unset($_SESSION['flash']);
+    }
+
+     if (!empty($_SESSION['warning'])) {
+        echo "<div class='alert alert-warning'>" . htmlspecialchars($_SESSION['warning']) . "</div>";
+        unset($_SESSION['warning']);
     }
     ?>
     <!-- Filter Form -->
@@ -202,7 +209,7 @@ $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
                         if ($_SESSION['role'] == 1) {
 
-                            echo "<a href='users.php?do=Manage'> $rows[c] </a>";
+                            echo "<a href='#'> $rows[c] </a>";
                         } else {
 
                             echo $rows['c'];
@@ -344,6 +351,8 @@ $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
         <div style="width:95%; margin:10px auto;">
             <button type="button" id="button1" onclick="exportLoans();" class="btn btn-outline-success btn-sm mb-1">تصدير لملف إكسل</button>
             <a href="loans.php?do=Add" class="btn btn-outline-primary btn-sm"><i class="fa fa-plus me-1"></i>إضافة سلفه</a>
+            <a href="loans.php?do=ReplaceMultipleLoans" class="btn btn-outline-warning btn-sm"><i class="fa-solid fa-exchange-alt me-1"></i>إستعاضة مجموعة سلف</a>
+
             <table class="table-responsive table-bordered table-hover text-center my-2" id="loans">
                 <thead class="align-middle" style="background-color:#cae2ff;">
                     <tr>
@@ -522,55 +531,101 @@ $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
 // ===================== Add =====================
 elseif ($do == 'Add') {
+
     $loan = [];
     $applicant_types = $pdo->query("SELECT * FROM applicant_types")->fetchAll();
 
-    if ($_SERVER['REQUEST_METHOD'] == "POST") {
+    if ($_SERVER['REQUEST_METHOD'] === "POST") {
 
         $today = date('Y-m-d');
         $fyear = date('Y');
+        $errors = [];
 
         // التحقق من المدخلات
-        if (empty($_POST['date_taken'])) $errors['date_taken'] = "تاريخ السلفه مطلوب";
-        if (empty($_POST['applicant_type_id'])) $errors['applicant_type_id'] = "نوع الجهة الطالبة مطلوب";
-        if (empty($_POST['applicant_id'])) $errors['applicant_id'] = "الجهة الطالبة مطلوب";
-        if (empty($_POST['money_lent'])) $errors['money_lent'] = "المبلغ مطلوب";
-        if (empty($_POST['receiver_name'])) $errors['receiver_name'] = "اسم المستلم مطلوب";
-        if (empty($_POST['claim_type'])) $errors['claim_type'] = "نوع المطالبة مطلوب";
-        if (empty($_POST['reason'])) $errors['reason'] = "بيان السلفه مطلوب";
-        if (empty($_POST['phone'])) $errors['phone'] = "رقم الهاتف مطلوب";
+        $date_taken        = $_POST['date_taken']        ?? null;
+        $applicant_type_id = $_POST['applicant_type_id'] ?? null;
+        $applicant_id      = $_POST['applicant_id']      ?? null;
+        $money_lent        = $_POST['money_lent']        ?? null;
+        $receiver_name     = $_POST['receiver_name']     ?? null;
+        $claim_type        = $_POST['claim_type']        ?? null;
+        $reason            = $_POST['reason']            ?? null;
+        $phone             = $_POST['phone']             ?? null;
+        $ref_no            = $_POST['ref_no']            ?? null;
+
+        if (empty($date_taken))        $errors['date_taken'] = "تاريخ السلفة مطلوب";
+        if (empty($applicant_type_id)) $errors['applicant_type_id'] = "نوع الجهة الطالبة مطلوب";
+        if (empty($applicant_id))      $errors['applicant_id'] = "الجهة الطالبة مطلوبة";
+        if (empty($money_lent))        $errors['money_lent'] = "المبلغ مطلوب";
+        if (empty($receiver_name))     $errors['receiver_name'] = "اسم المستلم مطلوب";
+        if (empty($claim_type))        $errors['claim_type'] = "نوع المطالبة مطلوب";
+        if (empty($reason))            $errors['reason'] = "بيان السلفة مطلوب";
+        if (empty($phone))             $errors['phone'] = "رقم الهاتف مطلوب";
 
         if (empty($errors)) {
-            // حساب رقم السلفة الجديد بناءً على السنة المالية
-            $stmt = $pdo->prepare("SELECT MAX(id) FROM loans WHERE fyear = ?");
-            $stmt->execute([$fyear]);
-            $maxId = $stmt->fetchColumn();
-            $newId = $maxId ? $maxId + 1 : 1;
+            try {
+                // بدء المعاملة
+                $pdo->beginTransaction();
 
-            $stmt = $pdo->prepare("INSERT INTO loans (
+                // حساب رقم السلفة الجديد
+                $stmt = $pdo->prepare("SELECT MAX(id) FROM loans WHERE fyear = ?");
+                $stmt->execute([$fyear]);
+                $maxId = $stmt->fetchColumn();
+                $newId = $maxId ? $maxId + 1 : 1;
+
+                // إدخال السلفة
+                $stmt = $pdo->prepare("INSERT INTO loans (
                 id, fyear, ref_no, date_taken, reason, money_lent, receiver_name, phone,
                 applicant_type_id, applicant_id, claim_type
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
-            $stmt->execute([
-                $newId,                                   // رقم السلفة اليدوي
-                $fyear,                                   // السنة المالية
-                $_POST['ref_no'] ?: null,                // ref_no (اختياري)
-                $_POST['date_taken'],                    // تاريخ السلفة
-                $_POST['reason'] ?: null,                // البيان
-                $_POST['money_lent'],                    // المبلغ
-                $_POST['receiver_name'],                 // اسم المستلم
-                $_POST['phone'] ?: null,                 // الهاتف
-                $_POST['applicant_type_id'],             // نوع الجهة الطالبة
-                $_POST['applicant_id'],                  // الجهة الطالبة
-                $_POST['claim_type'],                    // نوع المطالبة
-            ]);
+                $stmt->execute([
+                    $newId,
+                    $fyear,
+                    $ref_no,
+                    $date_taken,
+                    $reason,
+                    $money_lent,
+                    $receiver_name,
+                    $phone,
+                    $applicant_type_id,
+                    $applicant_id,
+                    $claim_type
+                ]);
 
-            $_SESSION['flash'] = "تم إضافة السلفة برقم: $newId للسنة المالية: $fyear";
-            header("Location: loans.php?do=Manage");
-            exit;
+                // إذا كانت المطالبة "دعم"
+                if ($claim_type === 'دعم') {
+                    // إدخال في جدول التعويضات
+                    $stmt = $pdo->prepare("INSERT INTO replacements (
+                    loan_id, fyear, method, replacement_date, replacement_amount, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?)");
+
+                    $stmt->execute([
+                        $newId,
+                        $fyear,
+                        $claim_type,
+                        $date_taken,
+                        $money_lent,
+                        $today
+                    ]);
+
+                    // تحديث حالة السلفة
+                    $stmt = $pdo->prepare("UPDATE loans SET flag = 'أستلمت', loan_status = 'مكتمل' WHERE id = ? AND fyear = ?");
+                    $stmt->execute([$newId, $fyear]);
+                }
+
+                // إنهاء المعاملة
+                $pdo->commit();
+
+                $_SESSION['flash'] = "تم إضافة السلفة برقم: $newId للسنة المالية: $fyear";
+                header("Location: loans.php?do=Manage");
+                exit;
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                $errors['db'] = "حدث خطأ أثناء حفظ البيانات: " . $e->getMessage();
+            }
         }
     }
+
 ?>
     <h2 class="text-center">إضافة سلفه</h2>
 
@@ -738,18 +793,21 @@ elseif ($do == 'Add') {
                     <p class="text-muted">لا توجد بيانات استعاضة.</p>
                 <?php else: ?>
                     <table class="table table-bordered text-center">
-                        <thead>
+                        <thead style="background-color:#5e707c; color:white;">
                             <tr>
                                 <th>التاريخ</th>
                                 <th>المبلغ</th>
                                 <th>رقم السند</th>
                                 <th>طريقة الصرف</th>
+                                <th>آخر تعديل</th>
+                                <th>الموظف المعدل</th>
+                                <th>العملية</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($replacements as $r): ?>
                                 <tr>
-                                    <td><?= htmlspecialchars($r['replacement_date']) ?></td>
+                                    <td><?= orderDate((htmlspecialchars($r['replacement_date']))) ?></td>
                                     <td><?= htmlspecialchars($r['replacement_amount']) ?></td>
                                     <td>
                                         <?php if (!empty($r['expense_id'])): ?>
@@ -762,6 +820,12 @@ elseif ($do == 'Add') {
                                     </td>
 
                                     <td><?= htmlspecialchars($r['method']) ?></td>
+                                    <td><?= htmlspecialchars($r['updated_at']) ?></td>
+                                    <td><?= staff_name($pdo,  $r['updated_by'], 'updated') ?></td>
+
+                                    <td>
+                                        <a href="loans.php?do=EditReplacement&id=<?= $r['id'] ?>" class="btn btn-primary btn-sm" title="تعديل"><i class="fa fa-edit"></i></a>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -1014,11 +1078,12 @@ elseif ($do == 'Edit') {
         </div>
     </form>
 
-<?php
+    <?php
 
 
     // ===================== Delete =====================
 } elseif ($do == 'Delete' && $id) {
+
     try {
         // First get the loan details - we need both id AND fyear since they form the composite PK
         $stmt = $pdo->prepare("SELECT id, fyear FROM loans WHERE id = ?");
@@ -1095,8 +1160,219 @@ elseif ($do == 'Edit') {
         header("Location: loans.php?do=Manage");
         exit;
     }
+} elseif ($do == "EditReplacement") {
+
+    // التحقق من وجود ID صالح في الرابط
+    if (isset($_GET['id']) && is_numeric($_GET['id'])) {
+
+        $id = intval($_GET['id']);
+
+        // جلب بيانات الاستعاضة من قاعدة البيانات
+        $stmt = $pdo->prepare("SELECT * FROM replacements WHERE id = ?");
+        $stmt->execute([$id]);
+        $replacement = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($replacement) {
+
+            // مصفوفة لتخزين الأخطاء
+            $errors = [];
+
+            // عند إرسال النموذج
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+                // التقاط القيم مع الاحتفاظ بالقيم السابقة
+                $replacement_date   = trim($_POST['replacement_date']);
+                $replacement_amount = trim($_POST['replacement_amount']);
+                $expense_id         = trim($_POST['expense_id']);
+                $method             = trim($_POST['method']);
+
+                // ✅ التحقق من الحقول
+                if (empty($replacement_date)) {
+                    $errors['replacement_date'] = "يرجى إدخال تاريخ الإستعاضة.";
+                }
+
+                if (empty($replacement_amount)) {
+                    $errors['replacement_amount'] = "يرجى إدخال مبلغ الإستعاضة.";
+                } elseif (!is_numeric($replacement_amount) || $replacement_amount <= 0) {
+                    $errors['replacement_amount'] = "يرجى إدخال رقم صحيح للمبلغ.";
+                }
+
+                if (!empty($expense_id) && !is_numeric($expense_id)) {
+                    $errors['expense_id'] = "رقم السند يجب أن يكون رقمًا صحيحًا.";
+                }
+
+                if (empty($method)) {
+                    $errors['method'] = "يرجى إدخال طريقة الإستعاضة.";
+                }
+
+                // إذا لم يكن هناك أخطاء حتى الآن
+                if (empty($errors)) {
+
+                    $expense_id = !empty($expense_id) ? $expense_id : null;
+
+                    // 🔍 جلب loan_id و fyear من السجل الحالي
+                    $loan_id = $replacement['loan_id'];
+                    $fyear   = $replacement['fyear'];
+
+                    // 1️⃣ جلب مبلغ السلفة الأصلي من loans
+                    $loanStmt = $pdo->prepare("SELECT money_lent FROM loans WHERE id = ? AND fyear = ?");
+                    $loanStmt->execute([$loan_id, $fyear]);
+                    $loan = $loanStmt->fetch(PDO::FETCH_ASSOC);
+
+                    if ($loan) {
+                        $money_lent = (float)$loan['money_lent'];
+
+                        // 2️⃣ حساب مجموع الاستعاضات الأخرى لنفس السلفة
+                        $sumStmt = $pdo->prepare("
+                            SELECT COALESCE(SUM(replacement_amount), 0) AS total_replacements
+                            FROM replacements
+                            WHERE loan_id = ? AND fyear = ? AND id != ?
+                        ");
+                        $sumStmt->execute([$loan_id, $fyear, $id]);
+                        $sumResult = $sumStmt->fetch(PDO::FETCH_ASSOC);
+                        $current_total = (float)$sumResult['total_replacements'];
+
+                        // 3️⃣ المجموع الجديد بعد التعديل
+                        $new_total = $current_total + (float)$replacement_amount;
+
+                        // 4️⃣ التحقق من الحد المسموح
+                        if ($new_total > $money_lent) {
+                            $remaining = $money_lent - $current_total;
+                            $errors['replacement_amount'] =
+                                "❌ المبلغ المدخل يتجاوز المبلغ المسموح به. 
+                                 المبلغ المتبقي للاستعاضة هو " . number_format($remaining, 3) .
+                                " فقط من أصل " . number_format($money_lent, 3) . ".";
+                        } else {
+                            // ✅ تنفيذ التحديث
+                            $updateStmt = $pdo->prepare("
+                                UPDATE replacements 
+                                SET replacement_date = ?, 
+                                    replacement_amount = ?, 
+                                    expense_id = ?, 
+                                    method = ?,
+                                    updated_by = ?
+                                WHERE id = ?
+                            ");
+
+                            $success = $updateStmt->execute([
+                                $replacement_date,
+                                $replacement_amount,
+                                $expense_id,
+                                $method,
+                                $_SESSION['username'],
+                                $id
+                            ]);
+
+                            if ($success && $updateStmt->rowCount() > 0) {
+
+                                   $stmt = $pdo->prepare("UPDATE replacements SET updated_at = now() WHERE id = ?");
+                                   $stmt->execute([$id]);
+
+                                    $_SESSION['flash'] = '✅ تم تعديل بيانات الإستعاضة للسلفة رقم ' . $id . '/' . $fyear;
+                                    header("Location: loans.php?do=Manage");
+                                    exit;
+                                } else {
+                                    // لا يوجد أي تعديل فعلي
+                                    $_SESSION['warning'] = "لم يتم تعديل أي بيانات.";
+                                     header("Location: loans.php?do=Manage");
+                                    exit;
+                                }
+                        }
+                    } else {
+                        $errors['general'] = "تعذر العثور على بيانات السلفة المرتبطة.";
+                    }
+                }
+            } else {
+                // عند تحميل الصفحة أول مرة، نملأ القيم الحالية
+                $replacement_date   = $replacement['replacement_date'];
+                $replacement_amount = $replacement['replacement_amount'];
+                $expense_id         = $replacement['expense_id'];
+                $method             = $replacement['method'];
+            }
+    ?>
+
+            <!-- ✅ نموذج تعديل احترافي -->
+            <div class="container mt-5 mb-5" style="max-width: 700px;">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h3 class="mb-4 text-center text-primary">تعديل الإستعاضة</h3>
+
+                        <?php if (!empty($errors['general'])): ?>
+                            <div class="alert alert-danger"><?= $errors['general'] ?></div>
+                        <?php endif; ?>
+
+                        <form action="" method="POST" novalidate>
+                            <!-- تاريخ الإستعاضة -->
+                            <div class="mb-3">
+                                <label for="replacement_date" class="form-label">تاريخ الإستعاضة</label>
+                                <input type="date" name="replacement_date" id="replacement_date"
+                                    class="form-control <?= isset($errors['replacement_date']) ? 'is-invalid' : '' ?>"
+                                    value="<?= htmlspecialchars($replacement_date) ?>">
+                                <?php if (isset($errors['replacement_date'])): ?>
+                                    <div class="invalid-feedback"><?= $errors['replacement_date'] ?></div>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- مبلغ الإستعاضة -->
+                            <div class="mb-3">
+                                <label for="replacement_amount" class="form-label">مبلغ الإستعاضة</label>
+                                <input type="number" step="0.001" name="replacement_amount" id="replacement_amount"
+                                    class="form-control <?= isset($errors['replacement_amount']) ? 'is-invalid' : '' ?>"
+                                    value="<?= htmlspecialchars($replacement_amount) ?>">
+                                <?php if (isset($errors['replacement_amount'])): ?>
+                                    <div class="invalid-feedback"><?= $errors['replacement_amount'] ?></div>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- رقم السند -->
+                            <div class="mb-3">
+                                <label for="expense_id" class="form-label">رقم السند</label>
+                                <input type="number" name="expense_id" id="expense_id"
+                                    class="form-control <?= isset($errors['expense_id']) ? 'is-invalid' : '' ?>"
+                                    value="<?= htmlspecialchars($expense_id) ?>">
+                                <?php if (isset($errors['expense_id'])): ?>
+                                    <div class="invalid-feedback"><?= $errors['expense_id'] ?></div>
+                                <?php else: ?>
+                                    <div class="form-text">يمكن تركه فارغًا إذا لم يكن هناك سند مرتبط.</div>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- طريقة الإستعاضة -->
+                            <div class="mb-3">
+                                <label for="method" class="form-label">طريقة الإستعاضة</label>
+                                <input type="text" name="method" id="method"
+                                    class="form-control <?= isset($errors['method']) ? 'is-invalid' : '' ?>"
+                                    value="<?= htmlspecialchars($method) ?>">
+                                <?php if (isset($errors['method'])): ?>
+                                    <div class="invalid-feedback"><?= $errors['method'] ?></div>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- الأزرار -->
+                            <div class="d-flex justify-content-between mt-4">
+                                <button type="submit" class="btn btn-success px-4">تحديث</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+<?php
+
+        } else {
+            echo "<div class='alert alert-danger'>⚠️ لا يوجد استعاضة بهذا الرقم.</div>";
+        }
+    } else {
+        echo "<div class='alert alert-danger'>⚠️ رقم غير صالح.</div>";
+    }
+}elseif($do == "ReplaceMultipleLoans"){
+
+
+    echo "Replace Multiple Loans";
+
+
 }
 
-echo "</div>";
+
 require_once "./includes/footer.php";
 ?>

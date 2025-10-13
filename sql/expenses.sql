@@ -342,6 +342,8 @@ CREATE TABLE IF NOT EXISTS replacements (
             replacement_amount DECIMAL(15,3) DEFAULT NULL,
             expense_id INT DEFAULT NULL,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_by INT UNSIGNED NULL,
             INDEX idx_loan (loan_id, fyear),
             INDEX idx_expense (expense_id),
             CONSTRAINT fk_replacements_loans FOREIGN KEY (loan_id, fyear) REFERENCES loans(id, fyear) ON DELETE CASCADE ON UPDATE CASCADE,
