@@ -3,7 +3,7 @@ session_start();
 ob_start();
 
 if (!isset($_SESSION['is_logged'])) {
-    header("location:logout.php");
+    header("Location: logout.php");
     exit;
 }
 
@@ -45,7 +45,8 @@ $phone = htmlspecialchars($loan['phone'] ?? '');
 $claim = htmlspecialchars($loan['claim_type'] ?? '');
 
 // محتوى HTML للإيصال
-$html = "<!DOCTYPE html>
+$html = <<<HTML
+<!DOCTYPE html>
 <html lang='ar' dir='rtl'>
 <head>
     <meta charset='utf-8'>
@@ -86,32 +87,41 @@ $html = "<!DOCTYPE html>
 </head>
 <body>
     <br><br><br><br>
-    <h2>إيصــــــــــــــــال تعهــــــــــــــــــد</h2>";
+    <h2>إيصــــــــــــــــال تعهــــــــــــــــــد</h2>
 
-// جدول نوع المطالبة مع تظليل جميع الأعمدة
-$html .= "<table class='boxes-table'>
-    <tr>
-        <td></td>
-        <td class='black-bg'>{$claim}</td>
-        <td></td>
-    </tr>
-</table>";
+    <table class='boxes-table'>
+        <tr>
+            <td></td>
+            <td class='black-bg'>{$claim}</td>
+            <td></td>
+        </tr>
+    </table>
 
-// باقي البيانات
-$html .= "
-    <p class='info-line'>التاريخ: <span class='bold'>{$dateFormatted}</span> &nbsp;&nbsp;&nbsp;&nbsp; رقم السلفة/الدعم: <span class='bold'>{$loan['id']}/{$loan['fyear']}</span></p>
-    <p class='info-line'>المبلغ: <span class='bold'>{$amount}</span> &nbsp;&nbsp;&nbsp;&nbsp; البيان: <span class='bold'>{$reason}</span></p>
+    <p class='info-line'>
+        التاريخ: <span class='bold'>{$dateFormatted}</span> &nbsp;&nbsp;&nbsp;&nbsp;
+        رقم السلفة/الدعم: <span class='bold'>{$loan['id']}/{$loan['fyear']}</span>
+    </p>
+    <p class='info-line'>
+        المبلغ: <span class='bold'>{$amount}</span> &nbsp;&nbsp;&nbsp;&nbsp;
+        البيان: <span class='bold'>{$reason}</span>
+    </p>
     <p class='info-line'>رقم الهاتف: <span class='bold'>{$phone}</span></p>
     <br>
     <p>
         أتعهد أنا <span class='bold'>{$receiver}</span> (مستلم الشيك) بتسليم جميع مؤيدات الصرف من موافقات وفواتير وكشوف أسماء وغيرها، معتمدا ومختوما، في مدة لا تتجاوز الشهر من تاريخ الفعالية، مع تسليم هذا الإيصال مع مؤيدات صرف المبلغ لقسم الإيرادات والمصروفات.
     </p>
     <br><br>
-    <p style='text-align:left;'> : Ref No <span class='bold'>{$ref}</span></p>
+    <p style='text-align:left;'>: Ref No <span class='bold'>{$ref}</span></p>
 </body>
-</html>";
+</html>
+HTML;
 
-// توليد ملف PDF وعرضه مباشرة
+// تنظيف أي مخرجات في الـ buffer لتجنب تلف الملف
+if (ob_get_length()) {
+    ob_end_clean();
+}
+
+// إعداد mPDF
 $mpdf = new Mpdf([
     'default_font' => 'Amiri',
     'mode' => 'utf-8',
@@ -122,6 +132,10 @@ $mpdf = new Mpdf([
     'margin_bottom' => 10
 ]);
 
+// كتابة HTML إلى PDF
 $mpdf->WriteHTML($html);
+
+// عرض الملف في المتصفح كتحميل مباشر
 $mpdf->Output("receipt_{$loan['id']}_{$loan['fyear']}.pdf", 'I');
+
 exit;

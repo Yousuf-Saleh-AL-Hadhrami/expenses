@@ -345,51 +345,216 @@ CREATE TABLE IF NOT EXISTS replacements (
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_by INT UNSIGNED NULL,
             INDEX idx_loan (loan_id, fyear),
-            INDEX idx_expense (expense_id),
+            INDEX idx_expense(expense_id),
             CONSTRAINT fk_replacements_loans FOREIGN KEY (loan_id, fyear) REFERENCES loans(id, fyear) ON DELETE CASCADE ON UPDATE CASCADE,
             CONSTRAINT fk_replacements_expense FOREIGN KEY (expense_id) REFERENCES expenses(id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
+CREATE TABLE IF NOT EXISTS banks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  bank_name VARCHAR(255) UNIQUE NOT NULL
+);
+
+INSERT INTO `banks` (`id`, `bank_name`) VALUES
+(8, 'البنك الأهلي الإسلامي'),
+(1, 'البنك الوطني'),
+(6, 'بنك العز'),
+(5, 'بنك صحار الإسلامي'),
+(4, 'بنك صحار الدولي'),
+(3, 'بنك ظفار'),
+(9, 'بنك عمان العربي'),
+(2, 'بنك مسقط'),
+(7, 'بنك نزوى');
 
 
+CREATE TABLE IF NOT EXISTS bank_accounts(
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  account VARCHAR(100) UNIQUE,
+  swift_code VARCHAR(100),
+  school_name VARCHAR(255),
+  bank_id INT NULL,
+  applicant_id INT NULL,
+  CONSTRAINT fk_applicant_id FOREIGN KEY (applicant_id)
+    REFERENCES applicants(id)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+  CONSTRAINT fk_bank_id FOREIGN KEY (bank_id)
+    REFERENCES banks(id)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+);
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+insert into banck_accounts (id, account, swift_code, school_name, bank_id, applicant_id) values
+(1, '1019117284001', 'NBOMOMRXXXX', 'Altomoh for Basic Education', null, null),
+(2, '1019118423001', 'NBOMOMRXXXX', 'Al Fateh Al Mubeen Basic Education', null, null),
+(3, '1040111735001', 'NBOMOMRXXXX', 'Zainab Bint Ali Basic Education', null, null),
+(4, '1019117049001', 'NBOMOMRXXXX', 'Mohammed Al Hadhri Basic Education', null, null),
+(5, '1019117044001', 'NBOMOMRXXXX', 'Bahla Basic Education for Boys', null, null),
+(6, '10370319907001', 'NBOMOMRXXXX', 'Umm Qais Al Asadiya Basic Education for Girls', null, null),
+(7, '1025116490001', 'NBOMOMRXXXX', 'Somarah Basic Education', null, null),
+(8, '1037111353001', 'NBOMOMRXXXX', 'Al Khalil Bin Abdullah Basic Education for Boys', null, null),
+(9, '1025113660001', 'NBOMOMRXXXX', 'Surur Basic Education for Girls', null, null),
+(10, '1025113632001', 'NBOMOMRXXXX', 'Ahmed Bin Al Nadhr Basic Education for Boys', null, null),
+(11, '1025113625001', 'NBOMOMRXXXX', 'Mazen Bin Ghadhubah Basic Education', null, null),
+(12, '1010120677001', 'NBOMOMRXXXX', 'Abu Muslim Al Rawahi Basic Education', null, null),
+(13, '1025115510001', 'NBOMOMRXXXX', 'Seih Al Rasiyat Basic Education for Boys', null, null),
+(14, '1037112300001', 'NBOMOMRXXXX', 'Khalid Bin Al Waleed Basic Education for Boys', null, null),
+(15, '1025113617001', 'NBOMOMRXXXX', 'Abdullah Bin Rawaha Basic Education for Boys', null, null),
+(16, '1037111306001', 'NBOMOMRXXXX', 'Wilayat Bidbid Basic Education', null, null),
+(17, '1025113600001', 'NBOMOMRXXXX', 'Abdullah Bin Masoud Basic Education', null, null),
+(18, '1037112228001', 'NBOMOMRXXXX', 'Al Shamael Basic Education', null, null),
+(19, '10250334511001', 'NBOMOMRXXXX', 'Marej Al Amal Basic Education', null, null),
+(20, '10250468032001', 'NBOMOMRXXXX', 'Umm Kulthum Bint Rasul Basic Education Evening', null, null),
+(21, '10250473481001', 'NBOMOMRXXXX', 'Sheikh Abdullah bin Ali Al Khalili for Education', null, null),
+(22, '10100336343001', 'NBOMOMRXXXX', 'Imam Mohammed bin Abdullah Al Khalili for Basic Education', null, null),
+(23, '10100333815001', 'NBOMOMRXXXX', 'Ruboo Nizwa for Basic Education', null, null),
+(24, '1010120635001', 'NBOMOMRXXXX', 'Nizwa for Basic Education', null, null),
+(25, '1010646014001', 'NBOMOMRXXXX', 'Sultan bin Saif for Basic Education for Boys', null, null),
+(26, '10670119073001', 'NBOMOMRXXXX', 'Farq for Basic Education', null, null),
+(27, '10670335115001', 'NBOMOMRXXXX', 'Abu Al Aswad Al Duali for Basic Education for Boys', null, null),
+(28, '10190314203001', 'NBOMOMRXXXX', 'Abu Al Hassan Al Basiwi for Basic Education', null, null),
+(29, '10670180704001', 'NBOMOMRXXXX', 'Shams Al Nahda for Basic Education', null, null),
+(30, '1025115509001', 'NBOMOMRXXXX', 'Nasra bint Al Imam Nasser for Basic Education', null, null),
+(31, '10370471866001', 'NBOMOMRXXXX', 'Shawamekh Al Majd for Basic Education', null, null),
+(32, '1025113643001', 'NBOMOMRXXXX', 'Yanabie Al Ilm for Basic Education', null, null),
+(33, '1025113633001', 'NBOMOMRXXXX', 'Umm Hani for Basic Education for Girls', null, null),
+(34, '1025114907001', 'NBOMOMRXXXX', 'Abu Qatada Al Ansari for Basic Education for Boys', null, null),
+(35, '1025113587001', 'NBOMOMRXXXX', 'Aisha Umm Al Muminin for Basic Education for Girls', null, null),
+(36, '1025556259001', 'NBOMOMRXXXX', 'Sijaa for Basic Education', null, null),
+(37, '1010120674001', 'NBOMOMRXXXX', 'Wadi Mahram for Basic Education', null, null),
+(38, '10250217452001', 'NBOMOMRXXXX', 'Multaqa almarif for Basic Education', null, null),
+(39, '1040111710001', 'NBOMOMRXXXX', 'Sheikh Majid bin Khamis for Basic Education for Boys', null, null),
+(40, '1040111703001', 'NBOMOMRXXXX', 'Al Abrar for Basic Education', null, null),
+(41, '10400175916001', 'NBOMOMRXXXX', 'Abi Saeed Al Kadmi for Basic Education for Boys', null, null),
+(42, '1040111741001', 'NBOMOMRXXXX', 'Aisha bint Muhammad Al Abri Girls Basic Education', null, null),
+(43, '1040111726001', 'NBOMOMRXXXX', 'Fatima bint AlKhattab Girls Basic Education', null, null),
+(44, '1040111752001', 'NBOMOMRXXXX', 'Sheikh Ibrahim bin Saeed Al Abri Basic Education', null, null),
+(45, '10400175867001', 'NBOMOMRXXXX', 'Fatima bint Al Zubair Basic Education', null, null),
+(46, '1040113323001', 'NBOMOMRXXXX', 'Misfat Al Abriyeen Basic Education', null, null),
+(47, '1019117861001', 'NBOMOMRXXXX', 'Al Maamoura Basic Education', null, null),
+(48, '1019117921001', 'NBOMOMRXXXX', 'Wadi Quriyat Basic Education', null, null),
+(49, '1019117873001', 'NBOMOMRXXXX', 'Sheikh Muhammad bin Omar Al Madadi Basic Education', null, null),
+(50, '1019118162001', 'NBOMOMRXXXX', 'Jumaah Basic Education', null, null),
+(51, '1019117028001', 'NBOMOMRXXXX', 'Jaifar bin AlJulanda Basic Education', null, null),
+(52, '1019117058001', 'NBOMOMRXXXX', 'Belarab bin Sultan Basic Education', null, null),
+(53, '1019117023001', 'NBOMOMRXXXX', 'Abu AlMuathar Boys Basic Education', null, null),
+(54, '1019117285001', 'NBOMOMRXXXX', 'AlWadi Al Ala Basic Education', null, null),
+(55, '1019117069001', 'NBOMOMRXXXX', 'Madinat AlTurath Basic Education', null, null),
+(56, '10190169884001', 'NBOMOMRXXXX', 'Aminah bint Al Arqam Al Makhzoumi Basic Education', null, null),
+(57, '1019117034001', 'NBOMOMRXXXX', 'Aisha bint Talha Basic Education', null, null),
+(58, '1019117065001', 'NBOMOMRXXXX', 'Basia Basic Education for Girls', null, null),
+(59, '1010120684001', 'NBOMOMRXXXX', 'Al Hubbi Basic Education', null, null),
+(60, '1025113608001', 'NBOMOMRXXXX', 'Zainab bint Al Rasul Basic Education', null, null),
+(61, '1037112248001', 'NBOMOMRXXXX', 'Minbar Al Ilm Basic Education', null, null),
+(62, '1025113668001', 'NBOMOMRXXXX', 'Al Jila Basic Education', null, null),
+(63, '10100227192001', 'NBOMOMRXXXX', 'Sheikh Ahmed bin Abdullah Al Kindi Basic Education', null, null),
+(64, '1010120591001', 'NBOMOMRXXXX', 'Al Ain Basic Education for Girls', null, null),
+(65, '1010120585001', 'NBOMOMRXXXX', 'Al Hawra Basic Education', null, null),
+(66, '1010120588001', 'NBOMOMRXXXX', 'Al Muzn Basic Education', null, null),
+(67, '1040112268001', 'NBOMOMRXXXX', 'Jabal Shams Basic Education', null, null),
+(68, '1040112776001', 'NBOMOMRXXXX', 'Al Hamra Basic Education', null, null),
+(69, '10190319862001', 'NBOMOMRXXXX', 'Ahd Al Nahda Basic Education', null, null),
+(70, '1037115911001', 'NBOMOMRXXXX', 'Al Eithar Basic Education', null, null),
+(71, '1037114786001', 'NBOMOMRXXXX', 'Zainab bint Qais Basic Education', null, null),
+(72, '1019117893001', 'NBOMOMRXXXX', 'Sayeh Al Maashi Basic Education', null, null),
+(73, '1040111718001', 'NBOMOMRXXXX', 'Musab bin Umair Basic Education for Boys', null, null),
+(74, '1040113317001', 'NBOMOMRXXXX', 'Wadi Ghoul Basic Education', null, null),
+(75, '10190488447001', 'NBOMOMRXXXX', 'Wahet Bahla Basic Education', null, null),
+(76, '1019117868001', 'NBOMOMRXXXX', 'Al Harith bin Malik Basic Education for Boys', null, null),
+(77, '0373072940190011', 'BMUSOMRXXXX', 'Bilal bin Rabah Basic Education for Boys', null, null),
+(78, '0122500140081019', 'BMUSOMRXXXX', 'Al Mawaheb Basic Education', null, null),
+(79, '0129500040081011', 'BMUSOMRXXXX', 'Safiya Umm Al Muminin Basic Education', null, null),
+(80, '0377053173930012', 'BMUSOMRXXXX', 'Osama bin Zaid Basic Education', null, null),
+(81, '0377007912750018', 'BMUSOMRXXXX', 'Wadi Halfain Basic Education', null, null),
+(82, '0051500330081015', 'BMUSOMRXXXX', 'Izki Basic Education', null, null),
+(83, '0371012151290017', 'BMUSOMRXXXX', 'Sent Basic Education', null, null),
+(84, '0375007112610016', 'BMUSOMRXXXX', 'Al Ajyal Al Sa eedah Basic Education', null, null),
+(85, '0377012751380014', 'BMUSOMRXXXX', 'Al Zahia Basic Education', null, null),
+(86, '0129500060081019', 'BMUSOMRXXXX', 'Al Shaima Basic Education for Girls', null, null),
+(87, '0377012175940017', 'BMUSOMRXXXX', 'Al Mawrid Basic Education', null, null),
+(88, '0377008359840018', 'BMUSOMRXXXX', 'Adam Basic Education for Boys', null, null),
+(89, '0377019119150016', 'BMUSOMRXXXX', 'Al Ghaithranah Basic Education', null, null),
+(90, '0122500190081014', 'BMUSOMRXXXX', 'Aws Bin Thabit Basic Education for Boys', null, null),
+(91, '0369008316790016', 'BMUSOMRXXXX', 'Fanja Basic Education', null, null),
+(92, '0373007021760018', 'BMUSOMRXXXX', 'Al Faihaa Basic Education', null, null),
+(93, '0429054419320014', 'BMUSOMRXXXX', 'Wahat Al Fikr Basic Education', null, null),
+(94, '0381057340850017', 'BMUSOMRXXXX', 'Imam Muhammad Bin Abi Ghassan Basic Education', null, null),
+(95, '0376007647760018', 'BMUSOMRXXXX', 'Falaj Daris Basic Education', null, null),
+(96, '0376007637550018', 'BMUSOMRXXXX', 'Al Wadi Al Abyad Basic Education', null, null),
+(97, '0376007637620016', 'BMUSOMRXXXX', 'Marfa Daris Basic Education for Girls', null, null),
+(98, '0429004957630018', 'BMUSOMRXXXX', 'Sheikha Salma Al Kindiyah Basic Education', null, null),
+(99, '0376007640740014', 'BMUSOMRXXXX', 'Tanuf Basic Education', null, null),
+(100, '0376007610350017', 'BMUSOMRXXXX', 'As Sayh Basic Education', null, null),
+(101, '0376007609910017', 'BMUSOMRXXXX', 'Al Qabil Basic Education', null, null),
+(102, '0376007609970017', 'BMUSOMRXXXX', 'Khasab Basic Education', null, null),
+(103, '0376007609960018', 'BMUSOMRXXXX', 'Jamaah Basic Education', null, null),
+(104, '0376007609740018', 'BMUSOMRXXXX', 'Al Hashmiyah Basic Education', null, null),
+(105, '0376007610730016', 'BMUSOMRXXXX', 'Al Juma Basic Education', null, null),
+(106, '0376007609720016', 'BMUSOMRXXXX', 'Al Rawdah Basic Education', null, null),
+(107, '0376007610340016', 'BMUSOMRXXXX', 'Bidbid Basic Education', null, null),
+(108, '0376007609950017', 'BMUSOMRXXXX', 'Al Wadi Basic Education', null, null),
+(109, '0376007610320018', 'BMUSOMRXXXX', 'Azaibah Basic Education', null, null),
+(110, '0376007609840017', 'BMUSOMRXXXX', 'Al Dhahirah Basic Education', null, null),
+(111, '0376007610690014', 'BMUSOMRXXXX', 'Al Wadi Al Akhdar Basic Education', null, null),
+(112, '0376007610710016', 'BMUSOMRXXXX', 'Al Bu Jami Basic Education', null, null),
+(113, '0376007610720016', 'BMUSOMRXXXX', 'Wadi Al Maawil Basic Education', null, null),
+(114, '0376007610700014', 'BMUSOMRXXXX', 'Al Hail Basic Education', null, null),
+(115, '0376007610740016', 'BMUSOMRXXXX', 'Azzawia Basic Education', null, null),
+(116, '0376007610680017', 'BMUSOMRXXXX', 'Al Wadi Al Kabir Basic Education', null, null),
+(117, '0376007610670017', 'BMUSOMRXXXX', 'Al Mawahib Basic Education', null, null),
+(118, '0376007610660017', 'BMUSOMRXXXX', 'Al Ghubrah Basic Education', null, null),
+(119, '0376007610650017', 'BMUSOMRXXXX', 'Al Mazyunah Basic Education', null, null),
+(120, '0376007610640017', 'BMUSOMRXXXX', 'Al Bahla Basic Education', null, null),
+(121, '0376007610630017', 'BMUSOMRXXXX', 'Al Fahal Basic Education', null, null),
+(122, '0376007610620017', 'BMUSOMRXXXX', 'Al Buraymi Basic Education', null, null),
+(123, '0376007610610017', 'BMUSOMRXXXX', 'Al Qurm Basic Education', null, null),
+(124, '0376007610600017', 'BMUSOMRXXXX', 'Al Rustaq Basic Education', null, null),
+(125, '0376007610590017', 'BMUSOMRXXXX', 'Al Khaburah Basic Education', null, null),
+(126, '0376007610580017', 'BMUSOMRXXXX', 'Al Suwaiq Basic Education', null, null),
+(127, '0376007610570017', 'BMUSOMRXXXX', 'Al Amerat Basic Education', null, null),
+(128, '0376007610560017', 'BMUSOMRXXXX', 'Al Buraimi Basic Education', null, null),
+(129, '0376007610550017', 'BMUSOMRXXXX', 'Al Masnaah Basic Education', null, null),
+(130, '0376007610540017', 'BMUSOMRXXXX', 'Al Rustaq Basic Education', null, null),
+(131, '0376007610530017', 'BMUSOMRXXXX', 'Al Dakhiliyah Basic Education', null, null),
+(132, '0376007610520017', 'BMUSOMRXXXX', 'Al Sharquiyah Basic Education', null, null),
+(133, '0376007610510017', 'BMUSOMRXXXX', 'Al Dhahirah Basic Education', null, null),
+(134, '0376007610500017', 'BMUSOMRXXXX', 'Al Batinah Basic Education', null, null),
+(135, '0376007610490017', 'BMUSOMRXXXX', 'Al Wusta Basic Education', null, null),
+(136, '0376007610480017', 'BMUSOMRXXXX', 'Muscat Basic Education', null, null),
+(137, '0376007610470017', 'BMUSOMRXXXX', 'Nizwa Basic Education', null, null),
+(138, '0376007610460017', 'BMUSOMRXXXX', 'Sohar Basic Education', null, null),
+(139, '0376007610450017', 'BMUSOMRXXXX', 'Sur Basic Education', null, null),
+(140, '0376007610440017', 'BMUSOMRXXXX', 'Ibra Basic Education', null, null),
+(141, '0376007610430017', 'BMUSOMRXXXX', 'Bahla Basic Education', null, null),
+(142, '0376007610420017', 'BMUSOMRXXXX', 'Ibri Basic Education', null, null),
+(143, '0376007610410017', 'BMUSOMRXXXX', 'Salalah Basic Education', null, null),
+(144, '0376007610400017', 'BMUSOMRXXXX', 'Suhar Basic Education', null, null),
+(145, '0376007610390017', 'BMUSOMRXXXX', 'Shinas Basic Education', null, null),
+(146, '0376007610380017', 'BMUSOMRXXXX', 'Khasab Basic Education', null, null),
+(147, '0376007610370017', 'BMUSOMRXXXX', 'Khaburah Basic Education', null, null),
+(148, '0376007610360017', 'BMUSOMRXXXX', 'Nabha Basic Education', null, null),
+(149, '0376007610350017', 'BMUSOMRXXXX', 'Al Hamra Basic Education', null, null),
+(150, '0376007610340017', 'BMUSOMRXXXX', 'Al Khuwayr Basic Education', null, null),
+(151, '0376007610330017', 'BMUSOMRXXXX', 'Wadi Al Maawil Basic Education', null, null),
+(152, '0376007610320017', 'BMUSOMRXXXX', 'Ibri Basic Education', null, null),
+(153, '0376007610310017', 'BMUSOMRXXXX', 'Bidbid Basic Education', null, null),
+(154, '0376007610300017', 'BMUSOMRXXXX', 'Shinas Basic Education', null, null),
+(155, '0376007610290017', 'BMUSOMRXXXX', 'Khasab Basic Education', null, null),
+(156, '0376007610280017', 'BMUSOMRXXXX', 'Al Wadi Al Kabir Basic Education', null, null),
+(157, '0376007610270017', 'BMUSOMRXXXX', 'Al Rawdah Basic Education', null, null),
+(158, '0376007610260017', 'BMUSOMRXXXX', 'Al Hashmiyah Basic Education', null, null),
+(159, '0376007610250017', 'BMUSOMRXXXX', 'Al Buraymi Basic Education', null, null),
+(160, '0376007610240017', 'BMUSOMRXXXX', 'Al Fahal Basic Education', null, null),
+(161, '0376007610230017', 'BMUSOMRXXXX', 'Al Mazyunah Basic Education', null, null),
+(162, '0376007610220017', 'BMUSOMRXXXX', 'Al Ghubrah Basic Education', null, null),
+(163, '0376007610210017', 'BMUSOMRXXXX', 'Al Mawahib Basic Education', null, null),
+(164, '0376007610200017', 'BMUSOMRXXXX', 'Al Wadi Al Kabir Basic Education', null, null),
+(165, '0376007610190017', 'BMUSOMRXXXX', 'Azzawia Basic Education', null, null),
+(166, '0376007610180017', 'BMUSOMRXXXX', 'Al Hail Basic Education', null, null),
+(167, '0379058142700016', 'BMUSOMRXXXX', 'Al Madina Basic Education', null, null),
+(168, '100250004604001', 'BNZWOMRXXXX', 'Ibrahim Bin Qais Basic Education for Boys', null, null);
 
 
 

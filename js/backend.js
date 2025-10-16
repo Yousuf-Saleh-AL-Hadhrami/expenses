@@ -434,6 +434,7 @@ $(document).ready(function(){
     });
 });
 
+
 $(document).ready(function(){
     $('#date_returned').datetimepicker({
         timepicker: false,    // إخفاء اختيار الوقت
@@ -469,6 +470,15 @@ $(document).ready(function(){
         scrollInput: false    // منع التمرير داخل الحقل
     });
 });
+
+$(document).ready(function(){
+    $('.replacement_date_multiple').datetimepicker({
+        timepicker: false,    // إخفاء اختيار الوقت
+        format: 'Y-m-d',      // تنسيق التاريخ yyyy-mm-dd
+        scrollInput: false    // منع التمرير داخل الحقل
+    });
+});
+
 
 
 

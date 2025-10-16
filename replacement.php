@@ -12,7 +12,7 @@ require './includes/navbar.php';
 $id = $_GET['id'] ?? null;
 $fyear = $_GET['fyear'] ?? null;
 if (!$id || !$fyear) {
-    echo "<p class='alert alert-danger'>Missing loan id or financial year.</p>";
+    echo "<p class='alert alert-danger'>يجب تمرير رقم السلفة والسند السنة المالية.</p>";
     exit;
 }
 
@@ -274,7 +274,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($do2)) {
                 // final attempt to fetch the draft expense (outside transaction)
                 try {
-                    $stmtFinal = $pdo->prepare("SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL and booked_by = ? order by id,fyear ASC limit 1;");
+                    $stmtFinal = $pdo->prepare(" SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL and booked_by = ? order by id,fyear ASC limit 1;");
                     $stmtFinal->execute([$currentYear, $_SESSION['username']]);
                     $finalRow = $stmtFinal->fetch();
                     $finalDraftId = $finalRow ? $finalRow['id'] : null;
@@ -291,7 +291,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // build redirect URL including id & fyear when available
                 $url = 'expenses.php?do=Expense&fyear=' . urlencode($finalFyear) . '&amount=' . urlencode($amountParam) . '&note=' . $noteParam;
                 if (!empty($finalDraftId)) {
-                    $url = 'expenses.php?do=Expense&id=' . urlencode($finalDraftId) . '&fyear=' . urlencode($finalFyear) . '&amount=' . urlencode($amountParam) . '&note=' . $noteParam;
+                    $url = 'expenses.php?do=Expense&id=' . urlencode(string: $finalDraftId) . '&fyear=' . urlencode($finalFyear) . '&amount=' . urlencode($amountParam) . '&note=' . $noteParam;
                 }
 
                 header('Location: ' . $url);
