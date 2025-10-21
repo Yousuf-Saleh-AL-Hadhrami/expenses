@@ -213,7 +213,6 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
 (2,'الفضل بن الحوارى للتعليم الاساسى للبنين الصفوف (5-10)'),
 (2,'القريتيـــن للتعليم الاساسى الصفوف (1- 9)'),
 (2,'القلعـــــه للتعليم الاساسى للبنات الصفوف (5-12)'),
-(2,'المديرية العامة للتربية والتعليم بمحافظة الداخلية'),
 (2,'المزن للتعليم الاساسى الصفوف (1-4)'),
 (2,'المعمـــوره للتعليم الاساسى  الصفوف (1- 10)'),
 (2,'المواهب للتعليم الاساسى الصفوف (1-4)'),
@@ -273,12 +272,10 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
 (2,'فاطمه بنت الزبير للتعليم الاساسى الصفوف(1- 6)'),
 (2,'فاطمه بنت حزام (ام البنين) للتعليم الاساسى الصفوف(1-10)'),
 (2,'فلــج دارس للتعليم الاساسى الصفوف (1-5)'),
-(2,'فيض الحكمه للتعليم الاساسى الصفوف (3-5) مسائى'),
 (2,'قرن العلــم للتعليم الاساسى الصفوف (1-12)'),
 (2,'قلائد النور للتعليم الاساسى الصفوف (3-4) مسائى, محافظه الداخلية'),
 (2,'كنوز الابداع للتعليم الاساسى الصفوف (3 - 4 ) مسائى'),
 (2,'كنوز العلم للتعليم الاساسى الصفوف (1-12)'),
-(2,'كواكب المعرفه للتعليم الاساسى الصفوف (1-4) مسائى, محافظه الداخلية'),
 (2,'لبـــيد بن ربيعه للتعليم الاساسى للبنين الصفوف (5-12)'),
 (2,'مالك بن فهــــم  للبنين الصفوف (11-12)'),
 (2,'محمد بن جعفر الازكــوى للتعليم الاساسى للبنين الصفوف (5-9)'),
@@ -288,7 +285,6 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
 (2,'مدينه العلم للتعليم الاساسى الصفوف (1-4)'),
 (2,'مرتفعات ازكى للتعليم الاساسى للبنين الصفوف(5- 9)'),
 (2,'مرفــع دارس للتعليم الاساسى للبنات الصفوف (6 - 10)'),
-(2,'مركز التدريب التربوي بنزوى'),
 (2,'مسفــاه العبريين للتعليم الاساسى الصفوف (1- 9)'),
 (2,'مصعب بن عميــر للتعليم الاساسى للبنين الصفوف (5- 12)'),
 (2,'منــــــح للتعليم الاساسى للبنات الصفوف (5-9)'),
@@ -301,7 +297,6 @@ INSERT INTO `applicants` (applicant_type_id, applicant_name) VALUES
 (2,'وادى غـــول للتعليم الاساسى الصفوف (1- 9)'),
 (2,'وادى قريــات للتعليم الاساسى الصفوف (1- 10)'),
 (2,'ابى سعيد الكدمى للبنين الصفوف (11- 12)');
-
 
 
 
@@ -382,7 +377,7 @@ CREATE TABLE IF NOT EXISTS bank_accounts(
   CONSTRAINT fk_bank_id FOREIGN KEY (bank_id)
     REFERENCES banks(id)
     ON UPDATE CASCADE
-    ON DELETE SET NULL
+    ON DELETE RESTRICT
 );
 
 
@@ -555,6 +550,46 @@ insert into banck_accounts (id, account, swift_code, school_name, bank_id, appli
 (166, '0376007610180017', 'BMUSOMRXXXX', 'Al Hail Basic Education', null, null),
 (167, '0379058142700016', 'BMUSOMRXXXX', 'Al Madina Basic Education', null, null),
 (168, '100250004604001', 'BNZWOMRXXXX', 'Ibrahim Bin Qais Basic Education for Boys', null, null);
+
+INSERT INTO bank_accounts (id, account, swift_code, school_name, bank_id, applicant_id) VALUES
+(140, '1040111735001', 'NBOMOMRXXXX', 'Zainab Bint Ali Basic Education', NULL, NULL),
+(141, '1037111353001', 'NBOMOMRXXXX', 'Al Khalil Bin Abdullah Basic Education for Boys', NULL, NULL),
+(142, '1025113632001', 'NBOMOMRXXXX', 'Ahmed Bin Al Nadhr Basic Education for Boys', NULL, NULL),
+(143, '1025113625001', 'NBOMOMRXXXX', 'Mazen Bin Ghadhubah Basic Education', NULL, NULL),
+(144, '1010120677001', 'NBOMOMRXXXX', 'Abu Muslim Al Rawahi Basic Education', NULL, NULL),
+(145, '1025115510001', 'NBOMOMRXXXX', 'Seih Al Rasiyat Basic Education for Boys', NULL, NULL),
+(146, '1037112300001', 'NBOMOMRXXXX', 'Khalid Bin Al Waleed Basic Education for Boys', NULL, NULL),
+(147, '1025113617001', 'NBOMOMRXXXX', 'Abdullah Bin Rawaha Basic Education for Boys', NULL, NULL),
+(148, '1037111306001', 'NBOMOMRXXXX', 'Wilayat Bidbid Basic Education', NULL, NULL),
+(149, '1025113600001', 'NBOMOMRXXXX', 'Abdullah Bin Masoud Basic Education', NULL, NULL),
+(150, '1037112228001', 'NBOMOMRXXXX', 'Al Shamael Basic Education', NULL, NULL),
+(151, '10250334511001', 'NBOMOMRXXXX', 'Marej Al Amal Basic Education', NULL, NULL),
+(152, '10250468032001', 'NBOMOMRXXXX', 'Umm Kulthum Bint Rasul Basic Education Evening', NULL, NULL),
+(153, '10250473481001', 'NBOMOMRXXXX', 'Sheikh Abdullah bin Ali Al Khalili for Education', NULL, NULL),
+(154, '1025115509001', 'NBOMOMRXXXX', 'Nasra bint Al Imam Nasser for Basic Education', NULL, NULL),
+(155, '1025113643001', 'NBOMOMRXXXX', 'Yanabie Al Ilm for Basic Education', NULL, NULL),
+(156, '1025114907001', 'NBOMOMRXXXX', 'Abu Qatada Al Ansari for Basic Education for Boys', NULL, NULL),
+(157, '1025113587001', 'NBOMOMRXXXX', 'Aisha Umm Al Muminin for Basic Education for Girls', NULL, NULL),
+(158, '1025556259001', 'NBOMOMRXXXX', 'Sijaa for Basic Education', NULL, NULL),
+(159, '1010120674001', 'NBOMOMRXXXX', 'Wadi Mahram for Basic Education', NULL, NULL),
+(160, '10250217452001', 'NBOMOMRXXXX', 'Multaqa almarif for Basic Education', NULL, NULL),
+(161, '1037112248001', 'NBOMOMRXXXX', 'Minbar Al Ilm Basic Education', NULL, NULL),
+(162, '1025113668001', 'NBOMOMRXXXX', 'Al Jila Basic Education', NULL, NULL),
+(163, '1037114786001', 'NBOMOMRXXXX', 'Zainab bint Qais Basic Education', NULL, NULL),
+(164, '0373072940190011', 'BMUSOMRXXXX', 'Bilal bin Rabah Basic Education for Boys', NULL, NULL),
+(165, '0369008316790016', 'BMUSOMRXXXX', 'Fanja Basic Education', NULL, NULL),
+(166, '0373007021760018', 'BMUSOMRXXXX', 'Al Faihaa Basic Education', NULL, NULL),
+(167, '0373054802330017', 'BMUSOMRXXXX', 'Al Dusr Basic Education', NULL, NULL),
+(168, '0381079769890013', 'BMUSOMRXXXX', 'Sheikh Zaher Al Fahdi School', NULL, NULL),
+(169, '234015667001', 'BSHROMRUXXX', 'Al Ghubaira Basic Education', NULL, NULL),
+(170, '229008776001', 'BSHROMRUXXX', 'Maria Al Qibtiya Basic Education for Girls', NULL, NULL),
+(171, '229004502001', 'BSHROMRUXXX', 'Saleh Bin Al Mutawakkil Basic Education for Boys', NULL, NULL),
+(172, '232005000000', 'BSHROMRUXXX', 'Al Mamur Basic Education', NULL, NULL);
+
+
+
+
+
 
 
 

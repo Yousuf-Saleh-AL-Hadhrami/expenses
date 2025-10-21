@@ -39,8 +39,10 @@ if ($do == 'Manage') {
     $params = [];
 
     if ($filter_school !== '') {
-        $where[] = "ba.school_name LIKE ?";
+        $where[] = "ba.school_name LIKE ? OR a.applicant_name LIKE ?";
         $params[] = "%$filter_school%";
+        $params[] = "%$filter_school%";
+
     }
 
     if ($filter_account !== '') {
@@ -82,7 +84,7 @@ if ($do == 'Manage') {
               LEFT JOIN banks b ON ba.bank_id = b.id
               LEFT JOIN applicants a ON ba.applicant_id = a.id
               $whereClause
-              ORDER BY ba.id DESC
+              ORDER BY ba.school_name ASC
               LIMIT $perPage OFFSET $offset";
     $stmt = $pdo->prepare($query);
     $stmt->execute($params);
@@ -104,7 +106,7 @@ if ($do == 'Manage') {
         <input type="hidden" name="do" value="Manage">
 
         <div class="col-md-3">
-            <label class="form-label">اسم المدرسة (إنجليزي)</label>
+            <label class="form-label">اسم المدرسة (عربي / إنجليزي)</label>
             <input type="text" name="school_name" class="form-control" value="<?= htmlspecialchars($filter_school) ?>">
         </div>
 
@@ -136,17 +138,26 @@ if ($do == 'Manage') {
         </div>
     </form>
 
-    <div class="d-flex justify-content-between mb-3">
-        <a href="bankaccounts.php?do=Add" class="btn btn-outline-primary btn-md"><i class="fa fa-plus"></i> إضافة حساب جديد</a>
-        <span class="badge bg-info fs-6">إجمالي: <?= $totalRecords ?> حساب</span>
+
+   <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex gap-2">
+        <a href="bankaccounts.php?do=Add" class="btn btn-outline-primary btn-sm">
+            <i class="fa fa-plus"></i> إضافة حساب جديد
+        </a>
+        <a href="schools.php?do=Manage" class="btn btn-outline-primary btn-sm">
+            <i class="fa fa-eye"></i> المدارس
+        </a>
     </div>
+    <span class="badge bg-info fs-6">إجمالي: <?= $totalRecords ?> حساب</span>
+</div>
+
 
     <?php if (empty($accounts)): ?>
         <p class="alert alert-warning text-center">❌ لا توجد حسابات .</p>
     <?php else: ?>
 
         <div class="table-responsive">
-            <table class="table table-bordered table-hover text-center align-middle">
+            <table class="table table-bordered table-hover table-striped text-center align-middle">
                 <thead class="table-primary">
                     <tr>
                         <th>#</th>
@@ -155,7 +166,7 @@ if ($do == 'Manage') {
                         <th>رمز السويفت</th>
                         <th>البنك</th>
                         <th>المدرسة</th>
-                        <th>إجراءات</th>
+                        <th>العملية</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -171,10 +182,10 @@ if ($do == 'Manage') {
                                 <a href="bankaccounts.php?do=Edit&id=<?= $acc['id'] ?>" class="btn btn-outline-primary btn-sm">
                                     <i class="fa fa-pen"></i>
                                 </a>
-                                <a href="bankaccounts.php?do=Delete&id=<?= $acc['id'] ?>" class="btn btn-outline-danger btn-sm"
+                                <!-- <a href="bankaccounts.php?do=Delete&id=<?= $acc['id'] ?>" class="btn btn-outline-danger btn-sm"
                                    onclick="return confirm('هل أنت متأكد من الحذف؟')">
                                     <i class="fa fa-trash"></i>
-                                </a>
+                                </a> -->
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -205,7 +216,7 @@ if ($do == 'Manage') {
     $bank = [];
 
     // ✅ جلب المدارس فقط (applicant_type_id = 2)
-    $applicants = $pdo->query("SELECT * FROM applicants WHERE applicant_type_id = 2 ORDER BY applicant_name")->fetchAll();
+    $applicants = $pdo->query("SELECT * FROM applicants WHERE applicant_type_id = 2 ORDER BY applicant_name ASC")->fetchAll();
 
     // ✅ جلب جميع البنوك من جدول banks
     $banks = $pdo->query("SELECT * FROM banks ORDER BY bank_name ASC")->fetchAll();
@@ -336,7 +347,7 @@ elseif ($do == 'Edit') {
     }
 
     // Get applicants of type 2 (schools)
-    $applicants = $pdo->query("SELECT * FROM applicants WHERE applicant_type_id = 2")->fetchAll();
+    $applicants = $pdo->query("SELECT * FROM applicants WHERE applicant_type_id = 2 ORDER BY applicant_name ASC")->fetchAll();
 
     // Get all banks ordered by name
     $banks = $pdo->query("SELECT * FROM banks ORDER BY bank_name ASC")->fetchAll();

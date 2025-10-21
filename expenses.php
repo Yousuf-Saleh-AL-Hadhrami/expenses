@@ -1933,121 +1933,127 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
 
 <?php
-  } elseif ($do == "EmptyExpense") {
-
+}elseif ($do == "EmptyExpense") {
 
     $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-
     $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
 
-
     if ($id <= 0) {
-      // Handle invalid or missing ID
-      echo "<div class='container mt-3'>";
-      echo "<div class='alert alert-danger'>رقم السند غير موجود</div>";
-      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
-      echo "</div>";
-
-      header("refresh:3; url=bonds.php?do=Bonds");
-      exit;
+        echo "<div class='container mt-3'>";
+        echo "<div class='alert alert-danger'>رقم السند غير موجود</div>";
+        echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+        echo "</div>";
+        header("refresh:3; url=bonds.php?do=Bonds");
+        exit;
     }
 
-    $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE id = :id ");
-    $stmt->bindParam(":id", $id);
-
+    $stmt = $pdo->prepare("SELECT * FROM expenses WHERE id = :id AND fyear = :fyear");
+    $stmt->bindParam(":id", $id, PDO::PARAM_INT);
+    $stmt->bindParam(":fyear", $fyear, PDO::PARAM_INT);
     $stmt->execute();
-    $count = $stmt->rowCount();
 
-    if ($count == 0) {
-      echo "<div class ='container mt-3'>";
-      echo "<div class='alert alert-danger'>لا توجد بيانات سند بهذا الرقم : " . $id . "</div>";
-      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
-      echo "</div";
-
-      header("refresh:3; url=bonds.php?do=Bonds");
-
-      exit;
+    if ($stmt->rowCount() == 0) {
+        echo "<div class='container mt-3'>";
+        echo "<div class='alert alert-danger'>لا توجد بيانات سند بهذا الرقم: " . htmlspecialchars($id) . "</div>";
+        echo "<div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>";
+        echo "</div>";
+        header("refresh:3; url=bonds.php?do=Bonds");
+        exit;
     }
-
 
     try {
+        $null = NULL;
+        $booked = 0;
+        $completed = 0;
 
-      $null = NULL;
-      $booked = 0;
-      $completed = 0;
+        // ✅ Begin transaction (so clearing and deleting happen together)
+        $pdo->beginTransaction();
 
+        // 1️⃣ Empty the expense record
+        $sql = "UPDATE expenses SET
+                    fmonth = :fmonth,
+                    beneficiary_type = :btype,
+                    itemid = :itemid,
+                    beneficiary_id = :bid,
+                    money_expensed = :money_expensed,
+                    computer_id = :computer,
+                    sday = :sday,
+                    smonth = :smonth,
+                    syear = :syear,
+                    eday = :eday,
+                    emonth = :emonth,
+                    eyear = :eyear,
+                    reason = :reason,
+                    note = :note,
+                    created_at = :created_at,
+                    created_by = :created_by,
+                    updated_at = :updated_at,
+                    updated_by = :updated_by,
+                    is_completed = :iscompleted,
+                    is_booked = :isbooked,
+                    booked_by = :booked_by
+                WHERE id = :id AND fyear = :fyear";
 
-      $sql = " UPDATE expenses SET fmonth           = :fmonth,
-                                 beneficiary_type = :btype ,
-                                 itemid           = :itemid ,
-                                 beneficiary_id = :bid ,
-                                 money_expensed = :money_expensed,
-                                 computer_id    = :computer,
-                                 sday           = :sday    ,
-                                 smonth         = :smonth  ,
-                                 syear          = :syear   , 
-                                 eday           = :eday    ,
-                                 emonth         = :emonth  ,
-                                 eyear          = :eyear  , 
-                                 reason         = :reason ,
-                                 note           = :note   ,
-                                 created_at     = :created_at ,
-                                 created_by     = :created_by ,
-                                 updated_at     = :updated_at ,
-                                 updated_by     = :updated_by ,
-                                 is_completed   = :iscompleted,
-                                 is_booked      = :isbooked   ,
-                                 booked_by      = :booked_by  
-                                 WHERE id = :id AND fyear = :fyear ";
+        $stmt = $pdo->prepare($sql);
 
-      $stmt = $pdo->prepare($sql);
+        $stmt->bindParam(":fmonth", $null);
+        $stmt->bindParam(":btype", $null);
+        $stmt->bindParam(":itemid", $null);
+        $stmt->bindParam(":bid", $null);
+        $stmt->bindParam(":money_expensed", $null);
+        $stmt->bindParam(":computer", $null);
+        $stmt->bindParam(":sday", $null);
+        $stmt->bindParam(":smonth", $null);
+        $stmt->bindParam(":syear", $null);
+        $stmt->bindParam(":eday", $null);
+        $stmt->bindParam(":emonth", $null);
+        $stmt->bindParam(":eyear", $null);
+        $stmt->bindParam(":reason", $null);
+        $stmt->bindParam(":note", $null);
+        $stmt->bindParam(":created_at", $null);
+        $stmt->bindParam(":created_by", $null);
+        $stmt->bindParam(":updated_at", $null);
+        $stmt->bindParam(":updated_by", $null);
+        $stmt->bindParam(":iscompleted", $completed, PDO::PARAM_INT);
+        $stmt->bindParam(":isbooked", $booked, PDO::PARAM_INT);
+        $stmt->bindParam(":booked_by", $null);
+        $stmt->bindParam(":id", $id, PDO::PARAM_INT);
+        $stmt->bindParam(":fyear", $fyear, PDO::PARAM_INT);
 
-      $stmt->bindParam(":fmonth", $null);
-      $stmt->bindParam(":btype", $null);
-      $stmt->bindParam(":itemid", $null);
-      $stmt->bindParam(":bid", $null);
-      $stmt->bindParam(":money_expensed", $null);
-      $stmt->bindParam(":computer", $null);
-      $stmt->bindParam(":sday", $null);
-      $stmt->bindParam(":smonth", $null);
-      $stmt->bindParam(":syear", $null);
-      $stmt->bindParam(":eday", $null);
-      $stmt->bindParam(":emonth", $null);
-      $stmt->bindParam(":eyear", $null);
-      $stmt->bindParam(":reason", $null);
-      $stmt->bindParam(":note", $null);
-      $stmt->bindParam(":created_at", $null);
-      $stmt->bindParam(":created_by", $null);
-      $stmt->bindParam(":updated_at", $null);
-      $stmt->bindParam(":updated_by", $null);
-      $stmt->bindParam(":iscompleted", $completed);
-      $stmt->bindParam(":isbooked", $booked);
-      $stmt->bindParam(":booked_by", $null);
-      $stmt->bindParam(":id", $id);
-      $stmt->bindParam(":fyear", $fyear);
+        $stmt->execute();
+        $affected = $stmt->rowCount();
 
+        // 2️⃣ If the expense was cleared, delete related request record(s)
+        if ($affected > 0) {
+            $delReq = $pdo->prepare("DELETE FROM request WHERE expense_id = :expense_id AND fyear = :fyear");
+            $delReq->bindParam(":expense_id", $id, PDO::PARAM_INT);
+            $delReq->bindParam(":fyear", $fyear, PDO::PARAM_INT);
+            $delReq->execute();
 
-      $stmt->execute();
-      $count = $stmt->rowCount();
+            // Commit both operations
+            $pdo->commit();
 
-      if ($count > 0) {
+            $_SESSION['success'] = '<p class="alert alert-success">تم تفريغ بيانات السند رقم ' . htmlspecialchars($id) . ' وحذف الطلبات المرتبطة به بنجاح.</p>';
+            header('Location: bonds.php?do=Bonds');
+            exit;
+        } else {
+            // Nothing changed — rollback
+            $pdo->rollBack();
+            $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تفريغ بيانات السند.</p>';
+            header('Location: bonds.php?do=Bonds');
+            exit;
+        }
 
-        $_SESSION['success'] = '<p class="alert alert-success">تم تفريغ السند رقم ' . $id . ' من البيانات </p>';
-
-        header('Location: bonds.php?do=Bonds');
-        exit;
-      } else {
-
-        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم يتم تفريغ بيانات السند</p>';
-
-        header('Location: bonds.php?do=Bonds');
-        exit;
-      }
     } catch (PDOException $e) {
-
-      echo $e->getMessage();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log("EmptyExpense Error: " . $e->getMessage());
+        $_SESSION['warning'] = '<p class="alert alert-danger">حدث خطأ أثناء عملية تفريغ السند أو حذف الطلبات.</p>';
+        header('Location: bonds.php?do=Bonds');
+        exit;
     }
-  }
+}
 
   include  "includes/footer.php";
 } else {

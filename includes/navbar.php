@@ -43,9 +43,10 @@ if(isset($_SESSION['username'])){ ?>
         <a class="nav-link btn btn-info" href="loans.php">السلف</a>
       </li>
 
-          <li class="nav-item">
+        <li class="nav-item">
         <a class="nav-link btn btn-info" href="bankaccounts.php">الحسابات البنكية</a>
       </li>
+
 
 
      </ul>

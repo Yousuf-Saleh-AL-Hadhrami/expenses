@@ -144,6 +144,8 @@ if ($do == 'Manage') {
         <div class="col-md-2">
             <label class="form-label">الشهر</label>
             <select name="month" class="form-select">
+                <option value="" selected>الكل</option>
+
                 <?php
                 $months = [
                     1 => 'يناير',
@@ -159,11 +161,16 @@ if ($do == 'Manage') {
                     11 => 'نوفمبر',
                     12 => 'ديسمبر'
                 ];
-                $selectedMonth = $_POST['month'] ?? $_GET['month'] ?? date("n");
+                // $selectedMonth = $_POST['month'] ?? $_GET['month'] ?? date("n");
 
-                foreach ($months as $num => $name) {
-                    echo "<option value=\"$num\"";
-                    if ($selectedMonth == $num) echo " selected";
+                // foreach ($months as $num => $name) {
+                //     echo "<option value=\"$num\"";
+                //     if ($selectedMonth == $num) echo " selected";
+                //     echo ">$name</option>";
+                // }
+
+                foreach ($months as $key => $name) {
+                    echo "<option value=\"$key\"";
                     echo ">$name</option>";
                 }
                 ?>
@@ -813,6 +820,7 @@ elseif ($do == 'Add') {
 
                                     <td>
                                         <a href="loans.php?do=EditReplacement&id=<?= $r['id'] ?>" class="btn btn-primary btn-sm" title="تعديل"><i class="fa fa-edit"></i></a>
+                                        <!-- <a href="loans.php?do=DeleteReplacement&id=<?= $r['id'] ?>" class="btn btn-danger btn-sm" title="حذف الإستعاضة" onclick="return confirm('هل أنت متأكد من حذف الإستعاضة؟');"><i class="fa fa-trash"></i></a> -->
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -905,7 +913,7 @@ elseif ($do == 'Edit') {
                         $stmt->execute($realParams);
                     }
 
-                    $_SESSION['flash'] = 'تم تعديل السلفه بنجاح';
+                    $_SESSION['flash'] = 'تم تعديل السلفه رقم '  . $id . '/' . $loan['fyear'];
                     header("Location: loans.php?do=Manage");
                     exit;
                 } catch (Exception $e) {
@@ -1765,7 +1773,70 @@ elseif ($do == 'Edit') {
 
 
 <?php
+}elseif (isset($_GET['do']) && $_GET['do'] === 'DeleteReplacement') {
+
+    if (isset($_GET['id']) && is_numeric($_GET['id'])) {
+        $id = (int) $_GET['id'];
+
+        try {
+            // 1️⃣ Get loan_id and fyear of the replacement to be deleted
+            $stmt = $pdo->prepare("SELECT loan_id, fyear FROM replacements WHERE id = :id");
+            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+            $replacement = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($replacement) {
+                $loan_id = (int)$replacement['loan_id'];
+                $fyear   = $replacement['fyear'];
+
+                // 2️⃣ Begin transaction
+                $pdo->beginTransaction();
+
+                // 3️⃣ Delete the replacement record
+                $delStmt = $pdo->prepare("DELETE FROM replacements WHERE id = :id");
+                $delStmt->bindValue(':id', $id, PDO::PARAM_INT);
+                $delStmt->execute();
+
+                // 4️⃣ Update the corresponding loan record
+                $updStmt = $pdo->prepare("
+                    UPDATE loans
+                    SET flag = 'لم تستلم',
+                        credited = 'لم يتم الإيداع',
+                        loan_status = 'لم تكتمل'
+                    WHERE id = :loan_id AND fyear = :fyear
+                ");
+                $updStmt->bindValue(':loan_id', $loan_id, PDO::PARAM_INT);
+                $updStmt->bindValue(':fyear', $fyear, PDO::PARAM_STR);
+                $updStmt->execute();
+
+                // 5️⃣ Commit transaction
+                $pdo->commit();
+
+                $_SESSION['flash'] = "تم حذف بيانات الإستعاضة وتحديث حالة السلفة بنجاح.";
+
+            } else {
+                $_SESSION['warning'] = "لم يتم العثور على بيانات الإستعاضة المحددة.";
+            }
+
+        } catch (PDOException $e) {
+            // Roll back if there’s any error
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log("DeleteReplacement Error: " . $e->getMessage());
+            $_SESSION['warning'] = "حدث خطأ أثناء عملية الحذف أو تحديث بيانات السلفة. الرجاء المحاولة لاحقاً.";
+        }
+
+    } else {
+        $_SESSION['warning'] = "المعرف غير صالح.";
+    }
+
+    // Redirect back to Manage page
+    header("Location: loans.php?do=Manage");
+    exit;
 }
+
 
 
 require_once "./includes/footer.php";
