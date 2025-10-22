@@ -61,36 +61,43 @@
 
     if($count > 0){ ?>
 
-      <div class="container">
-      <h2 class="text-center special-heading"> موظفين القسم</h2>
+      <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-primary"><i class="fa-solid fa-users"></i> موظفين القسم</h3>
+            <div>
+                <i class="fa-solid fa-user text-secondary"></i>
+                <span class="fw-bold"><?= $_SESSION['username']; ?></span>
+            </div>
+        </div>
 
-  <?php 
- if(isset($_SESSION['success'])){
+        <?php 
+        if(isset($_SESSION['success'])){
+            echo $_SESSION['success'];
+            unset($_SESSION['success']);
+        }
 
-    echo $_SESSION['success'];
+        if(isset($_SESSION['warning'])){
+            echo $_SESSION['warning'];
+            unset($_SESSION['warning']);
+        }
+        ?>
 
-    unset( $_SESSION['success']);
-
-    header("refresh:3; url=users.php?do=Manage");
- }
-
- if(isset($_SESSION['warning'])){
-
-  echo $_SESSION['warning'];
-
-  unset( $_SESSION['warning']);
-
-  header("refresh:3; url=users.php?do=Manage");
-}
-?>
-        <div class="table-responsive">
-          <table class="table-bordered table-striped text-center users-table">
-            <tr>
-              <th>م</th>
-              <th>الرقم الوظيفي</th>
-              <th>الإسم</th>
-              <th>التحكم</th>
-            </tr>
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-bold">
+                <i class="fa-solid fa-table me-2"></i>قائمة الموظفين
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped text-center align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>م</th>
+                                <th>الرقم الوظيفي</th>
+                                <th>الإسم</th>
+                                <th>التحكم</th>
+                            </tr>
+                        </thead>
+                        <tbody>
           <?php
 
 $x = 1;
@@ -112,23 +119,35 @@ $x = 1;
    
   } 
 
-  echo "</table>";
-  echo "</div>";
-  echo '<a href="users.php?do=AddUser" class="btn btn-primary btn-sm mt-3"><i class="fa-solid fa-plus"></i> إضافة موظف</a>';
-  echo "</div>";
-} else{
+  ?>
 
- 
-  echo '<div class="container">';
-  echo '<div class="alert alert-danger mt-5">لا يوجد مستخدمين</div>';
-  echo '<a href="users.php?do=AddUser" class="btn btn-primary btn-sm mt-3"> إضافة موظف</a>';
-  echo '</div>';
-
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <a href="users.php?do=AddUser" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-plus"></i> إضافة موظف
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php
+} else {
+    echo '<div class="container mt-4">';
+    echo '<div class="card shadow-sm">';
+    echo '<div class="card-body">';
+    echo '<div class="alert alert-danger mb-3">لا يوجد مستخدمين</div>';
+    echo '<a href="users.php?do=AddUser" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> إضافة موظف</a>';
+    echo '</div>';
+    echo '</div>';
+    echo '</div>';
 }
 
- // display the links to the pages
- echo "<ul class='pagination justify-content-center'>";
- echo "<li class='page-item'><a href='users.php?do=Users' class='page-link'>السابق</a></li>"; 
+// display the links to the pages
+echo '<div class="container mt-3">';
+echo "<ul class='pagination justify-content-center mb-0'>";
+echo "<li class='page-item'><a href='users.php?do=Users' class='page-link'>السابق</a></li>"; 
  
  for ($i=1; $i<=$number_of_pages; $i++) { 
   if(isset($_GET['pid']) && $_GET['pid'] == $i){
@@ -251,15 +270,17 @@ echo "</div>";
       // Check if the query was successful.
       if ($statement->rowCount() > 0) {
         // Set a success message in the session variable.
-        $_SESSION['success'] = '<p class="alert alert-success">تم إضافة بيانات الموظف</p>';
+        $_SESSION['success'] = 'تم إضافة بيانات الموظف بنجاح';
     
         // Redirect to the users.php page.
         header('Location: users.php?do=Manage');
-        exit;
+        exit();
       }
     } catch (PDOException $e) {
       // Display an error message.
-      echo $e->getMessage();
+      $_SESSION['warning'] = 'حدث خطأ أثناء إضافة بيانات الموظف';
+      header('Location: users.php?do=Manage');
+      exit();
     }
     
            
@@ -270,15 +291,21 @@ echo "</div>";
   
   ?>
 
-  <div class="container">
-    <h2 class="text-center special-heading">إضافة بيانات موظف</h2>
-  <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST" class="add-users">
-
+  <div class="container mt-4">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white fw-bold">
+            <i class="fa-solid fa-user-plus me-2"></i>إضافة بيانات موظف
+        </div>
+        <div class="card-body">
+            <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST" class="add-users">
+    
   <div class="row mb-3">
-<label for="staffid" class="col-sm-2 col-lg-2 col-form-label"> الرقم الوظيفي</label>
-<div class="col-sm-10 col-lg-10">
-  <input type="text" name="staffid" class="form-control" id="staffid" autocomplete="off" value="<?php old('staffid') ?>">
-  <?= error('staffid') ?>
+    <label for="staffid" class="col-sm-2 col-lg-2 col-form-label">الرقم الوظيفي</label>
+    <div class="col-sm-10 col-lg-10">
+      <input type="text" name="staffid" class="form-control" id="staffid" autocomplete="off" value="<?php old('staffid') ?>">
+      <?php if (error('staffid')): ?>
+        <div class="text-danger mt-1"><?= error('staffid') ?></div>
+      <?php endif; ?>
 </div>
 </div>
 
@@ -445,19 +472,18 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         // Check if the query was successful.
         if ($statement->rowCount() > 0) {
           // Set a success message in the session variable.
-          $_SESSION['success'] = '<p class="alert alert-success">تم تعديل بيانات الموظف</p>';
+          $_SESSION['success'] = 'تم تعديل بيانات الموظف بنجاح';
       
           // Redirect to the users.php page.
           header('Location: users.php?do=Manage');
-          exit;
+          exit();
         } else {
-
-            // Set a success message in the session variable.
-            $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تعديل بيانات الموظف</p>';
+          // Set a warning message in the session variable.
+          $_SESSION['warning'] = 'لم يتم تعديل بيانات الموظف';
       
-            // Redirect to the users.php page.
-            header('Location: users.php?do=Manage');
-            exit;
+          // Redirect to the users.php page.
+          header('Location: users.php?do=Manage');
+          exit();
 
       }
       } else {
@@ -546,11 +572,15 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 ?>
          
-<div class="container">
-  <h2 class="special-heading">تعديل بيانات موظف</h2>
-  <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST" class="edit-users">
-  <div class="row mb-3">
-<label for="staffid" class="col-sm-2 col-lg-2 col-form-label"> الرقم الوظيفي</label>
+<div class="container mt-4">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white fw-bold">
+            <i class="fa-solid fa-user-edit me-2"></i>تعديل بيانات موظف
+        </div>
+        <div class="card-body">
+            <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST" class="edit-users">
+            <div class="row mb-3">
+                <label for="staffid" class="col-sm-2 col-lg-2 col-form-label">الرقم الوظيفي</label>
 <div class="col-sm-10 col-lg-10">
   <input type="text" name="userid" class="form-control" value="<?php echo $result['staff_id'] ?>" readonly />
   <?php error('userid') ?>
@@ -626,14 +656,16 @@ foreach($rows as $row){
 </div>
 
 <div class="row mb-1">
-    <label for="" class="form-label col-lg-11"></label>
-        <div class="col-lg-1" >
-          <input type="submit" name="save" class="btn btn-primary" value="حفظ">
+    <div class="text-start mt-3">
+        <button type="submit" name="save" class="btn btn-primary">
+            <i class="fa-solid fa-save me-1"></i> حفظ
+        </button>
+    </div>
+</form>
+            </div>
         </div>
     </div>
-
-</form>
-</div>       
+</div> 
 <?php
 
   }elseif($do == 'DeleteUser'){
@@ -687,16 +719,15 @@ foreach($rows as $row){
 
     if($count > 0){
 
-      $_SESSION['success'] = '<p class="alert alert-success">تم حذف بيانات الموظف</p>';
+      $_SESSION['success'] = 'تم حذف بيانات الموظف بنجاح';
         
       header('Location: users.php?do=Manage');
-      exit;
+      exit();
     } else {
-
-        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم حذف بيانات الموظف</p>';
+      $_SESSION['warning'] = 'لم يتم حذف بيانات الموظف';
   
-        header('Location: users.php?do=Manage');
-        exit;
+      header('Location: users.php?do=Manage');
+      exit();
 
       }
     } catch(PDOException $e){

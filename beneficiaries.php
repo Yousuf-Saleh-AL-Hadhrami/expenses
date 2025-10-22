@@ -1,523 +1,505 @@
-<?php 
-
-   ob_start();
-   session_start();
-
-   if(isset($_SESSION['username']) && isset($_SESSION['expenses'])){
-
-
-   include "includes/header.php";
-   include "includes/navbar.php";
-   include "includes/dbconnect.php";
-   include "includes/functions.php";
-
-   check_session_timeout("logout.php");
-
-   error_reporting(0);
-
-$do = isset($_GET['do']) ? $_GET['do'] : 'Beneficiaries';
-
-if($do == "Beneficiaries"){
-
-  echo "<div class='container'>";
-
-  echo "<h2 class='special-heading'>المستفيديون</h2>";
-  
-?>
-
-  <form action="" method="POST">
-  <div class="row" style='background-color: #eee;padding: 10px; border-radius: 10px;'>
-  <label for="" class='col-lg-1'>بحث :</label>
-  <div class="col-lg-11">
-   <input type="search" name="bname" id="bdetails" class="form-control" placeholder="  بحث بإسم المستفيد أو رقمه أو هاتفه ...">
-  </div>
-</div>
-</form>
-
-<div class="container mt-3">
-
-<a href="beneficiaries.php?do=AddBeneficiary" class="btn btn-primary btn-sm mt-1"><i class="fa-solid fa-plus"></i> إضافة مستفيد</a>
-<?php 
- $sql =  " SELECT COUNT(*) AS count FROM beneficiaries";
- $stmt = $pdo->prepare($sql);
- $stmt->execute();
- $res = $stmt->fetch();
- $count = $res['count'];
-?>
-<h5 class='main-items-heading text-center mt-2' >المستفيديون - [ <?= $count;  ?> ]</h5>
-
 <?php
- 
-  $sql = " SELECT * FROM beneficiaries ";
-  $stmt = $pdo->prepare($sql);
-  $stmt->execute();
-  $res = $stmt->fetchAll();
 
-if($stmt->rowCount() > 0){ ?>
+ob_start();
+session_start();
 
-<div id="show_beneficiaries">
-<?php 
- if(isset($_SESSION['success'])){
+if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
-    echo $_SESSION['success'];
 
-    unset( $_SESSION['success']);
+  include "includes/header.php";
+  include "includes/navbar.php";
+  include "includes/dbconnect.php";
+  include "includes/functions.php";
 
-    header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
- } 
+  check_session_timeout("logout.php");
 
- if(isset($_SESSION['warning'])){
+  error_reporting(0);
 
-  echo $_SESSION['warning'];
+  $do = isset($_GET['do']) ? $_GET['do'] : 'Beneficiaries';
 
-  unset( $_SESSION['warning']);
+  if ($do == "Beneficiaries") {
 
-  header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-} 
-?>
+    echo "<div class='container mt-4'>"; ?>
 
-<div class="table-responsive filtered_devices">
-<table class="table-bordered table-striped text-center users-table">
-  <tr>
-    <th>م</th>
-    <th>رقم المستفيد</th>
-    <th>إسم المستفيد</th>
-    <th>رقم السجل التجاري</th>
-    <th>الهاتف</th>
-    <th>الملاحظات</th>
-    <th>تاريخ آخر تعديل</th>
-    <th>قام بالتعديل</th>
-    <th>العمليات</th>
-  </tr>
-<?php
-$x = 1;
-
-foreach($res as $arr){
-echo "<tr>";
-echo "<td>$x</td>";
-echo "<td>$arr[beneficiary_number]</td>";
-echo "<td>$arr[full_name]</td>";
-echo "<td>$arr[rnumber]</td>";
-echo "<td>$arr[phone]</td>";
-echo "<td class='message-cell' title='$arr[note]'>$arr[note]</td>";
-echo "<td>";
-if($arr['updated_at'] == NULL){
-
-    echo "لا يوجد";
-
-} else {
-     
-  echo print_my_date($arr['updated_at']);
-} 
-echo"</td>";
-echo "<td>";
-
-if($arr['updated_by'] == NULL){
-
-  echo "لا يوجد";
-
-} else {
-
-echo staff_name($pdo , $arr['updated_by']);
-
-}
-
-echo "</td>";
-echo "<td>";
-
-echo "<a  class='btn btn-success btn-sm' href='beneficiaries.php?do=ViewBeneficiary&id=".$arr['id']."' title='عرض تفاصيل المستفيد '><i class='fa fa-eye ms-2'> &nbsp;</i></a>";
-
-echo "<a  class='btn btn-info btn-sm' href='beneficiaries.php?do=AddItems&id=".$arr['id']."' title='تخصيص بنود'><i class='fa fa-plus ms-2'> &nbsp;</i></a>";
-
-echo "<a  class='btn btn-primary btn-sm'   href='beneficiaries.php?do=EditBeneficiary&id=".$arr['id']."' title='تعديل'><i class='fa fa-edit ms-2'> &nbsp;</i></a>";
-if($_SESSION['role'] == 1){
-echo "<a class='btn btn-danger btn-sm confirm' href='beneficiaries.php?do=DeleteBeneficiary&id=".$arr['id']."' title='حذف'><i class='fa fa-trash ms-2'>&nbsp;</i></a>";
-}
-echo "</td>";
-echo"</tr>";
-
-$x++;
-
-} 
-
-echo "</table>";
-echo "</div>";
-
-} else {
-
-echo '<div class="container mt-3">';
-echo '<div class="alert alert-danger mt-2">لا يوجد مستفيديون</div>';
-echo '</div>';
-}
-
-echo "</div>";
-
-}elseif($do == 'AddBeneficiary'){
-  
-  if($_SERVER['REQUEST_METHOD'] == "POST"){
-
-    $beneficiary_number = clearInput($_POST['beneficiary_number']);
-    $bname = clearInput($_POST['bname']);
-    $rnumber = isset($_POST['rnumber']) && empty($_POST['rnumber']) ? NULL : clearInput($_POST['rnumber']);
-    $btype = clearInput($_POST['btype']);
-    $phone = clearInput($_POST['phone']);
-    $note = clearInput($_POST['note']);
-
-    $formErrors = array();
-
-    if(empty($beneficiary_number)){
-
-      $formErrors['beneficiary_number']['error1'] = 'يجب إدخال رقم المستفيد';
-   }
-
-   if(! empty($beneficiary_number)){
-
-
-   if(! is_numeric($beneficiary_number)){
-
-      $formErrors['beneficiary_number']['error2'] = 'رقم المستفيد يجب أن يكون رقم وليس نص';
-   }
-
-  }
-
-  if(empty($btype)){
-
-     $formErrors['btype']['error1'] = 'يجب إختيار نوع المستفيد';
-  }
-
-
-
-    if(! empty($beneficiary_number)){
-
-        $check1 = checkBenificiary("beneficiary_number","beneficiaries", $beneficiary_number , $pdo);
-
-        // check in all tables
-        if($check1 > 0 ){
-
-           $formErrors ['beneficiary_number']['error3'] = 'رقم المستفيد مكررر ومسجل سابقا';
-        }
-    }
-
-
-    if(empty($bname)){
-
-       $formErrors['bname']['error1'] = 'يجب إدخال إسم المستفيد';
-    }
-
-   
-    if(! empty($bname) && ! is_string($bname)){
-
-      $formErrors['bname']['error2'] = 'إسم المستفيد يجب أن يكون نص وليس رقم';
-   }
-
-
-   // Validate Registration Number
-
-   if(! empty($rnumber)){
-  
-    if(! is_numeric($rnumber)){
-  
-     $formErrors['rnumber']['error1'] = 'رقم السجل التجاري يجب أن يكون رقم وليس نص';
-  
-    }
-  
-    $numericPhone = preg_replace('/[^0-9]/', '', $rnumber);
-  
-    if(strlen($numericPhone) > 10) {
-  
-    $formErrors['rnumber']['error2'] = 'رقم السجل التجاري يقبل 10 أرقام كحد أقصى';
-  
-   }
-  
-   
-   if (isFieldRegistered($pdo , "rnumber" , $rnumber)){
-  
-     $formErrors['rnumber']['error3'] = 'رقم السجل التجاري مسجل سابقا لمستفيد';
-  }
-  
-}
-
-
-
- if(! empty($phone)){
-  
-  if(! is_numeric($phone)){
-
-  $formErrors['phone']['error2'] = 'هاتف المستفيد يجب أن يكون رقم وليس نص';
-
-  }
-
-  $numericPhone = preg_replace('/[^0-9]/', '', $phone);
-
-  if(strlen($numericPhone) > 10) {
-
-  $formErrors['phone']['error3'] = 'هاتف المستفيد يقبل 10 أرقام كحد أقصى';
-
- }
-
- 
- if (isFieldRegistered($pdo , "phone" ,$phone)){
-
-   $formErrors['phone']['error4'] = 'رقم الهاتف مسجل سابقا لمستفيد';
-}
-
-}
-
-
-   if(empty($formErrors)){
-
-       // insert to database 
-
-       $created_at = date("Y-m-d H:i:s");
-       $updated_at = NULL;
-
-       try {
-        // Prepare the query.
-        $query = ' INSERT INTO beneficiaries (beneficiary_number , btype_id  , full_name , rnumber , note , phone , created_at, updated_at) 
-                   VALUES (:bnumber , :btype, :bname, :rnumber, :note , :phone , :created_at, :updated_at)';
-
-        $statement = $pdo->prepare($query);
-      
-        // Bind the parameters to the query.
-        $statement->bindParam(':bnumber', $beneficiary_number);
-        $statement->bindParam(':btype', $btype);
-        $statement->bindParam(':bname', $bname);
-        $statement->bindParam(':rnumber', $rnumber);
-        $statement->bindParam(':note', $note);
-        $statement->bindParam(':phone', $phone);
-        $statement->bindParam(':created_at', $created_at);
-        $statement->bindParam(':updated_at', $updated_at);
-
-        // Execute the query.
-        $statement->execute();
-      
-        // Check if the query was successful.
-        if ($statement->rowCount() > 0) {
-          // Set a success message in the session variable.
-          $_SESSION['success'] = '<p class="alert alert-success">تم إضافة بيانات المستفيد</p>';
-      
-          // Redirect to the users.php page.
-          header('Location: beneficiaries.php?do=Beneficiaries');
-          exit;
-        }
-      } catch (PDOException $e) {
-        // Display an error message.
-        echo $e->getMessage();
-      }
-
-    }}
-?>
-<div class="container">
-<h2 class="text-center special-heading">إضافة مستفيد </h2>
-<form action="<?php $_SERVER['PHP_SELF']; ?>" method="post" class="add-company">
-
-<div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >رقم المستفيد</label>
-   <div class="col-sm-10 ">
-     <input type="text" name="beneficiary_number" class="form-control" id=""  autocomplete="off"  value="<?php old('beneficiary_number') ?>">
-     <?php error('beneficiary_number') ?>
-   </div>
- </div>
-
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >نوع المستفيد</label>
-   <div class="col-sm-10 ">
-   <select name="btype" id="btype" class="form-select">
-                <option value=""><-----------------------------------></option>
-                <?php
-                  $sql = " SELECT * FROM beneficiaries_types";
-                  $stmt = $pdo->prepare($sql);
-                  $row = $stmt->execute();
-                  while($rows = $stmt->fetch()){
-                    echo "<option value=$rows[beneficiary_id]";
-                    if (isset($_POST['btype']) && $rows['beneficiary_id'] == $_POST['btype'] && $_POST['btype'] !== "") {
-                      
-                      echo " selected";
-                  }
-                    echo "> $rows[beneficiary]</option>";
-                  }
-                ?>
-            </select>
-     <?php error('btype') ?>
-   </div>
-
- </div>
-
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >إسم المستفيد كامل</label>
-   <div class="col-sm-10 ">
-     <input type="text" name="bname" class="form-control" id=""  autocomplete="off" placeholder="إسم المستفيد كامل" value="<?php old('bname') ?>">
-     <?php error('bname') ?>
-   </div>
- </div>
-
- <div class="row mb-2">
-
-   <label for="" class="col-sm-2 col-form-label" >رقم السجل التجاري</label>
-   <div class="col-sm-4 ">
-     <input type="text" name="rnumber" class="form-control" id="rnumber"  autocomplete="off" placeholder="إختياري" value="<?php old('rnumber') ?>">
-     <?php error('rnumber') ?>
-   </div>
-
-  
-
-   <label for="" class="col-sm-2 col-form-label text-center" >هاتف المستفيد</label>
-   <div class="col-sm-4">
-     <input type="text" name="phone" class="form-control" id=""  autocomplete="off" placeholder="هاتف المستفيد" value="<?php old('phone') ?>">
-     <?php error('phone') ?>
-   </div>
-
-
- </div>
-
-
-
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >ملاحظات</label>
-   <div class="col-sm-10 ">
-     <textarea name="note" id="" cols="30" rows="3" class="form-control" placeholder="ملاحظات عن المستفيد ..."><?php old('note') ?></textarea>
-   </div>
- </div>
-
-
- <div class="row mt-3">
-    <label for="" class="form-label col-lg-11"></label>
-        <div class="col-lg-1" >
-          <input type="submit" name="save" class="btn btn-primary" value="حفظ">
-        </div>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h3 class="fw-bold text-primary"><i class="fa-solid fa-hand-holding-heart"></i> المستفيديون</h3>
+      <?php
+      $sql = "SELECT COUNT(*) AS count FROM beneficiaries";
+      $stmt = $pdo->prepare($sql);
+      $stmt->execute();
+      $res = $stmt->fetch();
+      $count = $res['count'];
+      ?>
+      <div>
+        <span class="badge bg-secondary fs-6">[ <?= $count; ?> ]</span>
+      </div>
     </div>
 
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <form action="" method="POST">
+          <div class="row align-items-center">
+            <div class="col-auto">
+              <label class="fw-bold"><i class="fa-solid fa-search"></i> بحث :</label>
+            </div>
+            <div class="col">
+              <input type="search" name="bname" id="bdetails" class="form-control" placeholder="بحث بإسم المستفيد أو رقمه أو هاتفه ...">
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
 
-</form>
-</div>
-<?php
+    <div class="d-flex justify-content-between mb-3">
+      <a href="beneficiaries.php?do=AddBeneficiary" class="btn btn-primary">
+        <i class="fa-solid fa-plus"></i> إضافة مستفيد
+      </a>
+    </div>
 
-}elseif($do == "EditBeneficiary"){
+    <?php
 
-  if($_SERVER['REQUEST_METHOD'] == "POST"){
-  
-    $id = clearInput($_POST['id']);
-    $beneficiary_number = clearInput($_POST['beneficiary_number']);
-    $old_beneficiary_number = clearInput($_POST['old_beneficiary_number']);
-    $bname = clearInput($_POST['bname']);
-    $rnumber = isset($_POST['rnumber']) && empty($_POST['rnumber']) ? NULL : clearInput($_POST['rnumber']);
-    $btype = clearInput($_POST['btype']);
-    $phone = clearInput($_POST['phone']);
-    $note = clearInput($_POST['note']);
+    $sql = " SELECT * FROM beneficiaries ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute();
+    $res = $stmt->fetchAll();
 
-    $formErrors = array();
+    if ($stmt->rowCount() > 0) { ?>
 
-    if(empty($beneficiary_number)){
-
-      $formErrors['beneficiary_number']['error1'] = 'يجب إدخال رقم المستفيد';
-   }
-
-   if(! empty($beneficiary_number)){
-
-
-   if(! is_numeric($beneficiary_number)){
-
-      $formErrors['beneficiary_number']['error2'] = 'رقم المستفيد يجب أن يكون رقم وليس نص';
-   }
-
-  }
-
-  if(empty($btype)){
-
-     $formErrors['btype']['error1'] = 'يجب إختيار نوع المستفيد';
-  }
-
-    if(! empty($beneficiary_number)){
-
-        $check1 = isSerialIdExists($pdo,"beneficiaries","beneficiary_number","beneficiaries", $beneficiary_number , $old_beneficiary_number);
-
-        // check in all tables
-        if($check1 > 0 ){
-
-           $formErrors ['beneficiary_number']['error3'] = 'رقم المستفيد مكررر ومسجل سابقا';
+      <div id="show_beneficiaries">
+        <?php
+        if (isset($_SESSION['success'])) {
+          echo '<div class="alert alert-success alert-dismissible fade show" role="alert">
+              ' . $_SESSION['success'] . '
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>';
+          unset($_SESSION['success']);
+          echo '<meta http-equiv="refresh" content="3;url=beneficiaries.php?do=Beneficiaries">';
         }
-    }
+
+        if (isset($_SESSION['warning'])) {
+          echo '<div class="alert alert-warning alert-dismissible fade show" role="alert">
+              ' . $_SESSION['warning'] . '
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>';
+          unset($_SESSION['warning']);
+          echo '<meta http-equiv="refresh" content="3;url=beneficiaries.php?do=Beneficiaries">';
+        }
+        ?>
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-primary text-white fw-bold">
+            <i class="fa-solid fa-table me-2"></i>قائمة المستفيدين
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-bordered table-hover text-center align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>#</th>
+                    <th>رقم المستفيد</th>
+                    <th>إسم المستفيد</th>
+                    <th>رقم السجل التجاري</th>
+                    <th>الهاتف</th>
+                    <th>الملاحظات</th>
+                    <th>تاريخ آخر تعديل</th>
+                    <th>قام بالتعديل</th>
+                    <th>العمليات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                <?php
+                $x = 1;
+
+                foreach ($res as $arr) {
+                  echo "<tr>";
+                  echo "<td>" . $x . "</td>";
+                  echo "<td><span class='badge bg-secondary'>" . $arr['beneficiary_number'] . "</span></td>";
+                  echo "<td>" . $arr['full_name'] . "</td>";
+                  echo "<td>" . ($arr['rnumber'] ?: '-') . "</td>";
+                  echo "<td>" . ($arr['phone'] ?: '-') . "</td>";
+                  echo "<td class='message-cell' title='" . $arr['note'] . "'>" . ($arr['note'] ?: '-') . "</td>";
+                  echo "<td>";
+                  if ($arr['updated_at'] == NULL) {
+                    echo "<span class='text-muted'>لا يوجد</span>";
+                  } else {
+                    echo "<span class='text-primary'>" . print_my_date($arr['updated_at']) . "</span>";
+                  }
+                  echo "</td>";
+                  echo "<td>";
+                  if ($arr['updated_by'] == NULL) {
+                    echo "<span class='text-muted'>لا يوجد</span>";
+                  } else {
+                    echo "<span class='text-secondary'>" . staff_name($pdo, $arr['updated_by']) . "</span>";
+                  }
+                  echo "</td>";
+                  echo "<td>";
+                  echo "<div class='btn-group btn-group-sm'>";
+                  echo "<a class='btn btn-outline-success' href='beneficiaries.php?do=ViewBeneficiary&id=" . $arr['id'] . "' title='عرض تفاصيل المستفيد'><i class='fa fa-eye'></i></a>";
+                  echo "<a class='btn btn-outline-info' href='beneficiaries.php?do=AddItems&id=" . $arr['id'] . "' title='تخصيص بنود'><i class='fa fa-plus'></i></a>";
+                  echo "<a class='btn btn-outline-primary' href='beneficiaries.php?do=EditBeneficiary&id=" . $arr['id'] . "' title='تعديل'><i class='fa fa-edit'></i></a>";
+                  if ($_SESSION['role'] == 1) {
+                    echo "<a class='btn btn-outline-danger confirm' href='beneficiaries.php?do=DeleteBeneficiary&id=" . $arr['id'] . "' title='حذف'><i class='fa fa-trash'></i></a>";
+                  }
+                  echo "</div>";
+                  echo "</td>";
+                  echo "</tr>";
+
+                  $x++;
+                }
+
+                echo "</tbody>";
+                echo "</table>";
+                echo "</div>";
+                echo "</div>";
+                echo "</div>";
+              } else {
+
+                echo '<div class="container mt-3">';
+                echo '<div class="alert alert-danger mt-2">لا يوجد مستفيديون</div>';
+                echo '</div>';
+              }
+
+              echo "</div>";
+            } elseif ($do == 'AddBeneficiary') {
+
+              if ($_SERVER['REQUEST_METHOD'] == "POST") {
+
+                $beneficiary_number = clearInput($_POST['beneficiary_number']);
+                $bname = clearInput($_POST['bname']);
+                $rnumber = isset($_POST['rnumber']) && empty($_POST['rnumber']) ? NULL : clearInput($_POST['rnumber']);
+                $btype = clearInput($_POST['btype']);
+                $phone = clearInput($_POST['phone']);
+                $note = clearInput($_POST['note']);
+
+                $formErrors = array();
+
+                if (empty($beneficiary_number)) {
+
+                  $formErrors['beneficiary_number']['error1'] = 'يجب إدخال رقم المستفيد';
+                }
+
+                if (! empty($beneficiary_number)) {
 
 
-    if(empty($bname)){
+                  if (! is_numeric($beneficiary_number)) {
 
-       $formErrors['bname']['error1'] = 'يجب إدخال إسم المستفيد';
-    }
+                    $formErrors['beneficiary_number']['error2'] = 'رقم المستفيد يجب أن يكون رقم وليس نص';
+                  }
+                }
 
-   
-    if(! empty($bname) && ! is_string($bname)){
+                if (empty($btype)) {
 
-      $formErrors['bname']['error2'] = 'إسم المستفيد يجب أن يكون نص وليس رقم';
-   }
-
-
-
-      // Validate Registration Number
-
-       // Validate Registration Number
-
-   if(! empty($rnumber)){
-  
-    if(! is_numeric($rnumber)){
-  
-     $formErrors['rnumber']['error1'] = 'رقم السجل التجاري يجب أن يكون رقم وليس نص';
-  
-    }
-  
-    $numericPhone = preg_replace('/[^0-9]/', '', $rnumber);
-  
-    if(strlen($numericPhone) > 10) {
-  
-    $formErrors['rnumber']['error2'] = 'رقم السجل التجاري يقبل 10 أرقام كحد أقصى';
-  
-   }
-  
-   
-  if(isFieldRegisteredForUpdate($pdo, "rnumber" , $rnumber, $id)) {
-
-    $formErrors['rnumber']['error3'] = 'رقم السجل التجاري مسجل سابقا لمستفيد';
-  }
-
-  
-  }
-
-//    if(empty($phone)){
-//     $formErrors['phone']['error1'] = 'يجب إدخال رقم هاتف المستفيد';
-//  }
-
-if(! empty($phone)){
-  
-  if(! is_numeric($phone)){
-
-  $formErrors['phone']['error2'] = 'هاتف المستفيد يجب أن يكون رقم وليس نص';
-
-  }
-
-  $numericPhone = preg_replace('/[^0-9]/', '', $phone);
-
-  if(strlen($numericPhone) > 10) {
-
-  $formErrors['phone']['error3'] = 'هاتف المستفيد يقبل 10 أرقام كحد أقصى';
-
- }
+                  $formErrors['btype']['error1'] = 'يجب إختيار نوع المستفيد';
+                }
 
 
-if(isFieldRegisteredForUpdate($pdo, "phone" ,$phone, $id)) {
 
-  $formErrors['phone']['error4'] = 'رقم الهاتف مسجل سابقا لمستفيد';
-}
+                if (! empty($beneficiary_number)) {
 
-}
+                  $check1 = checkBenificiary("beneficiary_number", "beneficiaries", $beneficiary_number, $pdo);
+
+                  // check in all tables
+                  if ($check1 > 0) {
+
+                    $formErrors['beneficiary_number']['error3'] = 'رقم المستفيد مكررر ومسجل سابقا';
+                  }
+                }
 
 
-     if(empty($formErrors)){
-  
-      // Update to database 
+                if (empty($bname)) {
 
-       $updated_at = date("Y-m-d H:i:s");
-       $updated_by = $_SESSION['username'];
-  
-        $query = " UPDATE beneficiaries SET beneficiary_number = :bnumber ,
+                  $formErrors['bname']['error1'] = 'يجب إدخال إسم المستفيد';
+                }
+
+
+                if (! empty($bname) && ! is_string($bname)) {
+
+                  $formErrors['bname']['error2'] = 'إسم المستفيد يجب أن يكون نص وليس رقم';
+                }
+
+
+                // Validate Registration Number
+
+                if (! empty($rnumber)) {
+
+                  if (! is_numeric($rnumber)) {
+
+                    $formErrors['rnumber']['error1'] = 'رقم السجل التجاري يجب أن يكون رقم وليس نص';
+                  }
+
+                  $numericPhone = preg_replace('/[^0-9]/', '', $rnumber);
+
+                  if (strlen($numericPhone) > 10) {
+
+                    $formErrors['rnumber']['error2'] = 'رقم السجل التجاري يقبل 10 أرقام كحد أقصى';
+                  }
+
+
+                  if (isFieldRegistered($pdo, "rnumber", $rnumber)) {
+
+                    $formErrors['rnumber']['error3'] = 'رقم السجل التجاري مسجل سابقا لمستفيد';
+                  }
+                }
+
+
+
+                if (! empty($phone)) {
+
+                  if (! is_numeric($phone)) {
+
+                    $formErrors['phone']['error2'] = 'هاتف المستفيد يجب أن يكون رقم وليس نص';
+                  }
+
+                  $numericPhone = preg_replace('/[^0-9]/', '', $phone);
+
+                  if (strlen($numericPhone) > 10) {
+
+                    $formErrors['phone']['error3'] = 'هاتف المستفيد يقبل 10 أرقام كحد أقصى';
+                  }
+
+
+                  if (isFieldRegistered($pdo, "phone", $phone)) {
+
+                    $formErrors['phone']['error4'] = 'رقم الهاتف مسجل سابقا لمستفيد';
+                  }
+                }
+
+
+                if (empty($formErrors)) {
+
+                  // insert to database 
+
+                  $created_at = date("Y-m-d H:i:s");
+                  $updated_at = NULL;
+
+                  try {
+                    // Prepare the query.
+                    $query = ' INSERT INTO beneficiaries (beneficiary_number , btype_id  , full_name , rnumber , note , phone , created_at, updated_at) 
+                   VALUES (:bnumber , :btype, :bname, :rnumber, :note , :phone , :created_at, :updated_at)';
+
+                    $statement = $pdo->prepare($query);
+
+                    // Bind the parameters to the query.
+                    $statement->bindParam(':bnumber', $beneficiary_number);
+                    $statement->bindParam(':btype', $btype);
+                    $statement->bindParam(':bname', $bname);
+                    $statement->bindParam(':rnumber', $rnumber);
+                    $statement->bindParam(':note', $note);
+                    $statement->bindParam(':phone', $phone);
+                    $statement->bindParam(':created_at', $created_at);
+                    $statement->bindParam(':updated_at', $updated_at);
+
+                    // Execute the query.
+                    $statement->execute();
+
+                    // Check if the query was successful.
+                    if ($statement->rowCount() > 0) {
+                      // Set a success message in the session variable.
+                      $_SESSION['success'] = '<p class="alert alert-success">تم إضافة بيانات المستفيد</p>';
+
+                      // Redirect to the users.php page.
+                      header('Location: beneficiaries.php?do=Beneficiaries');
+                      exit;
+                    }
+                  } catch (PDOException $e) {
+                    // Display an error message.
+                    echo $e->getMessage();
+                  }
+                }
+              }
+                ?>
+                <div class="container mt-4">
+                  <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                      <h5 class="card-title mb-0"><i class="fa-solid fa-user-plus me-2"></i>إضافة مستفيد جديد</h5>
+                    </div>
+                    <div class="card-body">
+                      <form action="<?php $_SERVER['PHP_SELF']; ?>" method="post">
+
+                        <div class="row g-3 mb-3">
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">رقم المستفيد <span class="text-danger">*</span></label>
+                            <input type="text" name="beneficiary_number" class="form-control" autocomplete="off" value="<?php old('beneficiary_number') ?>">
+                            <?php error('beneficiary_number') ?>
+                          </div>
+
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">نوع المستفيد <span class="text-danger">*</span></label>
+                            <select name="btype" id="btype" class="form-select">
+                              <option value="">-- اختر نوع المستفيد --</option>
+                              <?php
+                              $sql = "SELECT * FROM beneficiaries_types";
+                              $stmt = $pdo->prepare($sql);
+                              $row = $stmt->execute();
+                              while ($rows = $stmt->fetch()) {
+                                echo "<option value='" . $rows['beneficiary_id'] . "'";
+                                if (isset($_POST['btype']) && $rows['beneficiary_id'] == $_POST['btype']) {
+                                  echo " selected";
+                                }
+                                echo ">" . $rows['beneficiary'] . "</option>";
+                              }
+                              ?>
+                            </select>
+                            <?php error('btype') ?>
+                          </div>
+
+                          <div class="col-md-12">
+                            <label class="form-label fw-bold">إسم المستفيد كامل <span class="text-danger">*</span></label>
+                            <input type="text" name="bname" class="form-control" autocomplete="off" placeholder="الإسم الكامل للمستفيد" value="<?php old('bname') ?>">
+                            <?php error('bname') ?>
+                          </div>
+
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">رقم السجل التجاري</label>
+                            <input type="text" name="rnumber" class="form-control" id="rnumber" autocomplete="off" placeholder="اختياري" value="<?php old('rnumber') ?>">
+                            <?php error('rnumber') ?>
+                          </div>
+
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">هاتف المستفيد</label>
+                            <input type="text" name="phone" class="form-control" autocomplete="off" placeholder="رقم الهاتف" value="<?php old('phone') ?>">
+                            <?php error('phone') ?>
+                          </div>
+
+                          <div class="col-md-12">
+                            <label class="form-label fw-bold">ملاحظات</label>
+                            <textarea name="note" class="form-control" rows="3" placeholder="أي ملاحظات إضافية..."><?php old('note') ?></textarea>
+                          </div>
+                        </div>
+
+                        <div class="text-end">
+                          <button type="submit" name="save" class="btn btn-primary">
+                            <i class="fa-solid fa-save me-2"></i>حفظ
+                          </button>
+                          <a href="beneficiaries.php?do=Beneficiaries" class="btn btn-secondary">
+                            <i class="fa-solid fa-times me-2"></i>إلغاء
+                          </a>
+                        </div>
+
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              <?php
+
+            } elseif ($do == "EditBeneficiary") {
+
+              if ($_SERVER['REQUEST_METHOD'] == "POST") {
+
+                $id = clearInput($_POST['id']);
+                $beneficiary_number = clearInput($_POST['beneficiary_number']);
+                $old_beneficiary_number = clearInput($_POST['old_beneficiary_number']);
+                $bname = clearInput($_POST['bname']);
+                $rnumber = isset($_POST['rnumber']) && empty($_POST['rnumber']) ? NULL : clearInput($_POST['rnumber']);
+                $btype = clearInput($_POST['btype']);
+                $phone = clearInput($_POST['phone']);
+                $note = clearInput($_POST['note']);
+
+                $formErrors = array();
+
+                if (empty($beneficiary_number)) {
+
+                  $formErrors['beneficiary_number']['error1'] = 'يجب إدخال رقم المستفيد';
+                }
+
+                if (! empty($beneficiary_number)) {
+
+
+                  if (! is_numeric($beneficiary_number)) {
+
+                    $formErrors['beneficiary_number']['error2'] = 'رقم المستفيد يجب أن يكون رقم وليس نص';
+                  }
+                }
+
+                if (empty($btype)) {
+
+                  $formErrors['btype']['error1'] = 'يجب إختيار نوع المستفيد';
+                }
+
+                if (! empty($beneficiary_number)) {
+
+                  $check1 = isSerialIdExists($pdo, "beneficiaries", "beneficiary_number", $beneficiary_number, $old_beneficiary_number);
+
+                  // check in all tables
+                  if ($check1 > 0) {
+
+                    $formErrors['beneficiary_number']['error3'] = 'رقم المستفيد مكررر ومسجل سابقا';
+                  }
+                }
+
+
+                if (empty($bname)) {
+
+                  $formErrors['bname']['error1'] = 'يجب إدخال إسم المستفيد';
+                }
+
+
+                if (! empty($bname) && ! is_string($bname)) {
+
+                  $formErrors['bname']['error2'] = 'إسم المستفيد يجب أن يكون نص وليس رقم';
+                }
+
+
+
+                // Validate Registration Number
+
+                // Validate Registration Number
+
+                if (! empty($rnumber)) {
+
+                  if (! is_numeric($rnumber)) {
+
+                    $formErrors['rnumber']['error1'] = 'رقم السجل التجاري يجب أن يكون رقم وليس نص';
+                  }
+
+                  $numericPhone = preg_replace('/[^0-9]/', '', $rnumber);
+
+                  if (strlen($numericPhone) > 10) {
+
+                    $formErrors['rnumber']['error2'] = 'رقم السجل التجاري يقبل 10 أرقام كحد أقصى';
+                  }
+
+
+                  if (isFieldRegisteredForUpdate($pdo, "rnumber", $rnumber, $id)) {
+
+                    $formErrors['rnumber']['error3'] = 'رقم السجل التجاري مسجل سابقا لمستفيد';
+                  }
+                }
+
+                //    if(empty($phone)){
+                //     $formErrors['phone']['error1'] = 'يجب إدخال رقم هاتف المستفيد';
+                //  }
+
+                if (! empty($phone)) {
+
+                  if (! is_numeric($phone)) {
+
+                    $formErrors['phone']['error2'] = 'هاتف المستفيد يجب أن يكون رقم وليس نص';
+                  }
+
+                  $numericPhone = preg_replace('/[^0-9]/', '', $phone);
+
+                  if (strlen($numericPhone) > 10) {
+
+                    $formErrors['phone']['error3'] = 'هاتف المستفيد يقبل 10 أرقام كحد أقصى';
+                  }
+
+
+                  if (isFieldRegisteredForUpdate($pdo, "phone", $phone, $id)) {
+
+                    $formErrors['phone']['error4'] = 'رقم الهاتف مسجل سابقا لمستفيد';
+                  }
+                }
+
+
+                if (empty($formErrors)) {
+
+                  // Update to database 
+
+                  $updated_at = date("Y-m-d H:i:s");
+                  $updated_by = $_SESSION['username'];
+
+                  $query = " UPDATE beneficiaries SET beneficiary_number = :bnumber ,
                                          btype_id =  :btypeid ,
                                          full_name = :fullname,
                                          rnumber = :rnumber,
@@ -525,510 +507,516 @@ if(isFieldRegisteredForUpdate($pdo, "phone" ,$phone, $id)) {
                                          note = :note
                                          WHERE id = :id ";
 
-        $stmt = $pdo->prepare($query);
-        $stmt->bindParam(":bnumber", $beneficiary_number);
-        $stmt->bindParam(":btypeid", $btype);        
-        $stmt->bindParam(":fullname", $bname);
-        $stmt->bindParam(":rnumber", $rnumber);
-        $stmt->bindParam(":phone", $phone);
-        $stmt->bindParam(":note", $note);
-        // $stmt->bindParam(":updated_at", $updated_at);
-        // $stmt->bindParam(":updated_by", $updated_by);
-        $stmt->bindParam(":id", $id);
-        $stmt->execute();
-        $count = $stmt->rowCount();
+                  $stmt = $pdo->prepare($query);
+                  $stmt->bindParam(":bnumber", $beneficiary_number);
+                  $stmt->bindParam(":btypeid", $btype);
+                  $stmt->bindParam(":fullname", $bname);
+                  $stmt->bindParam(":rnumber", $rnumber);
+                  $stmt->bindParam(":phone", $phone);
+                  $stmt->bindParam(":note", $note);
+                  // $stmt->bindParam(":updated_at", $updated_at);
+                  // $stmt->bindParam(":updated_by", $updated_by);
+                  $stmt->bindParam(":id", $id);
+                  $stmt->execute();
+                  $count = $stmt->rowCount();
 
-         if($count > 0 ){
+                  if ($count > 0) {
 
-           // Update updated_at if any rows affected by the query
+                    // Update updated_at if any rows affected by the query
 
-           $stmt = $pdo->prepare(" UPDATE beneficiaries SET updated_at = :updated_at ,updated_by = :updated_by WHERE id = :id");
-           $stmt->bindParam(":updated_at", $updated_at);
-           $stmt->bindParam(":updated_by", $updated_by);
-           $stmt->bindParam(":id", $id);
-           $stmt->execute();
-           
-            $_SESSION['success'] = '<p class="alert alert-success">تم تحديث بيانات المستفيد</p>';
-  
-            header("location: beneficiaries.php?do=Beneficiaries");
-            exit;
+                    $stmt = $pdo->prepare(" UPDATE beneficiaries SET updated_at = :updated_at ,updated_by = :updated_by WHERE id = :id");
+                    $stmt->bindParam(":updated_at", $updated_at);
+                    $stmt->bindParam(":updated_by", $updated_by);
+                    $stmt->bindParam(":id", $id);
+                    $stmt->execute();
 
-         } else {
-  
-          $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تحديث أي بيانات</p>';
-  
-          header("location: beneficiaries.php?do=Beneficiaries");
-          exit;
-  
-         }
-} 
-}
+                    $_SESSION['success'] = '<p class="alert alert-success">تم تحديث بيانات المستفيد</p>';
 
-  $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+                    header("location: beneficiaries.php?do=Beneficiaries");
+                    exit;
+                  } else {
 
-  if($id <= 0){
+                    $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تحديث أي بيانات</p>';
 
-     // Handle invalid or missing ID
-     echo "<div class='container mt-3'>";
-     echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
-     echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيدون</div>";
-     echo "</div>";
- 
-     header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-     exit;
+                    header("location: beneficiaries.php?do=Beneficiaries");
+                    exit;
+                  }
+                }
+              }
 
-  }
+              $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
-  $stmt = $pdo->prepare(" SELECT * FROM Beneficiaries WHERE id = ?");
-  $stmt->bindParam(1, $id);
-  $stmt->execute();
-  $count = $stmt->rowCount();
+              if ($id <= 0) {
 
-  if($count == 0){
+                // Handle invalid or missing ID
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيدون</div>";
+                echo "</div>";
 
-    echo "<div class='container mt-3'>";
-    echo "<div class='alert alert-danger'> لا توجد بيانات مستفيد مسجل بهذا الرقم : " . $id . "</div>";
-    echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
-    echo "</div>";
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
 
-    header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-    exit;
-  }  
+              $stmt = $pdo->prepare(" SELECT * FROM Beneficiaries WHERE id = ?");
+              $stmt->bindParam(1, $id);
+              $stmt->execute();
+              $count = $stmt->rowCount();
 
-  $arr = $stmt->fetch();
-  
-  ?> 
-  <div class="container">
-<h2 class="text-center special-heading">تعديل بيانات المستفيد </h2>
-<form action="<?php $_SERVER['PHP_SELF']; ?>" method="post" class="add-company">
+              if ($count == 0) {
 
-<div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >رقم المستفيد</label>
-   <div class="col-sm-10 ">
-     <input type="hidden" name="id" class="form-control" id=""  value="<?php echo $arr['id'] ?>" >
-     <input type="hidden" name="old_beneficiary_number" class="form-control" id=""  autocomplete="off" placeholder="رقم المستفيد" value="<?php old('beneficiary_number', $arr['beneficiary_number']) ?>">
-     <input type="text" name="beneficiary_number" class="form-control" id=""  autocomplete="off" placeholder="رقم المستفيد" value="<?php old('beneficiary_number', $arr['beneficiary_number']) ?>">
-     <?php error('beneficiary_number') ?>
-   </div>
- </div>
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'> لا توجد بيانات مستفيد مسجل بهذا الرقم : " . $id . "</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
+                echo "</div>";
 
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >نوع المستفيد</label>
-   <div class="col-sm-10 ">
-   <select name="btype" id="btype" class="form-select">
-  <option value=""><-----------------------------------></option>
-  <?php
-    $sql = "SELECT * FROM beneficiaries_types";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute();
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
 
-    while ($rows = $stmt->fetch()) {
-      echo '<option value="' . $rows['beneficiary_id'] . '"';
-      
-      $selected = '';
-      
-      if (isset($_POST['btype']) && $_POST['btype'] == $rows['beneficiary_id']) {
-        $selected = 'selected';
-      } elseif (!isset($_POST['btype']) && $rows['beneficiary_id'] == $arr['btype_id']) {
-        $selected = 'selected';
-      }
-      
-      echo ' ' . $selected;
-      echo '>' . $rows['beneficiary'] . '</option>';
-    }
-  ?>
-</select>
+              $arr = $stmt->fetch();
 
-     <?php error('btype') ?>
-   </div>
- </div>
+              ?>
+                <div class="container mt-4">
+                  <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                      <h5 class="card-title mb-0"><i class="fa-solid fa-user-edit me-2"></i>تعديل بيانات المستفيد</h5>
+                    </div>
+                    <div class="card-body">
+                      <form action="<?php $_SERVER['PHP_SELF']; ?>" method="post">
+                        <input type="hidden" name="id" value="<?php echo $arr['id'] ?>">
+                        <input type="hidden" name="old_beneficiary_number" value="<?php old('beneficiary_number', $arr['beneficiary_number']) ?>">
 
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >إسم المستفيد كامل</label>
-   <div class="col-sm-10 ">
-     <input type="text" name="bname" class="form-control" id=""  autocomplete="off" placeholder="إسم المستفيد كامل"value="<?php old('bname', $arr['full_name']) ?>">
-     <?php error('bname') ?>
+                        <div class="row g-3 mb-3">
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">رقم المستفيد <span class="text-danger">*</span></label>
+                            <input type="text" name="beneficiary_number" class="form-control" autocomplete="off" value="<?php old('beneficiary_number', $arr['beneficiary_number']) ?>">
+                            <?php error('beneficiary_number') ?>
+                          </div>
 
-   </div>
- </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">نوع المستفيد <span class="text-danger">*</span></label>
+                            <select name="btype" id="btype" class="form-select">
+                              <option value="">-- اختر نوع المستفيد --</option>
+                              <?php
+                              $sql = "SELECT * FROM beneficiaries_types";
+                              $stmt = $pdo->prepare($sql);
+                              $stmt->execute();
 
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >هاتف المستفيد</label>
-   <div class="col-sm-10 ">
-     <input type="text" name="phone" class="form-control" id=""  autocomplete="off" placeholder="هاتف المستفيد" value="<?php old('phone', $arr['phone']) ?>">
-     <?php error('phone') ?>
-   </div>
- </div>
+                              while ($rows = $stmt->fetch()) {
+                                $selected = '';
+                                if (isset($_POST['btype']) && $_POST['btype'] == $rows['beneficiary_id']) {
+                                  $selected = ' selected';
+                                } elseif (!isset($_POST['btype']) && $rows['beneficiary_id'] == $arr['btype_id']) {
+                                  $selected = ' selected';
+                                }
+                                echo '<option value="' . $rows['beneficiary_id'] . '"' . $selected . '>' . $rows['beneficiary'] . '</option>';
+                              }
+                              ?>
+                            </select>
+                            <?php error('btype') ?>
+                          </div>
 
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >رقم السجل التجاري</label>
-   <div class="col-sm-10 ">
-     <input type="text" name="rnumber" class="form-control" id="rnumber"  autocomplete="off" placeholder="إختياري" value="<?php old('rnumber', $arr['rnumber']) ?>">
-     <?php error('rnumber') ?>
-   </div>
- </div>
+                          <div class="col-md-12">
+                            <label class="form-label fw-bold">إسم المستفيد كامل <span class="text-danger">*</span></label>
+                            <input type="text" name="bname" class="form-control" autocomplete="off" placeholder="الإسم الكامل للمستفيد" value="<?php old('bname', $arr['full_name']) ?>">
+                            <?php error('bname') ?>
+                          </div>
 
- <div class="row mb-1">
-   <label for="" class="col-sm-2 col-form-label" >ملاحظات</label>
-   <div class="col-sm-10 ">
-     <textarea name="note" id="" cols="30" rows="3" class="form-control" placeholder="ملاحظات عن المستفيد ..."><?php old('note', $arr['note']) ?></textarea>
-   </div>
- </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">رقم السجل التجاري</label>
+                            <input type="text" name="rnumber" class="form-control" id="rnumber" autocomplete="off" placeholder="اختياري" value="<?php old('rnumber', $arr['rnumber']) ?>">
+                            <?php error('rnumber') ?>
+                          </div>
 
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold">هاتف المستفيد</label>
+                            <input type="text" name="phone" class="form-control" autocomplete="off" placeholder="رقم الهاتف" value="<?php old('phone', $arr['phone']) ?>">
+                            <?php error('phone') ?>
+                          </div>
 
-  <div class="row mt-3">
-    <label for="" class="form-label col-lg-11"></label>
-        <div class="col-lg-1" >
-          <input type="submit" name="save" class="btn btn-primary" value="حفظ">
-        </div>
-    </div>
+                          <div class="col-md-12">
+                            <label class="form-label fw-bold">ملاحظات</label>
+                            <textarea name="note" class="form-control" rows="3" placeholder="أي ملاحظات إضافية..."><?php old('note', $arr['note']) ?></textarea>
+                          </div>
+                        </div>
 
-    
-</form>
-</div>
- <?php
-   
-  } elseif($do == "AddItems"){
+                        <div class="text-end">
+                          <button type="submit" name="save" class="btn btn-primary">
+                            <i class="fa-solid fa-save me-2"></i>حفظ التعديلات
+                          </button>
+                          <a href="beneficiaries.php?do=Beneficiaries" class="btn btn-secondary">
+                            <i class="fa-solid fa-times me-2"></i>إلغاء
+                          </a>
+                        </div>
 
-    if($_SERVER['REQUEST_METHOD'] == 'POST'){
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              <?php
 
-      $itemid = clearInput($_POST['itemid']);
-      $bid = clearInput($_POST['bid']);
-      $btype = clearInput($_POST['btype']);
+            } elseif ($do == "AddItems") {
 
-      $formErrors = [];
+              if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-      if(empty($itemid) || $itemid == ' '){
+                $itemid = clearInput($_POST['itemid']);
+                $bid = clearInput($_POST['bid']);
+                $btype = clearInput($_POST['btype']);
 
-         $formErrors['itemid']['error1'] = 'يجب إختيار نوع البند';
-      }
+                $formErrors = [];
 
-      if(empty($bid)){
+                if (empty($itemid) || $itemid == ' ') {
 
-        $formErrors['bid']['error1'] = 'رقم المستفيد غير موجود';
-     }
+                  $formErrors['itemid']['error1'] = 'يجب إختيار نوع البند';
+                }
 
-     if(empty($btype)){
+                if (empty($bid)) {
 
-      $formErrors['btype']['error1'] = 'نوع المستفيد غير موجود';
-   }
+                  $formErrors['bid']['error1'] = 'رقم المستفيد غير موجود';
+                }
+
+                if (empty($btype)) {
+
+                  $formErrors['btype']['error1'] = 'نوع المستفيد غير موجود';
+                }
 
 
-  
-      if(empty($formErrors)){
 
-        // Insert The Data to items_beneficiaries table
+                if (empty($formErrors)) {
 
-        $query = " INSERT INTO items_beneficiaries (itemid , beneficiary_id , btype) VALUES (:val1 , :val2 , :val3 ) ";
-        $stmt = $pdo->prepare($query);
-        $stmt->bindParam(":val1" , $itemid);
-        $stmt->bindParam(":val2" , $bid);
-        $stmt->bindParam(":val3" , $btype);
+                  // Insert The Data to items_beneficiaries table
 
-        $stmt->execute();
+                  $query = " INSERT INTO items_beneficiaries (itemid , beneficiary_id , btype) VALUES (:val1 , :val2 , :val3 ) ";
+                  $stmt = $pdo->prepare($query);
+                  $stmt->bindParam(":val1", $itemid);
+                  $stmt->bindParam(":val2", $bid);
+                  $stmt->bindParam(":val3", $btype);
 
-        $count = $stmt->rowCount();
+                  $stmt->execute();
 
-        if($count > 0 ){
-           
-          $_SESSION['success'] = '<p class="alert alert-success">تم إضافة البند للمستفيد</p>';
+                  $count = $stmt->rowCount();
 
-          header("location: beneficiaries.php?do=Beneficiaries");
-          exit;
+                  if ($count > 0) {
 
-       } else {
+                    $_SESSION['success'] = '<p class="alert alert-success">تم إضافة البند للمستفيد</p>';
 
-        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم إضافة البند للمستفيد</p>';
+                    header("location: beneficiaries.php?do=Beneficiaries");
+                    exit;
+                  } else {
 
-        header("location: beneficiaries.php?do=Beneficiaries");
+                    $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم إضافة البند للمستفيد</p>';
 
-        exit;
+                    header("location: beneficiaries.php?do=Beneficiaries");
 
-       }
-
-      }
-
-    }
-  
-    
-    $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-
-    if($id <= 0){
-  
-       // Handle invalid or missing ID
-       echo "<div class='container mt-3'>";
-       echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
-       echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيدون</div>";
-       echo "</div>";
-   
-       header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-       exit;
-  
-    }
-  
-    $stmt = $pdo->prepare(" SELECT * FROM Beneficiaries WHERE id = ?");
-    $stmt->bindParam(1, $id);
-    $stmt->execute();
-    $count = $stmt->rowCount();
-  
-    if($count == 0){
-  
-      echo "<div class='container mt-3'>";
-      echo "<div class='alert alert-danger'> لا توجد بيانات مستفيد مسجل بهذا الرقم : " . $id . "</div>";
-      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
-      echo "</div>";
-  
-      header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-      exit;
-    } 
+                    exit;
+                  }
+                }
+              }
 
 
-    // Select Beneficiary Type From beneficiaries table
+              $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
-    $stmt = $pdo->prepare(" SELECT btype_id AS xx FROM beneficiaries WHERE id = :id");
-    $stmt->bindParam(":id", $id);
-    $stmt->execute();
-    $myres = $stmt->fetch();
+              if ($id <= 0) {
 
-    ?>
-    
-    <div class="container mt-3">
-    <h2 class='special-heading'>المستفيديون</h2>
+                // Handle invalid or missing ID
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيدون</div>";
+                echo "</div>";
 
-    <?php 
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
 
-     $stmt = $pdo->prepare(" SELECT full_name FROM beneficiaries WHERE id = :id");
-     $stmt->bindParam(":id", $id);
-     $stmt->execute();
-     $rows = $stmt->fetch();
-     $fullname = $rows['full_name'];
+              $stmt = $pdo->prepare(" SELECT * FROM Beneficiaries WHERE id = ?");
+              $stmt->bindParam(1, $id);
+              $stmt->execute();
+              $count = $stmt->rowCount();
 
-    ?>
-   
-  <h5 class='special-heading text-center'>إضافة بنود للمستفيد : <span class="bg-success text-light d-inline-block py-1 px-3" style='background-color:#b0c8eb80;'> <?= $fullname ?> </span> </h5>
+              if ($count == 0) {
 
-      <form action="<?php $_SERVER['PHP_SELF']; ?>" method = "POST" >
-      <div class="row mt-2 py-4" style='background-color: #c7daed; '>
-        <label class="form-label col-sm-2 text-center">البند</label>
-        <div class="col-sm-8">
-          <select name="itemid" id="" class="form-select">
-            <option value=""><-----------------------------></option>
-            <?php 
-            $sql = " SELECT * FROM items WHERE id NOT IN( SELECT itemid FROM items_beneficiaries WHERE beneficiary_id = :id)";
-            $stmt = $pdo->prepare($sql);
-            $stmt->bindParam("id" , $id);
-            $stmt->execute();
-            $res = $stmt->fetchAll();
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'> لا توجد بيانات مستفيد مسجل بهذا الرقم : " . $id . "</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
+                echo "</div>";
 
-            foreach($res as $rows){
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
 
-               echo "<option value = $rows[id]> $rows[item_name] </option>";
+
+              // Select Beneficiary Type From beneficiaries table
+
+              $stmt = $pdo->prepare(" SELECT btype_id AS xx FROM beneficiaries WHERE id = :id");
+              $stmt->bindParam(":id", $id);
+              $stmt->execute();
+              $myres = $stmt->fetch();
+
+              ?>
+
+                <div class="container mt-4">
+                  <?php
+                  $stmt = $pdo->prepare("SELECT full_name FROM beneficiaries WHERE id = :id");
+                  $stmt->bindParam(":id", $id);
+                  $stmt->execute();
+                  $rows = $stmt->fetch();
+                  $fullname = $rows['full_name'];
+                  ?>
+
+                  <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                      <h5 class="card-title mb-0">
+                        <i class="fa-solid fa-plus-circle me-2"></i>تخصيص بنود للمستفيد:
+                        <span class="badge bg-light text-dark ms-2"><?= $fullname ?></span>
+                      </h5>
+                    </div>
+                    <div class="card-body">
+                      <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST">
+                        <div class="row g-3 align-items-end">
+                          <div class="col-md-8">
+                            <label class="form-label fw-bold">اختر البند <span class="text-danger">*</span></label>
+                            <select name="itemid" class="form-select">
+                              <option value="">-- اختر البند --</option>
+                              <?php
+                              $sql = "SELECT * FROM items WHERE id NOT IN (SELECT itemid FROM items_beneficiaries WHERE beneficiary_id = :id)";
+                              $stmt = $pdo->prepare($sql);
+                              $stmt->bindParam("id", $id);
+                              $stmt->execute();
+                              $res = $stmt->fetchAll();
+
+                              foreach ($res as $rows) {
+                                echo "<option value='" . $rows['id'] . "'>" . $rows['item_name'] . "</option>";
+                              }
+                              ?>
+                            </select>
+                            <?= error('itemid'); ?>
+
+                            <input type="hidden" name="bid" value="<?= $id ?>">
+                            <input type="hidden" name="btype" value="<?= $myres['xx'] ?>">
+                            <?= error('bid'); ?>
+                          </div>
+
+                          <div class="col-md-4">
+                            <button type="submit" class="btn btn-success w-100">
+                              <i class="fa-solid fa-plus me-2"></i>إضافة البند
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+
+                      <hr class="my-4">
+
+                      <div class="text-end">
+                        <a href="beneficiaries.php?do=ViewBeneficiary&id=<?= $id ?>" class="btn btn-primary">
+                          <i class="fa-solid fa-eye me-2"></i>عرض تفاصيل المستفيد
+                        </a>
+                        <a href="beneficiaries.php?do=Beneficiaries" class="btn btn-secondary">
+                          <i class="fa-solid fa-arrow-right me-2"></i>عودة للقائمة
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              <?php
+
+            } elseif ($do == "ViewBeneficiary") {
+
+              $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+              if ($id <= 0) {
+
+                // Handle invalid or missing ID
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيدون</div>";
+                echo "</div>";
+
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
+
+              $stmt = $pdo->prepare(" SELECT * FROM Beneficiaries WHERE id = ?");
+              $stmt->bindParam(1, $id);
+              $stmt->execute();
+              $count = $stmt->rowCount();
+
+              if ($count == 0) {
+
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'> لا توجد بيانات مستفيد مسجل بهذا الرقم : " . $id . "</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
+                echo "</div>";
+
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
+              ?>
+
+                <div class="container mt-4">
+                  <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                      <h5 class="card-title mb-0">
+                        <i class="fa-solid fa-user-circle me-2"></i>تفاصيل المستفيد
+                      </h5>
+                    </div>
+                    <div class="card-body">
+                      <?php
+                      $sql = "SELECT beneficiaries.beneficiary_number, beneficiaries.full_name, beneficiaries.rnumber, beneficiaries.phone 
+                    FROM beneficiaries 
+                    WHERE beneficiaries.id = :id";
+                      $stmt = $pdo->prepare($sql);
+                      $stmt->bindParam(":id", $id);
+                      $stmt->execute();
+                      $rows = $stmt->fetch();
+
+                      // Get The items Related to the Current Beneficiary 
+                      $sql = "SELECT item_name 
+                    FROM items 
+                    INNER JOIN items_beneficiaries ON items.id = items_beneficiaries.itemid 
+                    WHERE items_beneficiaries.beneficiary_id = :id";
+                      $stmt = $pdo->prepare($sql);
+                      $stmt->bindParam(":id", $id);
+                      $stmt->execute();
+                      $result = $stmt->fetchAll();
+                      ?>
+
+                      <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                          <tbody>
+                            <tr>
+                              <th class="bg-light" style="width: 200px;">رقم المستفيد</th>
+                              <td><span class="badge bg-secondary"><?= $rows['beneficiary_number'] ?></span></td>
+                            </tr>
+                            <tr>
+                              <th class="bg-light">إسم المستفيد</th>
+                              <td class="fw-bold"><?= $rows['full_name'] ?></td>
+                            </tr>
+                            <tr>
+                              <th class="bg-light">رقم السجل التجاري</th>
+                              <td><?= $rows['rnumber'] ?: '<span class="text-muted">لا يوجد</span>' ?></td>
+                            </tr>
+                            <tr>
+                              <th class="bg-light">الهاتف</th>
+                              <td><?= $rows['phone'] ?: '<span class="text-muted">لا يوجد</span>' ?></td>
+                            </tr>
+                            <tr>
+                              <th class="bg-light">البنود التابعة</th>
+                              <td>
+                                <?php
+                                if (count($result) > 0) {
+                                  foreach ($result as $row) {
+                                    echo '<span class="badge bg-primary me-1">' . $row['item_name'] . '</span>';
+                                  }
+                                } else {
+                                  echo '<span class="text-muted">لا توجد بنود مخصصة</span>';
+                                }
+                                ?>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div class="text-end mt-3">
+                        <a href="beneficiaries.php?do=EditBeneficiary&id=<?= $id ?>" class="btn btn-primary">
+                          <i class="fa-solid fa-edit me-2"></i>تعديل البيانات
+                        </a>
+                        <a href="beneficiaries.php?do=Beneficiaries" class="btn btn-secondary">
+                          <i class="fa-solid fa-arrow-right me-2"></i>عودة للقائمة
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
+            <?php
+            } elseif ($do == "DeleteBeneficiary") {
+
+              $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+              if ($id <= 0) {
+
+                // Handle invalid or missing ID
+                echo "<div class='container mt-3'>";
+                echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
+                echo "</div>";
+
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              }
+
+              $stmt = $pdo->prepare(" SELECT * FROM beneficiaries WHERE id = ?");
+              $stmt->bindParam(1, $id);
+              $stmt->execute();
+              $count = $stmt->rowCount();
+
+              if ($count == 0) {
+
+                echo "<div class ='container mt-3'>";
+                echo "<div class='alert alert-danger'>لا توجد بيانات مستفيد مسجلة بهذا الرقم " . $id . "</div>";
+                echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
+                echo "</div>";
+
+                header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
+                exit;
+              } else {
+
+                try {
+
+                  // if There is a beneficiary Id With The Number just check if it has any expenses before delete id
+
+                  $stmt = $pdo->prepare(" SELECT COUNT(*) AS total FROM expenses WHERE beneficiary_id = ?");
+                  $stmt->bindParam(1, $id);
+                  $stmt->execute();
+                  $rows = $stmt->fetch();
+                  $total = $rows['total'];
+
+                  if ($total > 0) {
+
+                    echo "<div class='container'>";
+                    echo "<div class='alert alert-warning mt-3'>ليس لديك الصلاحية لحذف بيانات المستفيد '<span class='bg-success text-light' style='display:inline-block; padding: 10px 5px;'>" . getBenificiary($pdo, $id) . "</span>' وذلك لوجود مصروفات سابقة في النظام " . "</div>";
+                    echo "</div>";
+
+                    header("refresh: 5; url= beneficiaries.php?do=Beneficiaries");
+                    exit();
+                  } else {
+
+                    $sql = " DELETE FROM beneficiaries WHERE id = :id";
+                    $stmt = $pdo->prepare($sql);
+                    $stmt->bindParam(":id", $id);
+                    $stmt->execute();
+                    $count = $stmt->rowCount();
+
+                    if ($count > 0) {
+
+                      // Set a success message in the session variable.
+                      $_SESSION['success'] = '<p class="alert alert-success">تم حذف بيانات المستفيد</p>';
+                      // Redirect to the users.php page.
+                      header('Location: beneficiaries.php?do=Beneficiaries');
+                      exit;
+                    } else {
+
+                      $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم حذف بيانات المستفيد</p>';
+
+                      header('Location: beneficiaries.php?do=Beneficiaries');
+                      exit;
+                    }
+                  }
+                } catch (PDOException $e) {
+
+                  echo $e->getMessage();
+                }
+              }
             }
-
-            ?>
-          </select>
-          <?= error('itemid'); ?>
-
-          <input type="hidden" name="bid" class="form-control" value="<?= $id ?>">
-          <input type="hidden" name="btype" class="form-control" value="<?= $myres['xx'] ?>">
-          <?= error('bid'); ?>
-        </div>
-
-          <div class="col-sm-2">
-            <button class="btn btn-primary w-100">حفظ</button>
-          </div>
-        </div>
-
-      </div>
-      </form>
-  
-    <?php
-
-  } elseif($do == "ViewBeneficiary"){
-    
-    $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-
-    if($id <= 0){
-  
-       // Handle invalid or missing ID
-       echo "<div class='container mt-3'>";
-       echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
-       echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيدون</div>";
-       echo "</div>";
-   
-       header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-       exit;
-  
-    }
-  
-    $stmt = $pdo->prepare(" SELECT * FROM Beneficiaries WHERE id = ?");
-    $stmt->bindParam(1, $id);
-    $stmt->execute();
-    $count = $stmt->rowCount();
-  
-    if($count == 0){
-  
-      echo "<div class='container mt-3'>";
-      echo "<div class='alert alert-danger'> لا توجد بيانات مستفيد مسجل بهذا الرقم : " . $id . "</div>";
-      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
-      echo "</div>";
-  
-      header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-      exit;
-    } 
-?>
-    
-    <div class="container mt-3">
-    <h2 class='special-heading'>المستفيديون</h2>
-
-<div class="container p-4 shadow mx-auto">
-<div class="row">
-
-    <div class="col-sm-8 col-md-9 col-lg-12 bg-light p-2">
-      <h5 class="text-center" style='background-color:#d6ddeb; padding: 15px 0;'>تفاصيل المستفيد </h5>
-
-      <?php 
-
-       $sql = " SELECT beneficiaries.beneficiary_number , beneficiaries.full_name , beneficiaries.rnumber, beneficiaries.phone  FROM beneficiaries 
-                WHERE beneficiaries.id = :id";
-
-       $stmt = $pdo->prepare($sql);
-       $stmt->bindParam(":id" , $id);
-       $stmt->execute();
-       $rows = $stmt->fetch();
-
-       // Get The items Related to the Current Beneficiary 
-
-       $sql = " SELECT item_name FROM items INNER JOIN items_beneficiaries ON items.id = items_beneficiaries.itemid WHERE items_beneficiaries.beneficiary_id = :id";
-       $stmt = $pdo->prepare($sql);
-       $stmt->bindParam(":id" , $id);
-       $stmt->execute();
-       $result = $stmt->fetchAll();
-
-      ?>
-
-        <table class="table table-hover table-striped table-bordered text-center">
-         <tr><th style='width:350px;'>رقم المستفيد</th><td><?= $rows['beneficiary_number'] ?></td></tr>
-         <tr style="background:none;"><th >إسم المستفيد  </th><td ><?= $rows['full_name'] ?></td></tr>
-         <tr style="background:none;"><th >رقم السجل التجاري  </th><td ><?= $rows['rnumber'] ?></td></tr>
-         <tr style="background:none;"><th >الهاتف  </th><td ><?= $rows['phone'] ?></td></tr>
-         <tr style="background:none;"><th >البنود التابعه </th>
-         <td>
-          <?php 
-  
-          foreach($result as $row){
-
-              echo "[ ". "<span class='text-primary'>" . $row['item_name'] ."</span> ]";
+            include  "includes/footer.php";
+          } else {
+            header("location: index.php");
           }
 
-         ?>
-         </td>
-        </tr>
-        </tr>
-        </table>
-    </div>
-</div>
 
-</div>
-
-    
-<?php     
-  }elseif($do == "DeleteBeneficiary"){
-
-    $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-
-    if($id <= 0){
-
-       // Handle invalid or missing ID
-     echo "<div class='container mt-3'>";
-     echo "<div class='alert alert-danger'>رقم المستفيد غير موجود</div>";
-     echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
-     echo "</div>";
- 
-     header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-     exit;
-
-    }
-  
-    $stmt = $pdo->prepare(" SELECT * FROM beneficiaries WHERE id = ?");
-    $stmt->bindParam(1 , $id);
-    $stmt->execute();
-    $count = $stmt->rowCount();
-  
-    if($count == 0){
-  
-      echo "<div class ='container mt-3'>";
-      echo "<div class='alert alert-danger'>لا توجد بيانات مستفيد مسجلة بهذا الرقم " . $id . "</div>";
-      echo "<div class='alert alert-info'>سيتم تحويلك لصفحة المستفيديون</div>";
-      echo "</div>";
-  
-      header("refresh:3; url=beneficiaries.php?do=Beneficiaries");
-      exit;
-      
-    } else {
-
-      try{
-              
-      // if There is a beneficiary Id With The Number just check if it has any expenses before delete id
-
-      $stmt = $pdo->prepare(" SELECT COUNT(*) AS total FROM expenses WHERE beneficiary_id = ?");
-      $stmt->bindParam( 1 , $id);
-      $stmt->execute();
-      $rows = $stmt->fetch();
-      $total = $rows['total'];
-
-      if($total > 0){
-
-         echo "<div class='container'>";
-         echo "<div class='alert alert-warning mt-3'>ليس لديك الصلاحية لحذف بيانات المستفيد '<span class='bg-success text-light' style='display:inline-block; padding: 10px 5px;'>". getBenificiary($pdo , $id) ."</span>' وذلك لوجود مصروفات سابقة في النظام ". "</div>";
-         echo "</div>";
-
-         header("refresh: 5; url= beneficiaries.php?do=Beneficiaries");
-         exit();
-
-      } else {
-
-      $sql = " DELETE FROM beneficiaries WHERE id = :id";
-      $stmt = $pdo->prepare($sql);
-      $stmt->bindParam(":id", $id);
-      $stmt->execute();
-      $count = $stmt->rowCount();
-
-    if($count > 0){
-
-       // Set a success message in the session variable.
-       $_SESSION['success'] = '<p class="alert alert-success">تم حذف بيانات المستفيد</p>';
-       // Redirect to the users.php page.
-       header('Location: beneficiaries.php?do=Beneficiaries');
-       exit;
-
-    } else {
-
-        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم حذف بيانات المستفيد</p>';
-
-        header('Location: beneficiaries.php?do=Beneficiaries');
-        exit;
-
-      }
-    }
-    } catch(PDOException $e){
-
-        echo $e->getMessage();
-    }
-  
- }
-}
- include  "includes/footer.php";
-
-}
-
-else{
-  header("location: index.php");
-}
-
-
-ob_end_flush();
-?>
-
-
-
+          ob_end_flush();
+            ?>

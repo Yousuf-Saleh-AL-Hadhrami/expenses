@@ -451,7 +451,7 @@ elseif ($do == 'Edit') {
 
         <div class="text-center">
             <button type="submit" class="btn btn-lg btn-primary px-5">✏️ تعديل الحساب</button>
-            <a href="bank_accounts.php?do=Manage" class="btn btn-secondary ms-3">عودة</a>
+            <a href="bankaccounts.php?do=Manage" class="btn btn-secondary ms-3">عودة</a>
         </div>
     </form>
 
