@@ -108,9 +108,9 @@ $x = 1;
     echo "<td>$r[staff_id]</td>";
     echo "<td>$r[fname] $r[sname] $r[lname] $r[tname]</td>";
     echo "<td>";
-    echo "<a  class='btn btn-primary btn-sm'  href='users.php?do=EditUser&userid=".$r['staff_id']."'><i class='fa fa-edit ms-2'> &nbsp; </i></a>";
+    echo "<a  class='btn btn-outline-primary btn-sm me-1'  href='users.php?do=EditUser&userid=".$r['staff_id']."'><i class='fa fa-edit ms-2'> &nbsp; </i></a>";
     if($_SESSION['role'] == 1){
-    echo "<a class='btn btn-danger btn-sm confirm' href='users.php?do=DeleteUser&userid=".$r['staff_id']."'><i class='fa fa-trash ms-2'>  &nbsp; </i></a>";
+    echo "<a class='btn btn-outline-danger btn-sm confirm' href='users.php?do=DeleteUser&userid=".$r['staff_id']."'><i class='fa fa-trash ms-2'>  &nbsp; </i></a>";
     }
     echo "</td>";
     echo"</tr>";

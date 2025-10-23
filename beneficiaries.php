@@ -51,7 +51,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
     </div>
 
     <div class="d-flex justify-content-between mb-3">
-      <a href="beneficiaries.php?do=AddBeneficiary" class="btn btn-primary">
+      <a href="beneficiaries.php?do=AddBeneficiary" class="btn btn-primary btn-sm">
         <i class="fa-solid fa-plus"></i> إضافة مستفيد
       </a>
     </div>

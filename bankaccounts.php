@@ -42,7 +42,6 @@ if ($do == 'Manage') {
         $where[] = "ba.school_name LIKE ? OR a.applicant_name LIKE ?";
         $params[] = "%$filter_school%";
         $params[] = "%$filter_school%";
-
     }
 
     if ($filter_account !== '') {
@@ -94,124 +93,190 @@ if ($do == 'Manage') {
     $banks = $pdo->query("SELECT * FROM banks ORDER BY bank_name ASC")->fetchAll();
 ?>
 
-    <h2 class='text-center my-4'>📘 الحسابات البنكية</h2>
-
-    <?php if (!empty($_SESSION['flash'])): ?>
-        <div class="alert alert-success"><?= htmlspecialchars($_SESSION['flash']) ?></div>
-        <?php unset($_SESSION['flash']); ?>
-    <?php endif; ?>
-
-    <!-- نموذج البحث -->
-    <form method="GET" class="row g-3 mb-4 bg-light p-3 rounded">
-        <input type="hidden" name="do" value="Manage">
-
-        <div class="col-md-3">
-            <label class="form-label">اسم المدرسة (عربي / إنجليزي)</label>
-            <input type="text" name="school_name" class="form-control" value="<?= htmlspecialchars($filter_school) ?>">
+    <div class="container-fluid">
+        <!-- Header Section -->
+        <div class="d-flex justify-content-between align-items-center bg-white p-3 border-bottom">
+            <h2 class="h4 mb-0">
+                <i class="fas fa-university text-primary"></i> الحسابات البنكية
+            </h2>
+            <div>
+                <a href="bankaccounts.php?do=Add" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> إضافة حساب جديد
+                </a>
+                <a href="schools.php?do=Manage" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-school"></i> المدارس
+                </a>
+            </div>
         </div>
 
-        <div class="col-md-3">
-            <label class="form-label">رقم الحساب</label>
-            <input type="text" name="account" class="form-control" value="<?= htmlspecialchars($filter_account) ?>">
-        </div>
-
-        <div class="col-md-3">
-            <label class="form-label">رمز السويفت</label>
-            <input type="text" name="swift_code" class="form-control" value="<?= htmlspecialchars($filter_swift) ?>">
-        </div>
-
-        <div class="col-md-3">
-            <label class="form-label">البنك</label>
-            <select name="bank_id" class="form-select">
-                <option value="">الكل</option>
-                <?php foreach ($banks as $b): ?>
-                    <option value="<?= $b['id'] ?>" <?= $filter_bank == $b['id'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($b['bank_name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <div class="col-md-12 text-center">
-            <button type="submit" class="btn btn-primary mt-2 px-5">🔍 بحث</button>
-            <a href="bankaccounts.php?do=Manage" class="btn btn-secondary mt-2 px-5">إعادة تعيين</a>
-        </div>
-    </form>
-
-
-   <div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="d-flex gap-2">
-        <a href="bankaccounts.php?do=Add" class="btn btn-outline-primary btn-sm">
-            <i class="fa fa-plus"></i> إضافة حساب جديد
-        </a>
-        <a href="schools.php?do=Manage" class="btn btn-outline-primary btn-sm">
-            <i class="fa fa-eye"></i> المدارس
-        </a>
-    </div>
-    <span class="badge bg-info fs-6">إجمالي: <?= $totalRecords ?> حساب</span>
-</div>
-
-
-    <?php if (empty($accounts)): ?>
-        <p class="alert alert-warning text-center">❌ لا توجد حسابات .</p>
-    <?php else: ?>
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover table-striped text-center align-middle">
-                <thead class="table-primary">
-                    <tr>
-                        <th>#</th>
-                        <th>اسم المدرسة (إنجليزي)</th>
-                        <th>رقم الحساب</th>
-                        <th>رمز السويفت</th>
-                        <th>البنك</th>
-                        <th>المدرسة</th>
-                        <th>العملية</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($accounts as $i => $acc): ?>
-                        <tr>
-                            <td><?= $offset + $i + 1 ?></td>
-                            <td><?= htmlspecialchars($acc['school_name']) ?></td>
-                            <td><?= htmlspecialchars($acc['account']) ?></td>
-                            <td><?= htmlspecialchars($acc['swift_code']) ?></td>
-                            <td><?= htmlspecialchars($acc['bank_name']) ?></td>
-                            <td><?= htmlspecialchars($acc['applicant_name']) ?></td>
-                            <td>
-                                <a href="bankaccounts.php?do=Edit&id=<?= $acc['id'] ?>" class="btn btn-outline-primary btn-sm">
-                                    <i class="fa fa-pen"></i>
-                                </a>
-                                <!-- <a href="bankaccounts.php?do=Delete&id=<?= $acc['id'] ?>" class="btn btn-outline-danger btn-sm"
-                                   onclick="return confirm('هل أنت متأكد من الحذف؟')">
-                                    <i class="fa fa-trash"></i>
-                                </a> -->
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- التصفح -->
-        <?php if ($totalPages > 1): ?>
-            <nav class="mt-3">
-                <ul class="pagination justify-content-center">
-                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                        <li class="page-item <?= $i == $page ? 'active' : '' ?>">
-                            <a class="page-link" href="?do=Manage&page=<?= $i ?>"><?= $i ?></a>
-                        </li>
-                    <?php endfor; ?>
-                </ul>
-            </nav>
+        <?php if (!empty($_SESSION['flash'])): ?>
+            <div class="alert alert-success mt-3"><?= htmlspecialchars($_SESSION['flash']) ?></div>
+            <?php unset($_SESSION['flash']); ?>
         <?php endif; ?>
 
-    <?php endif; ?>
+        <!-- Search Form -->
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-search"></i> بحث الحسابات
+            </div>
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <input type="hidden" name="do" value="Manage">
 
-<?php
+                    <div class="col-md-3">
+                        <label class="form-label">المدرسة</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-school"></i></span>
+                            <input type="text" name="school_name" class="form-control" value="<?= htmlspecialchars($filter_school) ?>" placeholder="عربي / إنجليزي">
+                        </div>
+                    </div>
 
-// ===================== Add =====================
-}elseif ($do == 'Add') {
+                    <div class="col-md-3">
+                        <label class="form-label">البنك</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-university"></i></span>
+                            <select name="bank_id" class="form-select">
+                                <option value="">الكل</option>
+                                <?php foreach ($banks as $b): ?>
+                                    <option value="<?= $b['id'] ?>" <?= $filter_bank == $b['id'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($b['bank_name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">اسم المدرسة (إنجليزي)</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-language"></i></span>
+                            <input type="text" name="school_name" class="form-control" value="<?= htmlspecialchars($filter_school) ?>" placeholder="اسم المدرسة بالإنجليزي">
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">رقم الحساب والسويفت</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
+                            <input type="text" name="account" class="form-control" value="<?= htmlspecialchars($filter_account) ?>" placeholder="رقم الحساب">
+                            <input type="text" name="swift_code" class="form-control" value="<?= htmlspecialchars($filter_swift) ?>" placeholder="رمز السويفت">
+                        </div>
+                    </div>
+
+                    <div class="col-12 text-center">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fas fa-search"></i> بحث
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+        <!-- Results Summary -->
+        <div class="d-flex justify-content-end mt-3">
+            <span class="badge bg-primary fs-6">
+                <i class="fas fa-calculator"></i> إجمالي الحسابات: <?= $totalRecords ?>
+            </span>
+        </div>
+
+        <?php if (empty($accounts)): ?>
+            <div class="alert alert-warning text-center mt-3">
+                <i class="fas fa-exclamation-triangle"></i> لا توجد حسابات بنكية متوفرة
+            </div>
+        <?php else: ?>
+            <!-- Excel Export Button -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-body">
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel('accountsTable')">
+                        <i class="fas fa-file-excel"></i> تصدير إلى إكسل
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="accountsTable">
+                            <thead class="bg-primary text-white">
+                                <tr class="text-center">
+                                    <th class="py-2">#</th>
+                                    <th class="py-2">المدرسة</th>
+                                    <th class="py-2">البنك</th>
+                                    <th class="py-2">اسم المدرسة (إنجليزي)</th>
+                                    <th class="py-2">رمز السويفت</th>
+                                    <th class="py-2">رقم الحساب</th>
+                                    <th class="py-2">العمليات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($accounts as $i => $acc): ?>
+                                    <tr class="text-center">
+                                        <td class="fw-bold"><?= $offset + $i + 1 ?></td>
+                                        <td><?= htmlspecialchars($acc['applicant_name']) ?></td>
+                                        <td><?= htmlspecialchars($acc['bank_name']) ?></td>
+                                        <td><?= htmlspecialchars($acc['school_name']) ?></td>
+                                        <td><?= htmlspecialchars($acc['swift_code']) ?></td>
+                                        <td class="text-primary fw-bold"><?= htmlspecialchars($acc['account']) ?></td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="bankaccounts.php?do=Edit&id=<?= $acc['id'] ?>"
+                                                    class="btn btn-sm btn-primary" title="تعديل">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <!-- <a href="bankaccounts.php?do=Delete&id=<?= $acc['id'] ?>" 
+                                                   class="btn btn-sm btn-danger confirm" 
+                                                   title="حذف">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </a> -->
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <?php if ($totalPages > 1): ?>
+                <nav class="mt-4" aria-label="Page navigation">
+                    <ul class="pagination justify-content-center">
+                        <?php if ($page > 1): ?>
+                            <li class="page-item">
+                                <a class="page-link" href="?do=Manage&page=<?= ($page - 1) ?><?= $filter_bank ? '&bank_id=' . $filter_bank : '' ?><?= $filter_school ? '&school_name=' . $filter_school : '' ?><?= $filter_account ? '&account=' . $filter_account : '' ?><?= $filter_swift ? '&swift_code=' . $filter_swift : '' ?>">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        <?php endif; ?>
+
+                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                            <li class="page-item <?= $i == $page ? 'active' : '' ?>">
+                                <a class="page-link" href="?do=Manage&page=<?= $i ?><?= $filter_bank ? '&bank_id=' . $filter_bank : '' ?><?= $filter_school ? '&school_name=' . $filter_school : '' ?><?= $filter_account ? '&account=' . $filter_account : '' ?><?= $filter_swift ? '&swift_code=' . $filter_swift : '' ?>">
+                                    <?= $i ?>
+                                </a>
+                            </li>
+                        <?php endfor; ?>
+
+                        <?php if ($page < $totalPages): ?>
+                            <li class="page-item">
+                                <a class="page-link" href="?do=Manage&page=<?= ($page + 1) ?><?= $filter_bank ? '&bank_id=' . $filter_bank : '' ?><?= $filter_school ? '&school_name=' . $filter_school : '' ?><?= $filter_account ? '&account=' . $filter_account : '' ?><?= $filter_swift ? '&swift_code=' . $filter_swift : '' ?>">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        <?php endif; ?>
+                    </ul>
+                </nav>
+            <?php endif; ?>
+
+        <?php endif; ?>
+
+    <?php
+
+    // ===================== Add =====================
+} elseif ($do == 'Add') {
 
     $bank = [];
 
@@ -261,70 +326,70 @@ if ($do == 'Manage') {
             }
         }
     }
-?>
-    <h2 class="text-center">إضافة حساب بنكي</h2>
+    ?>
+        <h2 class="text-center">إضافة حساب بنكي</h2>
 
-    <form method="POST" class="mt-4">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-primary text-white">بيانات الحساب البنكي</div>
-            <div class="card-body row g-3">
-                <div class="col-md-4">
-                    <label>رقم الحساب</label>
-                    <input type="text" name="account" class="form-control" 
-                        value="<?= htmlspecialchars($_POST['account'] ?? $bank['account'] ?? '') ?>">
-                    <?php if (isset($errors['account'])) echo "<small class='text-danger'>{$errors['account']}</small>"; ?>
-                </div>
+        <form method="POST" class="mt-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">بيانات الحساب البنكي</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-4">
+                        <label>رقم الحساب</label>
+                        <input type="text" name="account" class="form-control"
+                            value="<?= htmlspecialchars($_POST['account'] ?? $bank['account'] ?? '') ?>">
+                        <?php if (isset($errors['account'])) echo "<small class='text-danger'>{$errors['account']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>رمز السويفت</label>
-                    <input type="text" name="swift_code" class="form-control" 
-                        value="<?= htmlspecialchars($_POST['swift_code'] ?? $bank['swift_code'] ?? '') ?>">
-                    <?php if (isset($errors['swift_code'])) echo "<small class='text-danger'>{$errors['swift_code']}</small>"; ?>
-                </div>
+                    <div class="col-md-4">
+                        <label>رمز السويفت</label>
+                        <input type="text" name="swift_code" class="form-control"
+                            value="<?= htmlspecialchars($_POST['swift_code'] ?? $bank['swift_code'] ?? '') ?>">
+                        <?php if (isset($errors['swift_code'])) echo "<small class='text-danger'>{$errors['swift_code']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>اسم المدرسة بالإنجليزي</label>
-                    <input type="text" name="school_name" class="form-control" 
-                        value="<?= htmlspecialchars($_POST['school_name'] ?? $bank['school_name'] ?? '') ?>">
-                    <?php if (isset($errors['school_name'])) echo "<small class='text-danger'>{$errors['school_name']}</small>"; ?>
-                </div>
+                    <div class="col-md-4">
+                        <label>اسم المدرسة بالإنجليزي</label>
+                        <input type="text" name="school_name" class="form-control"
+                            value="<?= htmlspecialchars($_POST['school_name'] ?? $bank['school_name'] ?? '') ?>">
+                        <?php if (isset($errors['school_name'])) echo "<small class='text-danger'>{$errors['school_name']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>اسم البنك</label>
-                    <select name="bank_id" class="form-select">
-                        <option value="">اختر البنك...</option>
-                        <?php foreach ($banks as $b): ?>
-                            <option value="<?= $b['id'] ?>" 
-                                <?= ($_POST['bank_id'] ?? $bank['bank_id'] ?? '') == $b['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($b['bank_name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($errors['bank_id'])) echo "<small class='text-danger'>{$errors['bank_id']}</small>"; ?>
-                </div>
+                    <div class="col-md-4">
+                        <label>اسم البنك</label>
+                        <select name="bank_id" class="form-select">
+                            <option value="">اختر البنك...</option>
+                            <?php foreach ($banks as $b): ?>
+                                <option value="<?= $b['id'] ?>"
+                                    <?= ($_POST['bank_id'] ?? $bank['bank_id'] ?? '') == $b['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($b['bank_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['bank_id'])) echo "<small class='text-danger'>{$errors['bank_id']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>إسم المدرسة</label>
-                    <select name="applicant_id" class="form-select">
-                        <option value="">اختر المدرسة...</option>
-                        <?php foreach ($applicants as $app): ?>
-                            <option value="<?= $app['id'] ?>" 
-                                <?= ($_POST['applicant_id'] ?? $bank['applicant_id'] ?? '') == $app['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($app['applicant_name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
+                    <div class="col-md-4">
+                        <label>إسم المدرسة</label>
+                        <select name="applicant_id" class="form-select">
+                            <option value="">اختر المدرسة...</option>
+                            <?php foreach ($applicants as $app): ?>
+                                <option value="<?= $app['id'] ?>"
+                                    <?= ($_POST['applicant_id'] ?? $bank['applicant_id'] ?? '') == $app['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($app['applicant_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="text-center">
-            <button type="submit" class="btn btn-lg btn-success px-5">💾 حفظ الحساب</button>
-        </div>
-    </form>
+            <div class="text-center">
+                <button type="submit" class="btn btn-lg btn-success px-5">💾 حفظ الحساب</button>
+            </div>
+        </form>
 
-<?php
+    <?php
 }
 
 
@@ -392,72 +457,71 @@ elseif ($do == 'Edit') {
     }
     ?>
 
-    <h2 class="text-center">تعديل حساب بنكي</h2>
+        <h2 class="text-center">تعديل حساب بنكي</h2>
 
-    <form method="POST" class="mt-4">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-primary text-white">بيانات الحساب البنكي</div>
-            <div class="card-body row g-3">
-                <div class="col-md-4">
-                    <label>رقم الحساب</label>
-                    <input type="text" name="account" class="form-control" 
-                        value="<?= htmlspecialchars($_POST['account'] ?? $bank['account'] ?? '') ?>">
-                    <?php if (isset($errors['account'])) echo "<small class='text-danger'>{$errors['account']}</small>"; ?>
-                </div>
+        <form method="POST" class="mt-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">بيانات الحساب البنكي</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-4">
+                        <label>رقم الحساب</label>
+                        <input type="text" name="account" class="form-control"
+                            value="<?= htmlspecialchars($_POST['account'] ?? $bank['account'] ?? '') ?>">
+                        <?php if (isset($errors['account'])) echo "<small class='text-danger'>{$errors['account']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>رمز السويفت</label>
-                    <input type="text" name="swift_code" class="form-control" 
-                        value="<?= htmlspecialchars($_POST['swift_code'] ?? $bank['swift_code'] ?? '') ?>">
-                    <?php if (isset($errors['swift_code'])) echo "<small class='text-danger'>{$errors['swift_code']}</small>"; ?>
-                </div>
+                    <div class="col-md-4">
+                        <label>رمز السويفت</label>
+                        <input type="text" name="swift_code" class="form-control"
+                            value="<?= htmlspecialchars($_POST['swift_code'] ?? $bank['swift_code'] ?? '') ?>">
+                        <?php if (isset($errors['swift_code'])) echo "<small class='text-danger'>{$errors['swift_code']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>اسم المدرسة بالإنجليزي</label>
-                    <input type="text" name="school_name" class="form-control" 
-                        value="<?= htmlspecialchars($_POST['school_name'] ?? $bank['school_name'] ?? '') ?>">
-                    <?php if (isset($errors['school_name'])) echo "<small class='text-danger'>{$errors['school_name']}</small>"; ?>
-                </div>
+                    <div class="col-md-4">
+                        <label>اسم المدرسة بالإنجليزي</label>
+                        <input type="text" name="school_name" class="form-control"
+                            value="<?= htmlspecialchars($_POST['school_name'] ?? $bank['school_name'] ?? '') ?>">
+                        <?php if (isset($errors['school_name'])) echo "<small class='text-danger'>{$errors['school_name']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>اسم البنك</label>
-                    <select name="bank_id" class="form-select">
-                        <option value="">اختر البنك...</option>
-                        <?php foreach ($banks as $b): ?>
-                            <option value="<?= $b['id'] ?>" 
-                                <?= ($_POST['bank_id'] ?? $bank['bank_id'] ?? '') == $b['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($b['bank_name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($errors['bank_id'])) echo "<small class='text-danger'>{$errors['bank_id']}</small>"; ?>
-                </div>
+                    <div class="col-md-4">
+                        <label>اسم البنك</label>
+                        <select name="bank_id" class="form-select">
+                            <option value="">اختر البنك...</option>
+                            <?php foreach ($banks as $b): ?>
+                                <option value="<?= $b['id'] ?>"
+                                    <?= ($_POST['bank_id'] ?? $bank['bank_id'] ?? '') == $b['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($b['bank_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['bank_id'])) echo "<small class='text-danger'>{$errors['bank_id']}</small>"; ?>
+                    </div>
 
-                <div class="col-md-4">
-                    <label>إسم المدرسة</label>
-                    <select name="applicant_id" class="form-select">
-                        <option value="">اختر المدرسة...</option>
-                        <?php foreach ($applicants as $app): ?>
-                            <option value="<?= $app['id'] ?>" 
-                                <?= ($_POST['applicant_id'] ?? $bank['applicant_id'] ?? '') == $app['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($app['applicant_name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
+                    <div class="col-md-4">
+                        <label>إسم المدرسة</label>
+                        <select name="applicant_id" class="form-select">
+                            <option value="">اختر المدرسة...</option>
+                            <?php foreach ($applicants as $app): ?>
+                                <option value="<?= $app['id'] ?>"
+                                    <?= ($_POST['applicant_id'] ?? $bank['applicant_id'] ?? '') == $app['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($app['applicant_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="text-center">
-            <button type="submit" class="btn btn-lg btn-primary px-5">✏️ تعديل الحساب</button>
-            <a href="bankaccounts.php?do=Manage" class="btn btn-secondary ms-3">عودة</a>
-        </div>
-    </form>
+            <div class="text-center">
+                <button type="submit" class="btn btn-lg btn-primary px-5">✏️ تعديل الحساب</button>
+                <a href="bankaccounts.php?do=Manage" class="btn btn-secondary ms-3">عودة</a>
+            </div>
+        </form>
 
     <?php
-}
- elseif ($do == 'Delete' && $id) {
+} elseif ($do == 'Delete' && $id) {
     try {
         $stmt = $pdo->prepare("DELETE FROM bank_accounts WHERE id = ?");
         $stmt->execute([$id]);
@@ -470,7 +534,6 @@ elseif ($do == 'Edit') {
 
         header("Location: bankaccounts.php?do=Manage");
         exit;
-
     } catch (Exception $e) {
         $_SESSION['flash'] = '❌ حدث خطأ أثناء حذف الحساب البنكي: ' . $e->getMessage();
         header("Location: bankaccounts.php?do=Manage");
@@ -478,5 +541,17 @@ elseif ($do == 'Edit') {
     }
 }
 
-require_once "./includes/footer.php";
-?>
+// Add Excel export function
+    ?>
+    <script>
+        function exportToExcel(tableID) {
+            var table = document.getElementById(tableID);
+            var wb = XLSX.utils.table_to_book(table, {
+                sheet: "الحسابات البنكية"
+            });
+            XLSX.writeFile(wb, 'bank_accounts.xlsx');
+        }
+    </script>
+    <?php
+    require_once "./includes/footer.php";
+    ?>

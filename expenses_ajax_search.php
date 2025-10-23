@@ -2,12 +2,13 @@
 
 include "./includes/dbconnect.php";
 
-if(isset($_POST['year'])       && isset($_POST['month'])
-   && isset($_POST['etype'])   && isset($_POST['computer'])
-   && isset($_POST['bond'])    && isset($_POST['money'])
-   && isset($_POST['bonds'])   && isset($_POST['reason'])
-   && isset($_POST['random_bonds']))
-{
+if (
+    isset($_POST['year'])       && isset($_POST['month'])
+    && isset($_POST['etype'])   && isset($_POST['computer'])
+    && isset($_POST['bond'])    && isset($_POST['money'])
+    && isset($_POST['bonds'])   && isset($_POST['reason'])
+    && isset($_POST['random_bonds'])
+) {
 
     $year =       isset($_POST['year'])     && !empty($_POST['year'])  ? $_POST['year']  : "";
     $month =      isset($_POST['month'])    && !empty($_POST['month']) ? $_POST['month'] : "";
@@ -23,25 +24,13 @@ if(isset($_POST['year'])       && isset($_POST['month'])
 
     // Build your SQL query based on the provided parameters
     $sql = " SELECT 
-    expenses.id,
-    expenses.computer_id,
-    expenses.created_at,
-    expenses.beneficiary_id,
+    expenses.*,
     beneficiaries.full_name,
-    expenses.reason,
-    expenses.money_expensed,
-    expenses.created_by,
-    expenses.updated_by,
-    expenses.note,
-    expenses.is_completed,
-    CONCAT(staffs.fname , ' ' , staffs.tname ) as fullName
-    FROM
-    expenses
-    LEFT JOIN
-     beneficiaries ON beneficiaries.id = expenses.beneficiary_id
-    LEFT JOIN 
-    staffs ON staffs.staff_id = expenses.created_by
-    WHERE 1 AND expenses.created_at IS NOT NULL";
+    CONCAT(staffs.fname, ' ', staffs.tname) as staff_name
+    FROM expenses 
+    LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+    LEFT JOIN staffs ON staffs.staff_id = expenses.created_by
+    WHERE expenses.created_at IS NOT NULL";
 
     if (!empty($_POST['year'])) {
 
@@ -62,9 +51,8 @@ if(isset($_POST['year'])       && isset($_POST['month'])
     if (!empty($_POST['computer'])) {
 
         $sql .= " AND (computer_id = :computer)";
-
     }
-    
+
 
     if (!empty($_POST['bond'])) {
 
@@ -90,7 +78,7 @@ if(isset($_POST['year'])       && isset($_POST['month'])
 
         $bonds = $_POST['bonds'];
         $explodedNumbers = explode("-", $bonds);
-    
+
         if (count($explodedNumbers) == 1) {
             $sql .= " AND expenses.id = :num1";
         } else {
@@ -106,7 +94,7 @@ if(isset($_POST['year'])       && isset($_POST['month'])
     if (!empty($randomBonds)) {
         $explodedNumbers = explode("-", $randomBonds);
         if (count($explodedNumbers) == 1) {
-            $sql .= " AND expenses.id = :random_bond";  
+            $sql .= " AND expenses.id = :random_bond";
         } else {
             $placeholders = [];
             for ($i = 0; $i < count($explodedNumbers); $i++) {
@@ -116,7 +104,7 @@ if(isset($_POST['year'])       && isset($_POST['month'])
                      ORDER BY FIELD(expenses.id, " . implode(", ", $placeholders) . ")";
         }
     }
-    
+
 
 
 
@@ -141,7 +129,6 @@ if(isset($_POST['year'])       && isset($_POST['month'])
     if (!empty($_POST['computer'])) {
 
         $stmt->bindParam(":computer", $computer, PDO::PARAM_INT);
-
     }
 
     if (!empty($_POST['bond'])) {
@@ -152,20 +139,19 @@ if(isset($_POST['year'])       && isset($_POST['month'])
         $stmt->bindParam(":money_expensed", $money);
     }
 
-    if(!empty($_POST['fullname'])){
+    if (!empty($_POST['fullname'])) {
 
-     $fullname = '%' . $_POST['fullname'] . '%';
-     
-     $stmt->bindParam(":fullname", $fullname, PDO::PARAM_STR);
+        $fullname = '%' . $_POST['fullname'] . '%';
 
+        $stmt->bindParam(":fullname", $fullname, PDO::PARAM_STR);
     }
 
- 
+
 
     if (!empty($_POST['bonds'])) {
         $bonds = $_POST['bonds'];
         $explodedNumbers = explode("-", $bonds);
-    
+
         if (count($explodedNumbers) == 1) {
             $stmt->bindParam(":num1", $explodedNumbers[0]);
         } else {
@@ -173,42 +159,41 @@ if(isset($_POST['year'])       && isset($_POST['month'])
             for ($i = 0; $i < count($explodedNumbers); $i++) {
                 $placeholders[] = ":num" . ($i + 1);
             }
-    
+
             for ($i = 0; $i < count($explodedNumbers); $i++) {
                 $stmt->bindParam($placeholders[$i], $explodedNumbers[$i]);
             }
         }
     }
-    
+
 
     if (!empty($_POST['reason'])) {
 
         $note = '%' . $_POST['reason'] . '%';
 
-        $stmt->bindParam(":reason", $note); 
+        $stmt->bindParam(":reason", $note);
     }
-        if (!empty($randomBonds)) {
-            $explodedNumbers = explode("-", $randomBonds);
-            foreach ($explodedNumbers as $index => $num) {
-                $stmt->bindParam(":random_bond" . ($index + 1), $explodedNumbers[$index], PDO::PARAM_INT);
-            }
+    if (!empty($randomBonds)) {
+        $explodedNumbers = explode("-", $randomBonds);
+        foreach ($explodedNumbers as $index => $num) {
+            $stmt->bindParam(":random_bond" . ($index + 1), $explodedNumbers[$index], PDO::PARAM_INT);
         }
-    
-    
-    
+    }
+
+
+
 
     $stmt->execute();
     $count = $stmt->rowCount();
 
-  if ($count == 0) {
-    echo json_encode(['error' => 'لا توجد نتائج تطابق بحثك']);
-} else {
+    if ($count == 0) {
+        echo json_encode(['error' => 'لا توجد نتائج تطابق بحثك']);
+    } else {
 
-    $results =  $stmt->fetchAll();
+        $results =  $stmt->fetchAll();
 
-    echo json_encode(['data' => $results]);
-}
-
+        echo json_encode(['data' => $results]);
+    }
 }
 
 // ... Rest of your code ...
@@ -221,13 +206,13 @@ if(isset($_POST['year'])       && isset($_POST['month'])
 /**************************************************************/
 // Fetch created_by and updated_by in Ajax
 
-if(isset($_POST['staffId'])){
-  $stmt = $pdo->prepare("SELECT fname, tname FROM staffs WHERE staff_id = ?");
-  $stmt->bindParam(1, $_POST['staffId']);
-  $stmt->execute();
-  $rows = $stmt->fetch();
+if (isset($_POST['staffId'])) {
+    $stmt = $pdo->prepare("SELECT fname, tname FROM staffs WHERE staff_id = ?");
+    $stmt->bindParam(1, $_POST['staffId']);
+    $stmt->execute();
+    $rows = $stmt->fetch();
 
-  echo json_encode($rows);
+    echo json_encode($rows);
 }
 
 // Include your HTML or template for displaying the results here
@@ -241,4 +226,3 @@ if ($count == 0) {
     echo json_encode(['results' => $results]);
 }
 */
-?>

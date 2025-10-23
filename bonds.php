@@ -45,7 +45,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 ?>
 
     <div class="card shadow-sm mb-4">
-      <div class="card-header  bg-primary text-white fw-bold">
+      <div class="card-header bg-primary text-white fw-bold">
         <h5 class="card-title mb-0">
           <i class="fa-solid fa-search me-2"></i>بحث السندات
         </h5>
@@ -88,25 +88,19 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
       </div>
     </div>
 
-    <div class="alerts-container">
-      <?php if (isset($_SESSION['success'])): ?>
-        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-          <i class="fa-solid fa-check-circle me-2"></i>
-          <?php echo $_SESSION['success']; ?>
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        <?php unset($_SESSION['success']); ?>
-      <?php endif; ?>
+  
+<?php
+$alertTypes = ['success', 'warning', 'error', 'info','danger','flash'];
 
-      <?php if (isset($_SESSION['warning'])): ?>
-        <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
-          <i class="fa-solid fa-exclamation-triangle me-2"></i>
-          <?php echo $_SESSION['warning']; ?>
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        <?php unset($_SESSION['warning']); ?>
-      <?php endif; ?>
-    </div>
+foreach ($alertTypes as $type) {
+    if (isset($_SESSION[$type])) {
+        echo "<div class='alert alert-$type'>" . $_SESSION[$type] . "</div>";
+        unset($_SESSION[$type]);
+    }
+}
+?>
+
+   
 
     <?php
 
@@ -1003,8 +997,8 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                     </div>
 
                                     <div class="col-12 text-end">
-                                      <button type="submit" class="btn btn-primary">
-                                        <i class="fa-solid fa-plus me-1"></i>إضافة السندات
+                                      <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="fa-solid fa-save me-1"></i>إضافة السندات
                                       </button>
                                     </div>
                                   </div>
@@ -1192,21 +1186,23 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                 }
 
                                 // Display the bonds table
-                                echo '<div class="d-flex justify-content-between align-items-center mb-3">';
-                                echo '<h5 class="mb-0 text-danger ">
-                                  <i class="fa-solid fa-file-circle-exclamation me-2"></i>
-                                  السندات الفارغة للسنة المالية ' . $year . '
-                                </h5>';
-                                echo "<a href='Bonds.php?do=AddBonds' class='btn btn-primary btn-sm'>
-                                  <i class='fa-solid fa-plus me-1'></i>إضافة سندات
-                                </a>";
+                                // Card header with title and button
+                                echo '<div class="card shadow-sm mb-4">';
+                                echo '<div class="card-header bg-danger text-white">';
+                                echo '<div class="d-flex justify-content-between align-items-center">';
+                                echo '<h5 class="card-title mb-0">
+                                    <i class="fa-solid fa-file-circle-exclamation me-2"></i>
+                                    السندات الفارغة للسنة المالية ' . $year . '
+                                  </h5>';
+                                echo "<a href='Bonds.php?do=AddBonds' class='btn btn-light btn-sm'>
+                                    <i class='fa-solid fa-plus me-1'></i>إضافة سندات
+                                  </a>";
                                 echo '</div>';
-
-                                echo '<div class="card shadow-sm">';
+                                echo '</div>';
                                 echo '<div class="card-body p-0">';
                                 echo "<div class='table-responsive'>";
                                 echo "<table class='table table-hover table-striped mb-0 text-center align-middle'>";
-                                echo "<thead class='bg-danger text-white'>";
+                                echo "<thead class='bg-light'>";
                                 echo "<tr>
                                   <th class='py-3'>رقم السند</th>
                                   <th class='py-3'>قام بالحجز</th>
@@ -1674,7 +1670,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                         </div>
 
                                         <div class="col-12">
-                                          <button type="submit" name="search" class="btn btn-primary">
+                                          <button type="submit" name="search" class="btn btn-primary btn-sm">
                                             <i class="fa-solid fa-search me-1"></i>بحث السندات
                                           </button>
                                         </div>
@@ -1775,7 +1771,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                                   <th class="py-3">العملية</th>
                                                 </tr>
                                               </thead> <?php foreach ($data as $i => $arr): ?>
-                                                <tr class='bonds'>
+                                                <tr class=''>
                                                   <td><?= $i + 1 ?></td>
                                                   <td><?= $arr['expid'] ?></td>
                                                   <td><?= getCountSent($pdo, $arr['expid']) ?></td>
