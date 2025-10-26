@@ -1188,7 +1188,7 @@ foreach ($alertTypes as $type) {
                                 // Display the bonds table
                                 // Card header with title and button
                                 echo '<div class="card shadow-sm mb-4">';
-                                echo '<div class="card-header bg-danger text-white">';
+                                echo '<div class="card-header text-white" style="background-color:#97817ad1;">';
                                 echo '<div class="d-flex justify-content-between align-items-center">';
                                 echo '<h5 class="card-title mb-0">
                                     <i class="fa-solid fa-file-circle-exclamation me-2"></i>

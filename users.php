@@ -19,7 +19,7 @@
 
     /*  Start Staffs Manage Page  */
 
-    if($do == 'Manage'){
+if($do == 'Manage'){
 
       if (isset($_SESSION['username']) && $_SESSION['role'] != 1) {
 
@@ -668,7 +668,7 @@ foreach($rows as $row){
 </div> 
 <?php
 
-  }elseif($do == 'DeleteUser'){
+}elseif($do == 'DeleteUser'){
 
     if (isset($_SESSION['username']) && $_SESSION['role'] != 1) {
 

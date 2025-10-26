@@ -861,14 +861,14 @@ if ($do == 'Manage') {
                                                     <a href="loans.php?do=EditReplacement&id=<?= $r['id'] ?>" class="btn btn-primary btn-sm" title="تعديل">
                                                         <i class="fa fa-edit"></i>
                                                     </a>
-                                                    <?php if ($loan['claim_type'] === 'سلفه بسند'): ?>
+                                                    <!-- <?php if ($loan['claim_type'] === 'سلفه بسند'): ?>
                                                         <a href="loans.php?do=DeleteReplacement&id=<?= $r['id'] ?>&loan_id=<?= $loan['id'] ?>&fyear=<?= $loan['fyear'] ?>"
                                                             class="btn btn-outline-danger btn-sm"
                                                             title="حذف الإستعاضة"
                                                             onclick="return confirm('هل أنت متأكد من حذف هذه الإستعاضة؟');">
                                                             <i class="fas fa-trash-alt"></i>
                                                         </a>
-                                                    <?php endif; ?>
+                                                    <?php endif; ?> -->
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -1845,131 +1845,131 @@ if ($do == 'Manage') {
 
 
         <?php
-            } elseif (isset($_GET['do']) && $_GET['do'] === 'DeleteReplacement') {
-                if (!isset($_GET['id']) || !isset($_GET['loan_id']) || !isset($_GET['fyear'])) {
-                    $_SESSION['warning'] = "بيانات غير مكتملة لحذف الإستعاضة";
-                    header("Location: loans.php?do=Manage");
-                    exit;
+        //} elseif (isset($_GET['do']) && $_GET['do'] === 'DeleteReplacement') {
+        //         if (!isset($_GET['id']) || !isset($_GET['loan_id']) || !isset($_GET['fyear'])) {
+        //             $_SESSION['warning'] = "بيانات غير مكتملة لحذف الإستعاضة";
+        //             header("Location: loans.php?do=Manage");
+        //             exit;
+        //         }
+
+        //         $id = (int) $_GET['id'];
+        //         $loan_id = (int) $_GET['loan_id'];
+        //         $fyear = $_GET['fyear'];
+
+        //         try {
+        //             // ✅ التحقق من نوع السلفة
+        //             $stmt = $pdo->prepare("SELECT claim_type FROM loans WHERE id = ? AND fyear = ?");
+        //             $stmt->execute([$loan_id, $fyear]);
+        //             $loan = $stmt->fetch();
+
+        //             if (!$loan || $loan['claim_type'] !== 'سلفه بسند') {
+        //                 $_SESSION['warning'] = "لا يمكن حذف الإستعاضة - السلفة ليست من نوع سلفه بسند";
+        //                 header("Location: loans.php?do=ShowLoan&id={$loan_id}&fyear={$fyear}");
+        //                 exit;
+        //             }
+
+        //             // ✅ جلب بيانات الاستعاضة لمعرفة السند المرتبط
+        //             $stmt = $pdo->prepare("SELECT expense_id FROM replacements WHERE id = :id");
+        //             $stmt->execute([':id' => $id]);
+        //             $replacement = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        //             if (!$replacement) {
+        //                 $_SESSION['warning'] = "لم يتم العثور على بيانات الإستعاضة المحددة.";
+        //                 header("Location: loans.php?do=Manage");
+        //                 exit;
+        //             }
+
+        //             $expense_id = (int)$replacement['expense_id'];
+
+        //             // ✅ بدء المعاملة
+        //             $pdo->beginTransaction();
+
+        //             // 1️⃣ حذف الطلبات المرتبطة بالسند (requests)
+        //             if ($expense_id) {
+        //                 $delReq = $pdo->prepare("DELETE FROM requests WHERE expenses_id = :expense_id AND fyear = :fyear");
+        //                 $delReq->execute([
+        //                     ':expense_id' => $expense_id,
+        //                     ':fyear' => $fyear
+        //                 ]);
+        //             }
+
+        //             // 2️⃣ تفريغ السند (expenses) مع إبقاء الحجز كما هو
+        //             if ($expense_id) {
+        //                 $null = NULL;
+        //                 //$booked = 1; // ✅ يبقى محجوز
+        //                 $completed = 0;
+        //                // $booked_by = $_SESSION['username'] ?? NULL;
+
+        //         $sql = "UPDATE expenses SET
+        //         fmonth = :null,
+        //         beneficiary_type = :null,
+        //         itemid = :null,
+        //         beneficiary_id = :null,
+        //         money_expensed = :null,
+        //         computer_id = :null,
+        //         sday = :null,
+        //         smonth = :null,
+        //         syear = :null,
+        //         eday = :null,
+        //         emonth = :null,
+        //         eyear = :null,
+        //         reason = :null,
+        //         note = :null,
+        //         created_at = :null,
+        //         created_by = :null,
+        //         updated_at = :null,
+        //         updated_by = :null,
+        //         is_completed = :completed
+        //         -- is_booked = :booked,
+        //         -- booked_by = :booked_by
+        //         WHERE id = :id AND fyear = :fyear";
+
+        //                 $stmt = $pdo->prepare($sql);
+        //                 $stmt->execute([
+        //                     ':null' => $null,
+        //                     ':completed' => $completed,
+        //                     // ':booked' => $booked,
+        //                     // ':booked_by' => $booked_by,
+        //                     ':id' => $expense_id,
+        //                     ':fyear' => $fyear
+        //                 ]);
+        //             }
+
+        //             // 3️⃣ حذف الاستعاضة من replacements
+        //             $stmt = $pdo->prepare("DELETE FROM replacements WHERE id = :id");
+        //             $stmt->execute([':id' => $id]);
+
+        //             // 4️⃣ تحديث السلفة المرتبطة وتفريغ حقل expense_id
+        //             $stmt = $pdo->prepare("
+        //     UPDATE loans
+        //     SET flag = 'لم تستلم',
+        //         credited = 'لم يتم الإيداع',
+        //         loan_status = 'غير مكتمل',
+        //         expense_id = NULL
+        //     WHERE id = :loan_id AND fyear = :fyear
+        // ");
+        //             $stmt->execute([
+        //                 ':loan_id' => $loan_id,
+        //                 ':fyear' => $fyear
+        //             ]);
+
+        //             // 5️⃣ إنهاء المعاملة
+        //             $pdo->commit();
+
+        //             $_SESSION['flash'] = "✅ تم حذف الإستعاضة وتحديث السلفة وتفريغ السند (مع بقاء الحجز) وحذف الطلبات بنجاح.";
+        //         } catch (PDOException $e) {
+        //             if ($pdo->inTransaction()) {
+        //                 $pdo->rollBack();
+        //             }
+        //             error_log("DeleteReplacement Error: " . $e->getMessage());
+        //             $_SESSION['warning'] = "حدث خطأ أثناء عملية الحذف أو تحديث البيانات.";
+        //         }
+
+        //         header("Location: loans.php?do=Manage");
+        //         exit;
+        //     }
+
+
                 }
-
-                $id = (int) $_GET['id'];
-                $loan_id = (int) $_GET['loan_id'];
-                $fyear = $_GET['fyear'];
-
-                try {
-                    // ✅ التحقق من نوع السلفة
-                    $stmt = $pdo->prepare("SELECT claim_type FROM loans WHERE id = ? AND fyear = ?");
-                    $stmt->execute([$loan_id, $fyear]);
-                    $loan = $stmt->fetch();
-
-                    if (!$loan || $loan['claim_type'] !== 'سلفه بسند') {
-                        $_SESSION['warning'] = "لا يمكن حذف الإستعاضة - السلفة ليست من نوع سلفه بسند";
-                        header("Location: loans.php?do=ShowLoan&id={$loan_id}&fyear={$fyear}");
-                        exit;
-                    }
-
-                    // ✅ جلب بيانات الاستعاضة لمعرفة السند المرتبط
-                    $stmt = $pdo->prepare("SELECT expense_id FROM replacements WHERE id = :id");
-                    $stmt->execute([':id' => $id]);
-                    $replacement = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                    if (!$replacement) {
-                        $_SESSION['warning'] = "لم يتم العثور على بيانات الإستعاضة المحددة.";
-                        header("Location: loans.php?do=Manage");
-                        exit;
-                    }
-
-                    $expense_id = (int)$replacement['expense_id'];
-
-                    // ✅ بدء المعاملة
-                    $pdo->beginTransaction();
-
-                    // 1️⃣ حذف الطلبات المرتبطة بالسند (requests)
-                    if ($expense_id) {
-                        $delReq = $pdo->prepare("DELETE FROM requests WHERE expenses_id = :expense_id AND fyear = :fyear");
-                        $delReq->execute([
-                            ':expense_id' => $expense_id,
-                            ':fyear' => $fyear
-                        ]);
-                    }
-
-                    // 2️⃣ تفريغ السند (expenses) مع إبقاء الحجز كما هو
-                    if ($expense_id) {
-                        $null = NULL;
-                        //$booked = 1; // ✅ يبقى محجوز
-                        $completed = 0;
-                       // $booked_by = $_SESSION['username'] ?? NULL;
-
-                $sql = "UPDATE expenses SET
-                fmonth = :null,
-                beneficiary_type = :null,
-                itemid = :null,
-                beneficiary_id = :null,
-                money_expensed = :null,
-                computer_id = :null,
-                sday = :null,
-                smonth = :null,
-                syear = :null,
-                eday = :null,
-                emonth = :null,
-                eyear = :null,
-                reason = :null,
-                note = :null,
-                created_at = :null,
-                created_by = :null,
-                updated_at = :null,
-                updated_by = :null,
-                is_completed = :completed
-                -- is_booked = :booked,
-                -- booked_by = :booked_by
-                WHERE id = :id AND fyear = :fyear";
-
-                        $stmt = $pdo->prepare($sql);
-                        $stmt->execute([
-                            ':null' => $null,
-                            ':completed' => $completed,
-                            // ':booked' => $booked,
-                            // ':booked_by' => $booked_by,
-                            ':id' => $expense_id,
-                            ':fyear' => $fyear
-                        ]);
-                    }
-
-                    // 3️⃣ حذف الاستعاضة من replacements
-                    $stmt = $pdo->prepare("DELETE FROM replacements WHERE id = :id");
-                    $stmt->execute([':id' => $id]);
-
-                    // 4️⃣ تحديث السلفة المرتبطة وتفريغ حقل expense_id
-                    $stmt = $pdo->prepare("
-            UPDATE loans
-            SET flag = 'لم تستلم',
-                credited = 'لم يتم الإيداع',
-                loan_status = 'غير مكتمل',
-                expense_id = NULL
-            WHERE id = :loan_id AND fyear = :fyear
-        ");
-                    $stmt->execute([
-                        ':loan_id' => $loan_id,
-                        ':fyear' => $fyear
-                    ]);
-
-                    // 5️⃣ إنهاء المعاملة
-                    $pdo->commit();
-
-                    $_SESSION['flash'] = "✅ تم حذف الإستعاضة وتحديث السلفة وتفريغ السند (مع بقاء الحجز) وحذف الطلبات بنجاح.";
-                } catch (PDOException $e) {
-                    if ($pdo->inTransaction()) {
-                        $pdo->rollBack();
-                    }
-                    error_log("DeleteReplacement Error: " . $e->getMessage());
-                    $_SESSION['warning'] = "حدث خطأ أثناء عملية الحذف أو تحديث البيانات.";
-                }
-
-                header("Location: loans.php?do=Manage");
-                exit;
-            }
-
-
-
             require_once "./includes/footer.php";
         ?>

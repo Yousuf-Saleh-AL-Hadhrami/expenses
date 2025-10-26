@@ -83,7 +83,7 @@ if ($do == 'Manage') {
               LEFT JOIN banks b ON ba.bank_id = b.id
               LEFT JOIN applicants a ON ba.applicant_id = a.id
               $whereClause
-              ORDER BY ba.school_name ASC
+              ORDER BY a.applicant_name ASC
               LIMIT $perPage OFFSET $offset";
     $stmt = $pdo->prepare($query);
     $stmt->execute($params);
