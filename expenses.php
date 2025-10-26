@@ -709,15 +709,11 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                       </div>
 
                       <div class="card-footer text-center mt-4">
-                        <a href="bonds.php?do=EmptyBonds" class="btn btn-secondary">
-                          <i class="fas fa-arrow-left me-1"></i>عودة للسندات
-                        </a>
+                        
                         <button type="submit" name="save" class="btn btn-primary">
                           <i class="fas fa-save me-1"></i>حفظ السند
                         </button>
-                        <button type="reset" class="btn btn-warning">
-                          <i class="fas fa-undo me-1"></i>إعادة تعيين
-                        </button>
+                       
                       </div>
                     </div>
                   </div>
