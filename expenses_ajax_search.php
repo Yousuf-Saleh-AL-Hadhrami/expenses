@@ -20,6 +20,8 @@ if (
     $bonds =      isset($_POST['bonds'])    && !empty($_POST['bonds'])  ? $_POST['bonds'] : "";
     $reason =     isset($_POST['reason'])   && !empty($_POST['reason']) ? $_POST['reason'] : "";
     $randomBonds = isset($_POST['random_bonds']) && !empty($_POST['random_bonds']) ? $_POST['random_bonds'] : "";
+    $senderId = isset($_POST['sender_id']) && !empty($_POST['sender_id']) ? $_POST['sender_id'] : "";
+
 
 
     // Build your SQL query based on the provided parameters
@@ -72,6 +74,11 @@ if (
     if (!empty($_POST['reason'])) {
 
         $sql .= " AND expenses.note LIKE :reason";
+    }
+
+     if (!empty($_POST['sender_id'])) {
+
+        $sql .= " AND expenses.created_by = :created_by";
     }
 
     if (!empty($_POST['bonds'])) {
@@ -146,6 +153,9 @@ if (
         $stmt->bindParam(":fullname", $fullname, PDO::PARAM_STR);
     }
 
+      if (!empty($_POST['sender_id'])) {
+        $stmt->bindParam(":created_by", $senderId);
+    }
 
 
     if (!empty($_POST['bonds'])) {

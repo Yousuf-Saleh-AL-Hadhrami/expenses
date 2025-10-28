@@ -165,6 +165,10 @@ $(document).ready(function () {
   $("#random_bonds").on("input", function () {
     expenses_ajax_search();
   });
+
+    $("#sender_id").on("input", function () {
+    expenses_ajax_search();
+  });
 });
 
 function expenses_ajax_search() {
@@ -178,6 +182,7 @@ function expenses_ajax_search() {
   let bonds = $("#bonds").val();
   let reason = $("#reason").val();
   let randomBonds = $("#random_bonds").val();
+  let senderId = $("#sender_id").val();
 
   $.ajax({
     url: "expenses_ajax_search.php",
@@ -193,6 +198,7 @@ function expenses_ajax_search() {
       fullname: fullname,
       reason: reason,
       random_bonds: randomBonds,
+      sender_id:senderId
     },
     dataType: "json",
     cache: false,
