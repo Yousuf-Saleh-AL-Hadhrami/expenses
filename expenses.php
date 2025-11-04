@@ -873,16 +873,6 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
         <?= error('sender_id') ?>
       </div>
     </div>
-
-    <!-- Submit Button -->
-    <div class="row mt-3">
-      <div class="col text-center">
-        <button type="submit" name="search" class="btn btn-primary px-4">
-          <i class="fa-solid fa-search me-2"></i>بحث المصروفات
-        </button>
-      </div>
-    </div>
-
   </div>
 </form>
 
