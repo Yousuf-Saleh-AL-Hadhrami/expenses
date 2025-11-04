@@ -29,7 +29,7 @@ if ($do == 'Manage') {
     $offset = ($page - 1) * $perPage;
 
     // Get filter values
-    $filter_id = isset($_GET['loan_id']) ? trim($_GET['loan_id']) : '';
+    $filter_money = isset($_GET['money']) ? trim($_GET['money']) : '';
     $filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
     $filter_month = isset($_GET['month']) ? trim($_GET['month']) : '';
     $filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
@@ -41,9 +41,9 @@ if ($do == 'Manage') {
     $where = [];
     $params = [];
 
-    if ($filter_id !== '') {
-        $where[] = "loans.id = ?";
-        $params[] = $filter_id;
+    if ($filter_money !== '') {
+        $where[] = "loans.money_lent = ?";
+        $params[] = $filter_money;
     }
     if ($filter_fyear !== '') {
         $where[] = "YEAR(loans.date_taken) = ?";
@@ -202,8 +202,8 @@ $countQuery = "
 
 
                 <div class="col-md-2">
-                    <label class="form-label fw-bold">رقم السلفة</label>
-                    <input type="number" name="loan_id" class="form-control" value="<?= htmlspecialchars($filter_id) ?>">
+                    <label class="form-label fw-bold">المبلغ</label>
+                    <input type="number" name="money" class="form-control" value="<?= htmlspecialchars($filter_money) ?>">
                 </div>
 
                 <div class="col-md-2">
