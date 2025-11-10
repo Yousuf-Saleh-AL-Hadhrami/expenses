@@ -68,7 +68,7 @@ if (isset($_POST['itemName']) && !empty($_POST['itemName'])) {
 if(isset($_POST['bdetails']) && ! empty($_POST['bdetails'])){
 
    $bnumber = $_POST['bdetails'];
-   $bname =   "%".$_POST['bdetails']."%";
+   $bname =   $_POST['bdetails']."%";
    $phone =   $_POST['bdetails'];
 
     $sql = " SELECT * FROM beneficiaries WHERE beneficiary_number = :bnumber OR full_name LIKE :fullname OR phone = :phone";
@@ -82,82 +82,79 @@ if($stmt->rowCount() > 0){
 
      $res = $stmt->fetchAll(); ?>
 
-<div class="table-responsive filtered_devices">
-<table class="table-bordered table-striped text-center users-table">
-  <tr>
-    <th>م</th>
-    <th>رقم المستفيد</th>
-    <th>إسم المستفيد</th>
-    <th>الهاتف</th>
-    <th>الملاحظات</th>
-    <th>تاريخ آخر تعديل</th>
-    <th>قام بالتعديل</th>
-    <th>العمليات</th>
-  </tr>
 <?php
-$x = 1;
 
-foreach($res as $arr){
-echo "<tr>";
-echo "<td>$x</td>";
-echo "<td>$arr[beneficiary_number]</td>";
-echo "<td>$arr[full_name]</td>";
-echo "<td>$arr[phone]</td>";
-echo "<td class='message-cell' title='$arr[note]'>$arr[note]</td>";
-echo "<td>";
-if($arr['updated_at'] == NULL){
+if (!empty($res)) {
+?>
+<div class="card shadow-sm">
+  <div class="card-header bg-primary text-white fw-bold">
+    <i class="fa-solid fa-table me-2"></i>
+    <?php echo isset($_POST['bdetails']) ? "نتائج البحث" : "قائمة المستفيدين"; ?>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover text-center align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>رقم المستفيد</th>
+            <th>إسم المستفيد</th>
+            <th>رقم السجل التجاري</th>
+            <th>الهاتف</th>
+            <th>الملاحظات</th>
+            <th>تاريخ آخر تعديل</th>
+            <th>قام بالتعديل</th>
+            <th>العمليات</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php
+          $x = 1;
+          foreach ($res as $arr) {
+            echo "<tr>";
+            echo "<td>{$x}</td>";
+            echo "<td><span class='badge bg-secondary'>{$arr['beneficiary_number']}</span></td>";
+            echo "<td>{$arr['full_name']}</td>";
+            echo "<td>" . ($arr['rnumber'] ?: '-') . "</td>";
+            echo "<td>" . ($arr['phone'] ?: '-') . "</td>";
+            echo "<td class='message-cell' title='{$arr['note']}'>" . ($arr['note'] ?: '-') . "</td>";
+            echo "<td>";
+            echo $arr['updated_at'] ? "<span class='text-primary'>" . print_my_date($arr['updated_at']) . "</span>" : "<span class='text-muted'>لا يوجد</span>";
+            echo "</td>";
+            echo "<td>";
+            echo $arr['updated_by'] ? "<span class='text-secondary'>" . staff_name($pdo, $arr['updated_by']) . "</span>" : "<span class='text-muted'>لا يوجد</span>";
+            echo "</td>";
+            echo "<td>";
+            echo "<div class='btn-group btn-group-sm'>";
+            echo "<a class='btn btn-outline-success' href='beneficiaries.php?do=ViewBeneficiary&id={$arr['id']}' title='عرض تفاصيل المستفيد'><i class='fa fa-eye'></i></a>";
+            echo "<a class='btn btn-outline-info' href='beneficiaries.php?do=AddItems&id={$arr['id']}' title='تخصيص بنود'><i class='fa fa-plus'></i></a>";
+            echo "<a class='btn btn-outline-primary' href='beneficiaries.php?do=EditBeneficiary&id={$arr['id']}' title='تعديل'><i class='fa fa-edit'></i></a>";
+            if ($_SESSION['role'] == 1) {
+              echo "<a class='btn btn-outline-danger confirm' href='beneficiaries.php?do=DeleteBeneficiary&id={$arr['id']}' title='حذف'><i class='fa fa-trash'></i></a>";
+            }
+            echo "</div>";
+            echo "</td>";
+            echo "</tr>";
+            $x++;
+          }
+          ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-    echo "لا يوجد";
-
+<?php
 } else {
-     
-  echo print_my_date($arr['updated_at']);
-} 
-echo"</td>";
-echo "<td>";
-
-if($arr['updated_by'] == NULL){
-
-  echo "لا يوجد";
-
-} else {
-
-echo staff_name($pdo , $arr['updated_by']);
-
+  // لا توجد نتائج
+  echo '<div class="container mt-3">';
+  echo '<div class="alert alert-danger mt-2">';
+  echo isset($_POST['bdetails']) ? 'لا توجد نتائج تطابق بحثك' : 'لا يوجد مستفيديون';
+  echo '</div></div>';
+}
 }
 
-echo "</td>";
-echo "<td>";
-echo "<a  class='btn btn-success btn-sm' href='beneficiaries.php?do=ViewBeneficiary&id=".$arr['id']."' title='عرض تفاصيل المستفيد '><i class='fa fa-eye ms-2'> &nbsp;</i></a>";
-
-echo "<a  class='btn btn-info btn-sm' href='beneficiaries.php?do=AddItems&id=".$arr['id']."' title='تخصيص بنود'><i class='fa fa-plus ms-2'> &nbsp;</i></a>";
-
-echo "<a  class='btn btn-primary btn-sm'   href='beneficiaries.php?do=EditBeneficiary&id=".$arr['id']."' title='تعديل'><i class='fa fa-edit ms-2'> &nbsp;</i></a>";
-if($_SESSION['role'] == 1){
-echo "<a class='btn btn-danger btn-sm confirm' href='beneficiaries.php?do=DeleteBeneficiary&id=".$arr['id']."' title='حذف'><i class='fa fa-trash ms-2'>&nbsp;</i></a>";
 }
-echo "</td>";
-echo"</tr>";
-
-$x++;
-
-} 
-
-echo "</table>";
-echo "</div>";
-
-} else {
-
-echo '<div class="container mt-3">';
-echo '<div class="alert alert-danger mt-2">لا توجد نتائج تطابق بحثك</div>';
-echo '</div>';
-}
-
-echo "</div>";
-}
-  
-
-
 // Fetch Items According to the Beneficary_type
 
 
