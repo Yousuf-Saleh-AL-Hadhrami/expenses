@@ -37,6 +37,11 @@ if ($do == 'Manage') {
     $filter_applicant_name = isset($_GET['applicant_name']) ? trim($_GET['applicant_name']) : '';
 
 
+$filter_money = normalizeDigits($filter_money);
+$filter_fyear = normalizeDigits($filter_fyear);
+$filter_month = normalizeDigits($filter_month);
+
+
     // Build WHERE clause for filters
     $where = [];
     $params = [];
