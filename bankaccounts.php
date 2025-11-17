@@ -90,6 +90,16 @@ if ($do == 'Manage') {
             </div>
         </div>
 
+        <!-- Excel Export Button -->
+        <div class="card shadow-sm mt-3">
+            <div class="card-body">
+                <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel('accountsTable')">
+                    <i class="fas fa-file-excel"></i> تصدير إلى إكسل
+                </button>
+            </div>
+        </div>
+
+
         <!-- جدول النتائج -->
         <div class="card shadow-sm mt-3">
             <div class="card-body p-0">
