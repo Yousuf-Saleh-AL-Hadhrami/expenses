@@ -1,79 +1,127 @@
 <?php
-require './includes/dbconnect.php'; // الاتصال بقاعدة البيانات
+require './includes/dbconnect.php';
 
-$filter_school_arabic = $_POST['school_name_arabic'] ?? '';
+$filter_school_arabic  = $_POST['school_name_arabic'] ?? '';
 $filter_school_english = $_POST['school_name_english'] ?? '';
-$filter_account = $_POST['account'] ?? '';
-$filter_swift = $_POST['swift_code'] ?? '';
-$filter_bank = $_POST['bank_id'] ?? '';
+$filter_account        = $_POST['account'] ?? '';
+$filter_swift          = $_POST['swift_code'] ?? '';
+$filter_bank           = $_POST['bank_id'] ?? '';
 
-$where = [];
+$where  = [];
 $params = [];
 
-// البحث بأكثر من اسم مدرسة بالعربية (يبدأ من الحرف الأول)
-if ($filter_school_arabic !== '') {
-    // تقسيم على الشرطة فقط
-    $names = preg_split('/-+/', trim($filter_school_arabic));
-    $subConditions = [];
-    foreach ($names as $name) {
-        $name = trim($name);
-        if ($name !== '') {
+// الترتيب الافتراضي (عند عدم البحث)
+$orderBy = "ORDER BY a.applicant_name ASC";
+
+// -----------------------------
+// البحث باسم المدرسة العربية
+// -----------------------------
+if (!empty($filter_school_arabic)) {
+
+    $rawNames = preg_split('/-+/', trim($filter_school_arabic));
+    $names = array_values(array_filter(array_map('trim', $rawNames)));
+
+    if (!empty($names)) {
+
+        $subConditions = [];
+        $orderCases = [];
+        $priority = 1;
+
+        foreach ($names as $name) {
+
+            // WHERE باستخدام LIKE
             $subConditions[] = "a.applicant_name LIKE ?";
-            $params[] = "$name%"; // يبدأ من الحرف الأول
+            $params[] = "%$name%";
+
+            // ORDER BY بدون placeholders (مهم جدًا)
+            $safeName = $pdo->quote("%$name%");
+            $orderCases[] = "WHEN a.applicant_name LIKE $safeName THEN $priority";
+
+            $priority++;
         }
-    }
-    if (!empty($subConditions)) {
+
         $where[] = '(' . implode(' OR ', $subConditions) . ')';
+
+        // الترتيب حسب تسلسل البحث فقط
+        $orderBy = "ORDER BY CASE "
+                 . implode(' ', $orderCases)
+                 . " ELSE 999 END";
     }
 }
 
-// البحث بأكثر من اسم مدرسة بالإنجليزية (يبدأ من الحرف الأول)
-if ($filter_school_english !== '') {
-    $namesEng = preg_split('/-+/', trim($filter_school_english));
-    $subConditionsEng = [];
-    foreach ($namesEng as $name) {
-        $name = trim($name);
-        if ($name !== '') {
+
+// -----------------------------
+// البحث باسم المدرسة الإنجليزية
+// -----------------------------
+if (!empty($filter_school_english)) {
+
+    $rawNamesEng = preg_split('/-+/', trim($filter_school_english));
+    $namesEng = array_filter(array_map('trim', $rawNamesEng), fn($v) => $v !== '');
+
+    if (!empty($namesEng)) {
+        $subConditionsEng = [];
+        foreach ($namesEng as $name) {
             $subConditionsEng[] = "ba.school_name LIKE ?";
             $params[] = "$name%";
         }
-    }
-    if (!empty($subConditionsEng)) {
         $where[] = '(' . implode(' OR ', $subConditionsEng) . ')';
     }
 }
 
+// -----------------------------
 // البحث برقم الحساب
-if ($filter_account !== '') {
+// -----------------------------
+if (!empty($filter_account)) {
     $where[] = "ba.account LIKE ?";
     $params[] = "%$filter_account%";
 }
 
+// -----------------------------
 // البحث برمز السويفت
-if ($filter_swift !== '') {
+// -----------------------------
+if (!empty($filter_swift)) {
     $where[] = "ba.swift_code LIKE ?";
     $params[] = "%$filter_swift%";
 }
 
+// -----------------------------
 // البحث بالبنك
-if ($filter_bank !== '') {
+// -----------------------------
+if (!empty($filter_bank)) {
     $where[] = "b.id = ?";
     $params[] = $filter_bank;
 }
 
+// -----------------------------
+// بناء WHERE
+// -----------------------------
 $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
-$query = "SELECT ba.id, ba.account, ba.swift_code, ba.school_name, b.bank_name, a.applicant_name
-          FROM bank_accounts ba
-          LEFT JOIN banks b ON ba.bank_id = b.id
-          LEFT JOIN applicants a ON ba.applicant_id = a.id
-          $whereClause
-          ORDER BY a.applicant_name ASC";
+// -----------------------------
+// الاستعلام النهائي
+// -----------------------------
+$query = "
+    SELECT
+        ba.id,
+        ba.account,
+        ba.swift_code,
+        ba.school_name,
+        b.bank_name,
+        a.applicant_name
+    FROM bank_accounts ba
+    LEFT JOIN banks b ON ba.bank_id = b.id
+    LEFT JOIN applicants a ON ba.applicant_id = a.id
+    $whereClause
+    $orderBy
+";
 
 $stmt = $pdo->prepare($query);
 $stmt->execute($params);
 $accounts = $stmt->fetchAll();
 
+// -----------------------------
+// عرض النتائج
+// -----------------------------
 if (empty($accounts)) {
     echo "<tr><td colspan='7' class='text-center text-danger'>لا توجد نتائج مطابقة</td></tr>";
 } else {

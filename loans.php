@@ -208,7 +208,7 @@ $countQuery = "
 
                 <div class="col-md-2">
                     <label class="form-label fw-bold">المبلغ</label>
-                    <input type="number" name="money" class="form-control" value="<?= htmlspecialchars($filter_money) ?>">
+                    <input type="text" name="money" class="form-control" value="<?= htmlspecialchars($filter_money) ?>">
                 </div>
 
                 <div class="col-md-2">

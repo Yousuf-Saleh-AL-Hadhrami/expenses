@@ -369,13 +369,37 @@ elseif ($do == 'Edit') {
 // Add Excel export function
 ?>
 <script>
+    // function exportToExcel(tableID) {
+    //     var table = document.getElementById(tableID);
+    //     var wb = XLSX.utils.table_to_book(table, {
+    //         sheet: "الحسابات البنكية"
+    //     });
+    //     XLSX.writeFile(wb, 'bank_accounts.xlsx');
+    // }
+
     function exportToExcel(tableID) {
-        var table = document.getElementById(tableID);
-        var wb = XLSX.utils.table_to_book(table, {
-            sheet: "الحسابات البنكية"
-        });
-        XLSX.writeFile(wb, 'bank_accounts.xlsx');
+    var table = document.getElementById(tableID);
+
+    var wb = XLSX.utils.table_to_book(table, {
+        sheet: "الحسابات البنكية",
+        raw: true   // مهم جدًا
+    });
+
+    var ws = wb.Sheets["الحسابات البنكية"];
+
+    // افترض أن رقم الحساب هو العمود F
+    var range = XLSX.utils.decode_range(ws['!ref']);
+
+    for (var R = range.s.r + 1; R <= range.e.r; ++R) {
+        var cellAddress = XLSX.utils.encode_cell({ r: R, c: 5 }); // العمود السادس
+        if (ws[cellAddress]) {
+            ws[cellAddress].t = 's'; // تحويل إلى نص
+        }
     }
+
+    XLSX.writeFile(wb, 'bank_accounts.xlsx');
+}
+
 </script>
 
 <?php
