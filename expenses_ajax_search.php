@@ -2,18 +2,24 @@
 
 include "./includes/dbconnect.php";
 
-if (
-    isset($_POST['year'])       && isset($_POST['month'])
-    && isset($_POST['etype'])   && isset($_POST['computer'])
-    && isset($_POST['bond'])    && isset($_POST['money'])
-    && isset($_POST['bonds'])   && isset($_POST['reason'])
-    && isset($_POST['random_bonds'])
-) {
+// Handle total calculation request
+if (isset($_POST['action']) && $_POST['action'] == 'get_total' && isset($_POST['year'])) {
+    $year = intval($_POST['year']);
+    $stmt = $pdo->prepare("SELECT SUM(money_expensed) AS total FROM expenses WHERE fyear = :year AND created_at IS NOT NULL");
+    $stmt->bindParam(':year', $year, PDO::PARAM_INT);
+    $stmt->execute();
+    $result = $stmt->fetch();
+    echo json_encode(['total' => $result['total'] ?? 0]);
+    exit;
+}
+
+// Check if year is set (required)
+if (isset($_POST['year'])) {
 
     $year =       isset($_POST['year'])     && !empty($_POST['year'])  ? $_POST['year']  : "";
     $month =      isset($_POST['month'])    && !empty($_POST['month']) ? $_POST['month'] : "";
     $etype =      isset($_POST['etype'])    && !empty($_POST['etype']) ? $_POST['etype'] : "";
-    $computer =   isset($_POST['computer'])    && !empty($_POST['computer']) ? $_POST['computer'] : "";
+    $computer =   isset($_POST['computer']) && !empty($_POST['computer']) ? $_POST['computer'] : "";
     $bond =       isset($_POST['bond'])     && !empty($_POST['bond'])  ? $_POST['bond'] : "";
     $money =      isset($_POST['money'])    && !empty($_POST['money']) ? $_POST['money'] : "";
     $fullname =   isset($_POST['fullname']) && !empty($_POST['fullname']) ? $_POST['fullname'] : "";
@@ -28,9 +34,11 @@ if (
     $sql = " SELECT 
     expenses.*,
     beneficiaries.full_name,
+    items.item_name,
     CONCAT(staffs.fname, ' ', staffs.tname) as staff_name
     FROM expenses 
     LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+    LEFT JOIN items ON items.id = expenses.itemid
     LEFT JOIN staffs ON staffs.staff_id = expenses.created_by
     WHERE expenses.created_at IS NOT NULL";
 
@@ -76,7 +84,7 @@ if (
         $sql .= " AND expenses.note LIKE :reason";
     }
 
-     if (!empty($_POST['sender_id'])) {
+    if (!empty($_POST['sender_id'])) {
 
         $sql .= " AND expenses.created_by = :created_by";
     }
@@ -153,7 +161,7 @@ if (
         $stmt->bindParam(":fullname", $fullname, PDO::PARAM_STR);
     }
 
-      if (!empty($_POST['sender_id'])) {
+    if (!empty($_POST['sender_id'])) {
         $stmt->bindParam(":created_by", $senderId);
     }
 

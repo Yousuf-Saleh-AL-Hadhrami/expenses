@@ -701,11 +701,11 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                       </div>
 
                       <div class="card-footer text-center mt-4">
-                        
+
                         <button type="submit" name="save" class="btn btn-primary">
                           <i class="fas fa-save me-1"></i>حفظ السند
                         </button>
-                       
+
                       </div>
                     </div>
                   </div>
@@ -751,130 +751,139 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
       </div>
     </div>
 
- <form action="" method="POST" class="card">
-  <div class="card-header bg-primary text-white fw-bold">
-    <i class="fas fa-search"></i> بحث المصروفات
-  </div>
-
-  <div class="card-body">
-
-    <!-- Row 1: Year / Month / Expense Type -->
-    <div class="row mb-1 align-items-center">
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">السنة المالية</label>
-        <select name="year" id="year" class="form-select">
-          <?php
-          for ($x = date("Y"); $x >= date("Y") - 3; $x--) {
-            $selected = (isset($_POST['year']) && $_POST['year'] == $x) ? 'selected' : '';
-            echo "<option value='$x' $selected>$x</option>";
-          }
-          ?>
-        </select>
+    <form action="" method="POST" class="card">
+      <div class="card-header bg-primary text-white fw-bold">
+        <i class="fas fa-search"></i> بحث المصروفات
       </div>
 
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">الشهر</label>
-        <select name="month" id="month" class="form-select">
-          <option value="">---</option>
-          <?php
-          $months = [
-            1 => "يناير", 2 => "فبراير", 3 => "مارس", 4 => "إبريل",
-            5 => "مايو", 6 => "يونيو", 7 => "يوليو", 8 => "أغسطس",
-            9 => "سبتمبر", 10 => "أكتوبر", 11 => "نوفمبر", 12 => "ديسمبر"
-          ];
-          foreach ($months as $key => $value) {
-            $selected = (isset($_POST['month']) && $_POST['month'] == $key) ? 'selected' : '';
-            echo "<option value='$key' $selected>[ $key ] - $value</option>";
-          }
-          ?>
-        </select>
-      </div>
+      <div class="card-body">
 
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">البند</label>
-        <select name="expense_type" id="expense_type" class="form-select">
-          <option value="">---</option>
-          <?php
-          $stmt = $pdo->prepare("SELECT * FROM items");
-          $stmt->execute();
-          while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $selected = (isset($_POST['expense_type']) && $_POST['expense_type'] == $row['id']) ? 'selected' : '';
-            echo "<option value='{$row['id']}' $selected>{$row['item_name']}</option>";
-          }
-          ?>
-        </select>
-      </div>
-    </div>
+        <!-- Row 1: Year / Month / Expense Type -->
+        <div class="row mb-1 align-items-center">
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">السنة المالية</label>
+            <select name="year" id="year" class="form-select">
+              <?php
+              for ($x = date("Y"); $x >= date("Y") - 3; $x--) {
+                $selected = (isset($_POST['year']) && $_POST['year'] == $x) ? 'selected' : '';
+                echo "<option value='$x' $selected>$x</option>";
+              }
+              ?>
+            </select>
+          </div>
 
-    <!-- Row 2: Computer / Bond / Money -->
-    <div class="row mb-1 align-items-center">
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">رقم الحاسب</label>
-        <input type="text" name="computer" id="computer" class="form-control" autocomplete="off"
-          placeholder="رقم الحاسب الآلي..." value="<?= $_POST['computer'] ?? '' ?>">
-      </div>
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">الشهر</label>
+            <select name="month" id="month" class="form-select">
+              <option value="">---</option>
+              <?php
+              $months = [
+                1 => "يناير",
+                2 => "فبراير",
+                3 => "مارس",
+                4 => "إبريل",
+                5 => "مايو",
+                6 => "يونيو",
+                7 => "يوليو",
+                8 => "أغسطس",
+                9 => "سبتمبر",
+                10 => "أكتوبر",
+                11 => "نوفمبر",
+                12 => "ديسمبر"
+              ];
+              foreach ($months as $key => $value) {
+                $selected = (isset($_POST['month']) && $_POST['month'] == $key) ? 'selected' : '';
+                echo "<option value='$key' $selected>[ $key ] - $value</option>";
+              }
+              ?>
+            </select>
+          </div>
 
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">رقم السند</label>
-        <input type="text" name="bond" id="bond" class="form-control" autocomplete="off"
-          placeholder="بحث برقم سند واحد" value="<?= $_POST['bond'] ?? '' ?>">
-      </div>
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">البند</label>
+            <select name="expense_type" id="expense_type" class="form-select">
+              <option value="">---</option>
+              <?php
+              $stmt = $pdo->prepare("SELECT * FROM items");
+              $stmt->execute();
+              while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $selected = (isset($_POST['expense_type']) && $_POST['expense_type'] == $row['id']) ? 'selected' : '';
+                echo "<option value='{$row['id']}' $selected>{$row['item_name']}</option>";
+              }
+              ?>
+            </select>
+          </div>
+        </div>
 
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">المبلغ</label>
-        <input type="text" name="money" id="money" class="form-control"
-          placeholder="قيمة المبلغ..." value="<?= $_POST['money'] ?? '' ?>">
-      </div>
-    </div>
+        <!-- Row 2: Computer / Bond / Money -->
+        <div class="row mb-1 align-items-center">
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">رقم الحاسب</label>
+            <input type="text" name="computer" id="computer" class="form-control" autocomplete="off"
+              placeholder="رقم الحاسب الآلي..." value="<?= $_POST['computer'] ?? '' ?>">
+          </div>
 
-    <!-- Row 3: Beneficiary / Sequential Bonds / Reason -->
-    <div class="row mb-1 align-items-center">
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">المستفيد</label>
-        <input type="text" name="fullname" id="fullname" class="form-control" autocomplete="off"
-          placeholder="البحث بالإسم..." value="<?= $_POST['fullname'] ?? '' ?>">
-      </div>
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">رقم السند</label>
+            <input type="text" name="bond" id="bond" class="form-control" autocomplete="off"
+              placeholder="بحث برقم سند واحد" value="<?= $_POST['bond'] ?? '' ?>">
+          </div>
 
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">أرقام سندات متسلسلة</label>
-        <textarea name="bonds" id="bonds" cols="30" rows="2" class="form-control"
-          placeholder="بحث مجموعة سندات بالتسلسل... مثال: 1-10"><?= $_POST['bonds'] ?? '' ?></textarea>
-      </div>
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">المبلغ</label>
+            <input type="text" name="money" id="money" class="form-control"
+              placeholder="قيمة المبلغ..." value="<?= $_POST['money'] ?? '' ?>">
+          </div>
+        </div>
 
-      <div class="col-lg-4 col-md-6 mb-1">
-        <label class="form-label fw-bold">بيان السند</label>
-        <textarea name="reason" id="reason" cols="30" rows="2" class="form-control"
-          placeholder="بيان السند"><?= $_POST['reason'] ?? '' ?></textarea>
-      </div>
-    </div>
+        <!-- Row 3: Beneficiary / Sequential Bonds / Reason -->
+        <div class="row mb-1 align-items-center">
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">المستفيد</label>
+            <input type="text" name="fullname" id="fullname" class="form-control" autocomplete="off"
+              placeholder="البحث بالإسم..." value="<?= $_POST['fullname'] ?? '' ?>">
+          </div>
 
-    <!-- Row 4: Random Bonds / Sender -->
-    <div class="row mb-1 align-items-center">
-      <div class="col-lg-6 col-md-6 mb-1">
-        <label class="form-label fw-bold">أرقام سندات عشوائية</label>
-        <textarea name="random_bonds" id="random_bonds" cols="30" rows="2"
-          class="form-control"
-          placeholder="بحث مجموعة سندات عشوائية... مثال: 1-15-20"><?= $_POST['random_bonds'] ?? '' ?></textarea>
-      </div>
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">أرقام سندات متسلسلة</label>
+            <textarea name="bonds" id="bonds" cols="30" rows="2" class="form-control"
+              placeholder="بحث مجموعة سندات بالتسلسل... مثال: 1-10"><?= $_POST['bonds'] ?? '' ?></textarea>
+          </div>
 
-      <div class="col-lg-6 col-md-6 mb-1">
-        <label class="form-label fw-bold">قام بالتصدير</label>
-        <select name="sender_id" id="sender_id" class="form-select">
-          <option value="">اختر المصدر...</option>
-          <?php
-          $stmt = $pdo->prepare("SELECT staff_id, CONCAT(fname, ' ', sname, ' ', lname, ' ', tname) AS full_name FROM staffs ORDER BY full_name ASC");
-          $stmt->execute();
-          while ($res = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $selected = (isset($_POST['sender_id']) && $_POST['sender_id'] == $res['staff_id']) ? 'selected' : '';
-            echo "<option value='{$res['staff_id']}' $selected>{$res['full_name']}</option>";
-          }
-          ?>
-        </select>
-        <?= error('sender_id') ?>
+          <div class="col-lg-4 col-md-6 mb-1">
+            <label class="form-label fw-bold">بيان السند</label>
+            <textarea name="reason" id="reason" cols="30" rows="2" class="form-control"
+              placeholder="بيان السند"><?= $_POST['reason'] ?? '' ?></textarea>
+          </div>
+        </div>
+
+        <!-- Row 4: Random Bonds / Sender -->
+        <div class="row mb-1 align-items-center">
+          <div class="col-lg-6 col-md-6 mb-1">
+            <label class="form-label fw-bold">أرقام سندات عشوائية</label>
+            <textarea name="random_bonds" id="random_bonds" cols="30" rows="2"
+              class="form-control"
+              placeholder="بحث مجموعة سندات عشوائية... مثال: 1-15-20"><?= $_POST['random_bonds'] ?? '' ?></textarea>
+          </div>
+
+          <div class="col-lg-6 col-md-6 mb-1">
+            <label class="form-label fw-bold">قام بالتصدير</label>
+            <select name="sender_id" id="sender_id" class="form-select">
+              <option value="">اختر المصدر...</option>
+              <?php
+              $stmt = $pdo->prepare("SELECT staff_id, CONCAT(fname, ' ', sname, ' ', lname, ' ', tname) AS full_name FROM staffs ORDER BY full_name ASC");
+              $stmt->execute();
+              while ($res = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $selected = (isset($_POST['sender_id']) && $_POST['sender_id'] == $res['staff_id']) ? 'selected' : '';
+                echo "<option value='{$res['staff_id']}' $selected>{$res['full_name']}</option>";
+              }
+              ?>
+            </select>
+            <?= error('sender_id') ?>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
-</form>
+    </form>
 
 
     <div class="container">
@@ -884,95 +893,21 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
           <i class="fas fa-table"></i> نتائج البحث
         </div>
         <div class="card-body">
-          <?php
-            $page = isset($_GET['page']) ? (int)$_page : 1;
-            $recordsPerPage = 300;
-
-            // Calculate the OFFSET based on the current page and records per page.
-            $offset = ($page - 1) * $recordsPerPage;
-
-            // Only get current year's expenses on initial load
-            $sql = "SELECT * FROM expenses 
-                   WHERE created_at IS NOT NULL 
-                   AND fyear = YEAR(CURRENT_DATE())
-                   ORDER BY id DESC";
-
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute();
-            $results = $stmt->fetchAll();
-
-            if ($stmt->rowCount() === 0) {
-
-              echo "<div class ='alert alert-danger'>لا يوجد لديك مصروفات لهذا العام </div>";
-            } else { ?>
-
-        </div>
-
-        <div class="container">
-
           <div id="show_expenses">
-            <div class="mb-3">
-              <button type="button" id="button1" onclick="exportExpenses();" class="btn btn-success btn-sm">
-                <i class="fas fa-file-excel"></i> تصدير لملف إكسل
-              </button>
-            </div>
-            <div class="table-responsive" id="table-resposive">
-              <table class="table table-hover table-striped table-bordered text-center" id="table1">
-                <tr>
-                  <th>م</th>
-                  <th>رقم السند</th>
-                  <th>رقم الحاسب</th>
-                  <th>تاريخ الإعداد</th>
-                  <th>المستفيد</th>
-                  <th>البند</th>
-                  <th>المبلغ</th>
-                  <th>بيان السند</th>
-                  <th>الموظف المعتمد</th>
-                  </th>
-                </tr>
-                <?php
-                $x = 1;
-                foreach ($results as $rows) {
-
-                  echo "<tr class='bonds' style='vertical-align:middle;'>";
-                  echo "<td> $x </td>";
-                  echo "<td> $rows[id]  </td>";
-                  echo "<td style='width:140px;'>";
-                  if ($rows['computer_id'] == " ") {
-                    echo " ";
-                  } else {
-                    echo $rows['computer_id'];
-                  }
-                  "</td>";
-                  echo "<td style='width:140px;'>" . printGoodDate($rows['created_at']) . "</td>";
-
-                  echo "<td style='width:120px;'>";
-                  echo getBenificiary($pdo, $rows['beneficiary_id']);
-                  echo "</td>";
-
-                  echo "<td style=' width: 350px; mso-number-format:\@'>" . $rows['reason'] . "</td>";
-
-                  echo "<td style='width:150px;'> $rows[money_expensed] </td>";
-
-
-                  echo "<td style='width:140px;'> $rows[note]  </td>";
-
-                  echo "<td style='width:120px;'>";
-                  echo staff_name($pdo, $rows['created_by']);
-                  echo "</td>";
-
-                  echo "</tr>";
-                  $x++;
-                }
-                ?>
-              </table>
-            </div>
+            <!-- AJAX will load the table here -->
           </div>
         </div>
       </div>
+    </div>
 
-    <?php
-            }
+    <script>
+      // Load expenses on page load
+      $(document).ready(function() {
+        expenses_ajax_search();
+      });
+    </script>
+
+  <?php
           } elseif ($do == "EditRealExpense") {
 
             if ($_SERVER['REQUEST_METHOD'] === "POST") {
@@ -1324,7 +1259,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
             echo '<h5 class="main-items-heading text-center mt-2">تعديل بيانات الصرف للسند رقم  [  <span class="text-danger">' .  $id . ' </span> ]  </h5>';
 
-    ?>
+  ?>
 
     <form action="<?php $_SERVER['PHP_SELF'] ?>" method="POST" class="form-expenses">
       <div class="content">
@@ -1967,45 +1902,45 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
 
 <?php
-}elseif ($do == "EmptyExpense") {
+          } elseif ($do == "EmptyExpense") {
 
-    // === 1️⃣ Get and validate inputs ===
-    $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-    $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
+            // === 1️⃣ Get and validate inputs ===
+            $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+            $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
 
-    if ($id <= 0) {
-        echo "<div class='container mt-3'>
+            if ($id <= 0) {
+              echo "<div class='container mt-3'>
                 <div class='alert alert-danger'>رقم السند غير موجود</div>
                 <div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>
               </div>";
-        header("refresh:3; url=bonds.php?do=Bonds");
-        exit;
-    }
+              header("refresh:3; url=bonds.php?do=Bonds");
+              exit;
+            }
 
-    // === 2️⃣ Check if expense exists ===
-    $stmt = $pdo->prepare("SELECT * FROM expenses WHERE id = :id AND fyear = :fyear");
-    $stmt->execute([':id' => $id, ':fyear' => $fyear]);
+            // === 2️⃣ Check if expense exists ===
+            $stmt = $pdo->prepare("SELECT * FROM expenses WHERE id = :id AND fyear = :fyear");
+            $stmt->execute([':id' => $id, ':fyear' => $fyear]);
 
-    if ($stmt->rowCount() === 0) {
-        echo "<div class='container mt-3'>
+            if ($stmt->rowCount() === 0) {
+              echo "<div class='container mt-3'>
                 <div class='alert alert-danger'>لا توجد بيانات سند بهذا الرقم: " . htmlspecialchars($id) . "</div>
                 <div class='alert alert-info'>سيتم تحويلك لصفحة السندات</div>
               </div>";
-        header("refresh:3; url=bonds.php?do=Bonds");
-        exit;
-    }
+              header("refresh:3; url=bonds.php?do=Bonds");
+              exit;
+            }
 
-    // === 3️⃣ Prepare update operation ===
-    try {
-        $pdo->beginTransaction();
+            // === 3️⃣ Prepare update operation ===
+            try {
+              $pdo->beginTransaction();
 
-        $null = NULL;
-        $completed = 0;
-        $is_booked = 1;
-        $booked_by = $_SESSION['username'] ?? 'system';
+              $null = NULL;
+              $completed = 0;
+              $is_booked = 1;
+              $booked_by = $_SESSION['username'] ?? 'system';
 
-        // Empty the expense record (set most fields to NULL)
-        $updateSQL = "
+              // Empty the expense record (set most fields to NULL)
+              $updateSQL = "
             UPDATE expenses SET
                 fmonth          = :null,
                 beneficiary_type= :null,
@@ -2031,41 +1966,40 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
             WHERE id = :id AND fyear = :fyear
         ";
 
-        $updateStmt = $pdo->prepare($updateSQL);
-        $updateStmt->execute([
-            ':null'          => $null,
-            ':is_completed'  => $completed,
-            ':is_booked'     => $is_booked,
-            ':booked_by'     => $booked_by,
-            ':id'            => $id,
-            ':fyear'         => $fyear
-        ]);
+              $updateStmt = $pdo->prepare($updateSQL);
+              $updateStmt->execute([
+                ':null'          => $null,
+                ':is_completed'  => $completed,
+                ':is_booked'     => $is_booked,
+                ':booked_by'     => $booked_by,
+                ':id'            => $id,
+                ':fyear'         => $fyear
+              ]);
 
-        // === 4️⃣ Delete related requests ===
-        $deleteStmt = $pdo->prepare("DELETE FROM requests WHERE expenses_id = :expenses_id AND fyear = :fyear");
-        $deleteStmt->execute([
-            ':expenses_id' => $id,
-            ':fyear'      => $fyear
-        ]);
+              // === 4️⃣ Delete related requests ===
+              $deleteStmt = $pdo->prepare("DELETE FROM requests WHERE expenses_id = :expenses_id AND fyear = :fyear");
+              $deleteStmt->execute([
+                ':expenses_id' => $id,
+                ':fyear'      => $fyear
+              ]);
 
-        // === 5️⃣ Commit transaction ===
-        $pdo->commit();
+              // === 5️⃣ Commit transaction ===
+              $pdo->commit();
 
-        $_SESSION['success'] = "تم تفريغ بيانات السند رقم " . htmlspecialchars($id) . " وحذف الطلبات المرتبطة به بنجاح.";
-        header("Location: bonds.php?do=Bonds");
-        exit;
+              $_SESSION['success'] = "تم تفريغ بيانات السند رقم " . htmlspecialchars($id) . " وحذف الطلبات المرتبطة به بنجاح.";
+              header("Location: bonds.php?do=Bonds");
+              exit;
+            } catch (PDOException $e) {
+              // Rollback on error
+              if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+              }
 
-    } catch (PDOException $e) {
-        // Rollback on error
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-
-        $_SESSION['danger'] = "حدث خطأ أثناء تفريغ السند. السبب: " . htmlspecialchars($e->getMessage());
-        header("Location: bonds.php?do=Bonds");
-        exit;
-    }
-}
+              $_SESSION['danger'] = "حدث خطأ أثناء تفريغ السند. السبب: " . htmlspecialchars($e->getMessage());
+              header("Location: bonds.php?do=Bonds");
+              exit;
+            }
+          }
 
 
 

@@ -126,7 +126,12 @@ $(function () {
 
 // Ajax Search to fetch the beneficiary Id AND number In expenses Page
 $(document).ready(function () {
+  // Load initial data on page load
+  expenses_ajax_search();
+  updateExpensesTotal();
+
   $("#year").change(function () {
+    updateExpensesTotal();
     expenses_ajax_search();
   });
 
@@ -166,10 +171,30 @@ $(document).ready(function () {
     expenses_ajax_search();
   });
 
-    $("#sender_id").on("input", function () {
+  $("#sender_id").on("input", function () {
     expenses_ajax_search();
   });
 });
+
+function updateExpensesTotal() {
+  let year = $("#year").val();
+
+  $.ajax({
+    url: "expenses_ajax_search.php",
+    method: "post",
+    data: {
+      action: "get_total",
+      year: year,
+    },
+    dataType: "json",
+    cache: false,
+    success: function (response) {
+      if (response && response.total !== undefined) {
+        $("#total-search").text(response.total ? response.total : 0);
+      }
+    },
+  });
+}
 
 function expenses_ajax_search() {
   let year = $("#year").val();
@@ -198,7 +223,7 @@ function expenses_ajax_search() {
       fullname: fullname,
       reason: reason,
       random_bonds: randomBonds,
-      sender_id:senderId
+      sender_id: senderId,
     },
     dataType: "json",
     cache: false,
@@ -230,12 +255,12 @@ function expenses_ajax_search() {
 
           // Create the responsive table container
           var responsiveDiv = $(
-            '<div class="table-responsive" style="max-height: 800px; overflow: auto;">'
+            '<div class="table-responsive" id="table-resposive">'
           );
           var table = $(
-            '<table class="table table-hover table-bordered" id="table1">'
+            '<table class="table table-hover table-striped table-bordered text-center" id="table1">'
           );
-          var thead = $("<thead>");
+          var thead = $("<thead class='bg-primary text-white align-middle'>");
           var tbody = $("<tbody>");
 
           // Create the table header
@@ -254,10 +279,12 @@ function expenses_ajax_search() {
 
           // Create table rows with data
           myObject.forEach(function (item, index) {
-            var row = $('<tr class="text-center">');
+            var row = $('<tr class="bonds" style="vertical-align:middle;">');
             row.append("<td>" + (index + 1) + "</td>");
             row.append("<td>" + (item.id || "") + "</td>");
-            row.append("<td>" + (item.computer_id || "") + "</td>");
+            row.append(
+              '<td style="width:140px;">' + (item.computer_id || " ") + "</td>"
+            );
 
             const createdDate = item.created_at
               ? new Date(item.created_at)
@@ -270,17 +297,25 @@ function expenses_ajax_search() {
                 createdDate.getFullYear()
               : "";
 
+            row.append('<td style="width:140px;">' + formattedDate + "</td>");
             row.append(
-              '<td class="text-primary fw-bold">' + formattedDate + "</td>"
+              '<td style="width:120px;">' + (item.full_name || "") + "</td>"
             );
-            row.append("<td>" + (item.full_name || "") + "</td>");
-            row.append("<td>" + (item.reason || "") + "</td>");
-            row.append("<td>" + (item.money_expensed || "") + "</td>");
-            row.append("<td>" + (item.note || "") + "</td>");
             row.append(
-              '<td class="text-primary fw-bold">' +
-                (item.staff_name || "") +
+              '<td style="width:120px;">' + (item.item_name || "") + "</td>"
+            );
+            row.append(
+              '<td style="width:150px;">' +
+                (item.money_expensed || "") +
                 "</td>"
+            );
+            row.append(
+              '<td style="width: 350px; mso-number-format:@">' +
+                (item.reason || "") +
+                "</td>"
+            );
+            row.append(
+              '<td style="width:120px;">' + (item.staff_name || "") + "</td>"
             );
             tbody.append(row);
           });
@@ -476,3 +511,225 @@ $(document).ready(function () {
     }
   });
 });
+
+/*  Loans Page */
+
+// Update loans totals based on year selection
+function updateLoansTotals(fyear) {
+  $.ajax({
+    url: "loans_ajax_search.php",
+    method: "post",
+    data: {
+      action: "get_totals",
+      fyear: fyear,
+    },
+    dataType: "json",
+    cache: false,
+    success: function (response) {
+      if (response) {
+        $("#total-loans").text(response.totalLoans || 0);
+        $("#total-support").text(response.totalSupport || 0);
+        $("#total-vouchers").text(response.vouchersCount || 0);
+      }
+    },
+  });
+}
+
+// AJAX search for loans
+function loansAjaxSearch(fyear) {
+  let month = $("#month").val() || "";
+  let money = $("input[name='money']").val() || "";
+  let applicant_name = $("input[name='applicant_name']").val() || "";
+  let reason = $("input[name='reason']").val() || "";
+
+  $.ajax({
+    url: "loans_ajax_search.php",
+    method: "post",
+    data: {
+      fyear: fyear,
+      month: month,
+      money: money,
+      applicant_name: applicant_name,
+      reason: reason,
+    },
+    dataType: "json",
+    cache: false,
+    success: function (response) {
+      if (response && response.error) {
+        $("#loans_table_body").html(
+          "<tr><td colspan='17' class='text-center text-danger'>" +
+            response.error +
+            "</td></tr>"
+        );
+      } else if (response && response.data) {
+        renderLoansTable(response.data, response.replacements || {});
+      } else {
+        $("#loans_table_body").html(
+          "<tr><td colspan='17' class='text-center text-danger'>لا توجد نتائج</td></tr>"
+        );
+      }
+    },
+    error: function () {
+      $("#loans_table_body").html(
+        "<tr><td colspan='17' class='text-center text-danger'>خطأ في الاتصال بالخادم</td></tr>"
+      );
+    },
+  });
+}
+
+// Render loans table rows
+function renderLoansTable(loans, replacements) {
+  let tbody = $("#loans_table_body");
+  tbody.empty();
+
+  if (!loans || loans.length === 0) {
+    tbody.html(
+      "<tr><td colspan='17' class='text-center text-danger'>لا توجد نتائج تطابق بحثك</td></tr>"
+    );
+    return;
+  }
+
+  loans.forEach(function (loan, index) {
+    let row = $('<tr class="align-middle">');
+    row.append("<td>" + (index + 1) + "</td>");
+    row.append("<td>" + (loan.ref_no || "") + "</td>");
+    row.append("<td>" + (loan.id + "/" + loan.fyear) + "</td>");
+    row.append(
+      "<td>" +
+        (loan.date_taken
+          ? new Date(loan.date_taken).toLocaleDateString("ar-SA")
+          : "") +
+        "</td>"
+    );
+    row.append("<td>" + (loan.reason || "") + "</td>");
+    row.append("<td>" + (loan.money_lent || "") + "</td>");
+    row.append("<td>" + (loan.receiver_name || "") + "</td>");
+    row.append("<td>" + (loan.phone || "") + "</td>");
+    row.append("<td>" + (loan.applicant_name || "") + "</td>");
+    row.append("<td>" + (loan.claim_type || "") + "</td>");
+
+    // Replacements section
+    let key = loan.id + "_" + loan.fyear;
+    let repls = replacements[key] || [];
+
+    let replacement_date = "";
+    let replacement_amount = "";
+    let expense_id = "";
+
+    if (repls && repls.length > 0) {
+      replacement_date = repls
+        .map((r) => r.replacement_date + " (" + r.method + ")")
+        .join("<br>");
+      replacement_amount = repls.map((r) => r.replacement_amount).join("<br>");
+      expense_id = repls
+        .map((r) => {
+          if (r.expense_id) {
+            return (
+              '<a href="expenses.php?do=ViewExpense&id=' +
+              r.expense_id +
+              "&fyear=" +
+              r.fyear +
+              '">#' +
+              r.expense_id +
+              "</a>"
+            );
+          } else {
+            return "-";
+          }
+        })
+        .join("<br>");
+    } else {
+      replacement_date = loan.replacement_date || "";
+      replacement_amount = loan.replacement_amount || "";
+      expense_id = "-";
+    }
+
+    row.append("<td>" + replacement_date + "</td>");
+    row.append("<td>" + replacement_amount + "</td>");
+    row.append("<td>" + expense_id + "</td>");
+
+    // Voucher status
+    let voucherStatus = "";
+    if (loan.flag === "أستلمت") {
+      voucherStatus = "<span class='badge bg-success'>أستلمت</span>";
+    } else if (loan.flag === "لم تستلم") {
+      voucherStatus = "<span class='badge bg-danger'>لم تستلم</span>";
+    }
+    row.append("<td>" + voucherStatus + "</td>");
+
+    // Loan status
+    let loanStatus = "";
+    if (loan.loan_status === "مكتمل") {
+      loanStatus = "<span class='badge bg-success'>مكتمل</span>";
+    } else {
+      loanStatus = "-";
+    }
+    row.append("<td>" + loanStatus + "</td>");
+
+    // Ministry deposit status
+    let depositStatus = "";
+    if (loan.claim_type === "سلفه بسند") {
+      if (loan.credited === "تم الإيداع") {
+        depositStatus = "<span class='badge bg-success'>تم الإيداع</span>";
+      } else {
+        depositStatus = "<span class='badge bg-danger'>لم يتم الإيداع</span>";
+      }
+    } else {
+      depositStatus = "-";
+    }
+    row.append("<td>" + depositStatus + "</td>");
+
+    // Actions
+    let actions =
+      '<a href="loans.php?do=Edit&id=' +
+      loan.id +
+      '" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1" title="تعديل"></i></a> ';
+    actions +=
+      '<a href="loans.php?do=Delete&id=' +
+      loan.id +
+      "&fyear=" +
+      loan.fyear +
+      '" class="btn btn-outline-danger btn-sm" title="تفريغ بيانات السلفة" onclick="return confirm(\'هل أنت متأكد من تفريغ بيانات هذه السلفة؟\')"><i class="fa-solid fa-trash me-1"></i></a> ';
+    actions +=
+      '<a href="generate_receipt.php?id=' +
+      loan.id +
+      "&fyear=" +
+      loan.fyear +
+      '" class="btn btn-outline-success btn-sm" title="طباعة الإيصال"><i class="fa-solid fa-print me-1"></i></a> ';
+
+    // Check if replacement is needed
+    let existingTotal = 0;
+    if (repls && repls.length > 0) {
+      repls.forEach((r) => {
+        existingTotal += parseFloat(r.replacement_amount || 0);
+      });
+    }
+    let loanAmount = parseFloat(loan.money_lent || 0);
+    if (existingTotal < loanAmount) {
+      actions +=
+        '<a href="replacement.php?id=' +
+        loan.id +
+        "&fyear=" +
+        loan.fyear +
+        '" class="btn btn-outline-warning btn-sm" title="إجراء الإستعاضة"><i class="fa-solid fa-exchange-alt me-1"></i></a> ';
+    }
+
+    actions +=
+      '<a href="loans.php?do=ShowLoan&id=' +
+      loan.id +
+      "&fyear=" +
+      loan.fyear +
+      '" class="btn btn-outline-info btn-sm" title="عرض التفاصيل"><i class="fa-solid fa-eye me-1"></i></a>';
+
+    row.append("<td>" + actions + "</td>");
+    tbody.append(row);
+  });
+}
+
+/* في صفحة السلف عند تغيير السنة سأقوم بتغيير إجمالي السلف
+
+إجمالي الدعم
+
+مؤيدات الصرف 
+
+*/
