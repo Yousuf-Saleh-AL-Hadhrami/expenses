@@ -397,13 +397,25 @@ elseif ($do == 'Add') {
     $loan = [];
     $applicant_types = $pdo->query("SELECT * FROM applicant_types")->fetchAll();
 
+    /* ================= السنة المالية ================= */
+    $currentYear  = date('Y');
+    $previousYear = $currentYear - 1;
+    $currentMonth = date('m');
+
+    if ($currentMonth === '01') {
+        $years = [$previousYear, $currentYear];
+    } else {
+        $years = [$currentYear];
+    }
+    /* ================================================= */
+
     if ($_SERVER['REQUEST_METHOD'] === "POST") {
 
         $today = date('Y-m-d');
-        $fyear = date('Y');
         $errors = [];
 
-        // التحقق من المدخلات
+        // المدخلات
+        $fyear             = $_POST['fyear']             ?? $currentYear;
         $date_taken        = $_POST['date_taken']        ?? null;
         $applicant_type_id = $_POST['applicant_type_id'] ?? null;
         $applicant_id      = $_POST['applicant_id']      ?? null;
@@ -414,6 +426,12 @@ elseif ($do == 'Add') {
         $phone             = $_POST['phone']             ?? null;
         $ref_no            = $_POST['ref_no']            ?? null;
 
+        // تحقق السنة المالية
+        if (!in_array($fyear, $years)) {
+            $errors['fyear'] = "السنة المالية غير مسموحة";
+        }
+
+        // التحقق من المدخلات
         if (empty($date_taken))        $errors['date_taken'] = "تاريخ السلفة مطلوب";
         if (empty($applicant_type_id)) $errors['applicant_type_id'] = "نوع الجهة الطالبة مطلوب";
         if (empty($applicant_id))      $errors['applicant_id'] = "الجهة الطالبة مطلوبة";
@@ -425,10 +443,9 @@ elseif ($do == 'Add') {
 
         if (empty($errors)) {
             try {
-                // بدء المعاملة
                 $pdo->beginTransaction();
 
-                // حساب رقم السلفة الجديد
+                // حساب رقم السلفة حسب السنة المالية
                 $stmt = $pdo->prepare("SELECT MAX(id) FROM loans WHERE fyear = ?");
                 $stmt->execute([$fyear]);
                 $maxId = $stmt->fetchColumn();
@@ -436,9 +453,9 @@ elseif ($do == 'Add') {
 
                 // إدخال السلفة
                 $stmt = $pdo->prepare("INSERT INTO loans (
-                id, fyear, ref_no, date_taken, reason, money_lent, receiver_name, phone,
-                applicant_type_id, applicant_id, claim_type
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                    id, fyear, ref_no, date_taken, reason, money_lent,
+                    receiver_name, phone, applicant_type_id, applicant_id, claim_type
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
                 $stmt->execute([
                     $newId,
@@ -454,12 +471,13 @@ elseif ($do == 'Add') {
                     $claim_type
                 ]);
 
-                // إذا كانت المطالبة "دعم"
+                // إذا كانت المطالبة دعم
                 if ($claim_type === 'دعم') {
-                    // إدخال في جدول التعويضات
+
                     $stmt = $pdo->prepare("INSERT INTO replacements (
-                    loan_id, fyear, method, replacement_date, replacement_amount, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?)");
+                        loan_id, fyear, method, replacement_date,
+                        replacement_amount, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?)");
 
                     $stmt->execute([
                         $newId,
@@ -470,115 +488,156 @@ elseif ($do == 'Add') {
                         $today
                     ]);
 
-                    // تحديث حالة السلفة
-                    $stmt = $pdo->prepare("UPDATE loans SET loan_status = 'مكتمل' WHERE id = ? AND fyear = ?");
+                    $stmt = $pdo->prepare(
+                        "UPDATE loans SET loan_status = 'مكتمل'
+                         WHERE id = ? AND fyear = ?"
+                    );
                     $stmt->execute([$newId, $fyear]);
                 }
 
-                // إنهاء المعاملة
                 $pdo->commit();
 
-                $_SESSION['flash'] = "تم إضافة السلفة برقم: $newId للسنة المالية: $fyear";
+                $_SESSION['flash'] =
+                    "تم إضافة السلفة برقم: $newId للسنة المالية: $fyear";
+
                 header("Location: loans.php?do=Manage");
                 exit;
+
             } catch (Exception $e) {
                 $pdo->rollBack();
-                $errors['db'] = "حدث خطأ أثناء حفظ البيانات: " . $e->getMessage();
+                $errors['db'] =
+                    "حدث خطأ أثناء حفظ البيانات: " . $e->getMessage();
             }
         }
     }
-
 ?>
-    <h2 class="text-center">إضافة سلفه</h2>
 
-    <form method="POST" class="mt-4">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-primary text-white">بيانات السلفة الأساسية</div>
-            <div class="card-body row g-3">
-                <div class="col-md-4">
-                    <label>رقم المرجع (اختياري)</label>
-                    <input type="text" name="ref_no" class="form-control" value="<?= htmlspecialchars($_POST['ref_no'] ?? $loan['ref_no'] ?? '') ?>">
-                    <?php if (isset($errors['ref_no'])) echo "<small class='text-danger'>{$errors['ref_no']}</small>"; ?>
-                </div>
+<h2 class="text-center">إضافة سلفة</h2>
 
-                <div class="col-md-4">
-                    <label>تاريخ السلفة</label>
-                    <input type="text" name="date_taken" id="date_taken" class="form-control" placeholder="اختر التاريخ" value="<?= htmlspecialchars($_POST['date_taken'] ?? $loan['date_taken'] ?? '') ?>">
-                    <?php if (isset($errors['date_taken'])) echo "<small class='text-danger'>{$errors['date_taken']}</small>"; ?>
-                </div>
+<form method="POST" class="mt-4">
 
-                <div class="col-md-4">
-                    <label>نوع الجهة الطالبة</label>
-                    <select name="applicant_type_id" id="applicant_type_id" class="form-select">
-                        <option value="">اختر...</option>
-                        <?php foreach ($applicant_types as $type): ?>
-                            <option value="<?= $type['id'] ?>" <?= ($_POST['applicant_type_id'] ?? $loan['applicant_type_id'] ?? '') == $type['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($type['applicant_name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($errors['applicant_type_id'])) echo "<small class='text-danger'>{$errors['applicant_type_id']}</small>"; ?>
-                </div>
+    <!-- بيانات السلفة الأساسية -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            بيانات السلفة الأساسية
+        </div>
 
-                <div class="col-md-4">
-                    <label>الجهة الطالبة</label>
-                    <select name="applicant_id" id="applicant_id" class="form-select">
-                        <option value="">اختر الجهة الطالبة</option>
-                    </select>
-                    <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
-                </div>
+        <div class="card-body row g-3">
 
-                <div class="col-md-4">
-                    <label>اسم المستلم</label>
-                    <input type="text" name="receiver_name" class="form-control" value="<?= htmlspecialchars($_POST['receiver_name'] ?? $loan['receiver_name'] ?? '') ?>">
-                    <?php if (isset($errors['receiver_name'])) echo "<small class='text-danger'>{$errors['receiver_name']}</small>"; ?>
-                </div>
-
-                <div class="col-md-4">
-                    <label>الهاتف</label>
-                    <input type="text" name="phone" class="form-control" pattern="\d{8}" maxlength="8" minlength="8" title="يرجى إدخال 8 أرقام فقط" value="<?= htmlspecialchars($_POST['phone'] ?? $loan['phone'] ?? '') ?>">
-                    <?php if (isset($errors['phone'])) echo "<small class='text-danger'>{$errors['phone']}</small>"; ?>
-                </div>
+            <div class="col-md-4">
+                <label>السنة المالية</label>
+                <select name="fyear" class="form-select">
+                    <?php foreach ($years as $year): ?>
+                        <option value="<?= $year ?>"
+                            <?= (($_POST['fyear'] ?? $currentYear) == $year) ? 'selected' : '' ?>>
+                            <?= $year ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['fyear'])) echo "<small class='text-danger'>{$errors['fyear']}</small>"; ?>
             </div>
-        </div>
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-success text-white">تفاصيل المطالبة</div>
-            <div class="card-body row g-3">
-                <div class="col-md-4">
-                    <label>المبلغ</label>
-                    <input type="number" step="0.001" name="money_lent" class="form-control" value="<?= htmlspecialchars($_POST['money_lent'] ?? $loan['money_lent'] ?? '') ?>">
-                    <?php if (isset($errors['money_lent'])) echo "<small class='text-danger'>{$errors['money_lent']}</small>"; ?>
-                </div>
-
-                <div class="col-md-4">
-                    <label>نوع المطالبة</label>
-                    <select class="form-select" name="claim_type" id="claim_type">
-                        <option value=""><----- إختر نوع المطالبة -----></option>
-                        <?php foreach ([1 => 'دعم', 2 => 'سلفه بسند', 3 => 'سلفه بغير سند'] as $key => $value): ?>
-                            <option value="<?= htmlspecialchars($value) ?>" <?= (($_POST['claim_type'] ?? $loan['claim_type'] ?? '') == $value) ? 'selected' : '' ?>>
-                                <?= $value ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (isset($errors['claim_type'])) echo "<small class='text-danger'>{$errors['claim_type']}</small>"; ?>
-                </div>
-
-                <div class="col-md-4">
-                    <label>البيان</label>
-                    <textarea name="reason" class="form-control"><?= htmlspecialchars($_POST['reason'] ?? $loan['reason'] ?? '') ?></textarea>
-                    <?php if (isset($errors['reason'])) echo "<small class='text-danger'>{$errors['reason']}</small>"; ?>
-                </div>
+            <div class="col-md-4">
+                <label>رقم المرجع (اختياري)</label>
+                <input type="text" name="ref_no" class="form-control"
+                    value="<?= htmlspecialchars($_POST['ref_no'] ?? '') ?>">
             </div>
+
+            <div class="col-md-4">
+                <label>تاريخ السلفة</label>
+                <input type="text" name="date_taken" id="date_taken"
+                    class="form-control"
+                    value="<?= htmlspecialchars($_POST['date_taken'] ?? '') ?>">
+                <?php if (isset($errors['date_taken'])) echo "<small class='text-danger'>{$errors['date_taken']}</small>"; ?>
+            </div>
+
+            <div class="col-md-4">
+                <label>نوع الجهة الطالبة</label>
+                <select name="applicant_type_id" id="applicant_type_id" class="form-select">
+                    <option value="">اختر...</option>
+                    <?php foreach ($applicant_types as $type): ?>
+                        <option value="<?= $type['id'] ?>"
+                            <?= (($_POST['applicant_type_id'] ?? '') == $type['id']) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($type['applicant_name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['applicant_type_id'])) echo "<small class='text-danger'>{$errors['applicant_type_id']}</small>"; ?>
+            </div>
+
+            <div class="col-md-4">
+                <label>الجهة الطالبة</label>
+                <select name="applicant_id" id="applicant_id" class="form-select">
+                    <option value="">اختر الجهة الطالبة</option>
+                </select>
+                <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
+            </div>
+
+            <div class="col-md-4">
+                <label>اسم المستلم</label>
+                <input type="text" name="receiver_name" class="form-control"
+                    value="<?= htmlspecialchars($_POST['receiver_name'] ?? '') ?>">
+                <?php if (isset($errors['receiver_name'])) echo "<small class='text-danger'>{$errors['receiver_name']}</small>"; ?>
+            </div>
+
+            <div class="col-md-4">
+                <label>الهاتف</label>
+                <input type="text" name="phone" class="form-control"
+                    maxlength="8"
+                    value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
+                <?php if (isset($errors['phone'])) echo "<small class='text-danger'>{$errors['phone']}</small>"; ?>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- تفاصيل المطالبة -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+            تفاصيل المطالبة
         </div>
 
-        <div class="text-center">
-            <button type="submit" class="btn btn-lg btn-primary px-5">💾 حفظ السلفة</button>
-        </div>
-    </form>
+        <div class="card-body row g-3">
 
-    <?php
-} elseif ($do == 'ShowLoan') {
+            <div class="col-md-4">
+                <label>المبلغ</label>
+                <input type="number" step="0.001" name="money_lent"
+                    class="form-control"
+                    value="<?= htmlspecialchars($_POST['money_lent'] ?? '') ?>">
+                <?php if (isset($errors['money_lent'])) echo "<small class='text-danger'>{$errors['money_lent']}</small>"; ?>
+            </div>
+
+            <div class="col-md-4">
+                <label>نوع المطالبة</label>
+                <select name="claim_type" class="form-select">
+                    <option value="">اختر نوع المطالبة</option>
+                    <?php foreach (['دعم', 'سلفه بسند', 'سلفه بغير سند'] as $type): ?>
+                        <option value="<?= $type ?>"
+                            <?= (($_POST['claim_type'] ?? '') == $type) ? 'selected' : '' ?>>
+                            <?= $type ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['claim_type'])) echo "<small class='text-danger'>{$errors['claim_type']}</small>"; ?>
+            </div>
+
+            <div class="col-md-4">
+                <label>البيان</label>
+                <textarea name="reason" class="form-control"><?= htmlspecialchars($_POST['reason'] ?? '') ?></textarea>
+                <?php if (isset($errors['reason'])) echo "<small class='text-danger'>{$errors['reason']}</small>"; ?>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="text-center">
+        <button type="submit" class="btn btn-lg btn-primary px-5">
+            💾 حفظ السلفة
+        </button>
+    </div>
+
+</form>
+<?php } elseif ($do == 'ShowLoan') {
     // استلام معرف السلفة والسنة المالية من الرابط
     $loan_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
     $fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';

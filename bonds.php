@@ -714,18 +714,17 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                           ?>
 
                           <?php
-                          // Get the current year and the previous year
-                          $currentYear = date('Y');
-                          $previousYear = $currentYear - 1;
+                         $currentYear  = date('Y');
+$previousYear = $currentYear - 1;
+$currentMonth = date('m'); // 01 = يناير
 
-                          // Check if it's January of the current year
-                          if (date('m') == '02') {
-                            // If it's January, show both the current and the previous year
-                            $years = [$previousYear, $currentYear];
-                          } else {
-                            // Otherwise, show only the current year
-                            $years = [$currentYear];
-                          }
+if ($currentMonth === '01') {
+    // من 1 إلى 31 يناير
+    $years = [$previousYear, $currentYear];
+} else {
+    // من فبراير إلى ديسمبر
+    $years = [$currentYear];
+}
                           ?>
 
                           <?php
@@ -754,17 +753,19 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                                   <div class="col-md-12">
                                     <div class="form-group">
                                       <label class="form-label fw-bold">
-                                        <i class="fa-solid fa-calendar me-1"></i>
-                                        السنة المالية
-                                      </label>
-                                      <select name="year" id="year" class="form-select">
-                                        <?php foreach ($years as $year): ?>
-                                          <option value="<?php echo $year; ?>"
-                                            <?php echo ($year == $currentYear || old('year') == $year) ? 'selected' : ''; ?>>
-                                            <?php echo $year; ?>
-                                          </option>
-                                        <?php endforeach; ?>
-                                      </select>
+    <i class="fa-solid fa-calendar me-1"></i>
+    السنة المالية
+</label>
+
+<select name="year" id="year" class="form-select">
+    <?php foreach ($years as $year): ?>
+        <option value="<?php echo $year; ?>"
+            <?php echo (old('year') == $year || $year == $currentYear) ? 'selected' : ''; ?>>
+            <?php echo $year; ?>
+        </option>
+    <?php endforeach; ?>
+</select>
+
                                       <?= error('year') ?>
                                     </div>
                                   </div>
