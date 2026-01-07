@@ -1,6 +1,5 @@
 <?php
 
-
 ob_start();
 
 session_start();
@@ -268,7 +267,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
             $stmt_insert->execute();
 
 
-            $_SESSION['success'] = '<p class="alert alert-success">تم صرف المبلغ وتصدير السند للطباعة </p>';
+            $_SESSION['success'] = 'تم صرف المبلغ وتصدير السند للطباعة ';
 
             header("location:bonds.php?do=EmptyBonds");
 

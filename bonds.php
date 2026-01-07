@@ -692,7 +692,8 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                               }
 
                               if ($updatedCount > 0) {
-                                $_SESSION['success'] = '<p class="alert alert-success">تم حجز <strong>' . $updatedCount . '</strong> سند للسنة المالية <strong class="text-danger">' . $year . '</strong>.</p>';
+                                // store plain message (no <p>) in session
+                                $_SESSION['success'] = 'تم حجز <strong>' . $updatedCount . '</strong> سند للسنة المالية <strong class="text-danger">' . $year . '</strong>.';
                                 header('Location: bonds.php?do=EmptyBonds');
                                 exit;
                               }
@@ -704,27 +705,24 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
                           <?php
                           if (isset($_SESSION['success'])) {
-
-                            echo $_SESSION['success'];
-
+                            echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
                             unset($_SESSION['success']);
-
                             header("refresh:3; bonds.php?do=EmptyBonds");
                           }
                           ?>
 
                           <?php
-                         $currentYear  = date('Y');
-$previousYear = $currentYear - 1;
-$currentMonth = date('m'); // 01 = يناير
+                          $currentYear  = date('Y');
+                          $previousYear = $currentYear - 1;
+                          $currentMonth = date('m'); // 01 = يناير
 
-if ($currentMonth === '01') {
-    // من 1 إلى 31 يناير
-    $years = [$previousYear, $currentYear];
-} else {
-    // من فبراير إلى ديسمبر
-    $years = [$currentYear];
-}
+                          if ($currentMonth === '01') {
+                            // من 1 إلى 31 يناير
+                            $years = [$previousYear, $currentYear];
+                          } else {
+                            // من فبراير إلى ديسمبر
+                            $years = [$currentYear];
+                          }
                           ?>
 
                           <?php
@@ -753,18 +751,18 @@ if ($currentMonth === '01') {
                                   <div class="col-md-12">
                                     <div class="form-group">
                                       <label class="form-label fw-bold">
-    <i class="fa-solid fa-calendar me-1"></i>
-    السنة المالية
-</label>
+                                        <i class="fa-solid fa-calendar me-1"></i>
+                                        السنة المالية
+                                      </label>
 
-<select name="year" id="year" class="form-select">
-    <?php foreach ($years as $year): ?>
-        <option value="<?php echo $year; ?>"
-            <?php echo (old('year') == $year || $year == $currentYear) ? 'selected' : ''; ?>>
-            <?php echo $year; ?>
-        </option>
-    <?php endforeach; ?>
-</select>
+                                      <select name="year" id="year" class="form-select">
+                                        <?php foreach ($years as $year): ?>
+                                          <option value="<?php echo $year; ?>"
+                                            <?php echo (old('year') == $year || $year == $currentYear) ? 'selected' : ''; ?>>
+                                            <?php echo $year; ?>
+                                          </option>
+                                        <?php endforeach; ?>
+                                      </select>
 
                                       <?= error('year') ?>
                                     </div>
@@ -843,21 +841,13 @@ if ($currentMonth === '01') {
                               <div class="card-body">
                                 <?php
                                 if (isset($_SESSION['success'])) {
-                                  echo '<div class="alert alert-success alert-dismissible fade show" role="alert">';
-                                  echo '<i class="fa-solid fa-check-circle me-2"></i>';
-                                  echo $_SESSION['success'];
-                                  echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
-                                  echo '</div>';
+                                  echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
                                   unset($_SESSION['success']);
                                   header("refresh:3; url=bonds.php?do=EmptyBonds");
                                 }
 
                                 if (isset($_SESSION['warning'])) {
-                                  echo '<div class="alert alert-warning alert-dismissible fade show" role="alert">';
-                                  echo '<i class="fa-solid fa-exclamation-triangle me-2"></i>';
-                                  echo $_SESSION['warning'];
-                                  echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
-                                  echo '</div>';
+                                  echo '<p class="alert alert-warning w-100 py-3 mb-4">' . $_SESSION['warning'] . '</p>';
                                   unset($_SESSION['warning']);
                                   header("refresh:3; url=bonds.php?do=EmptyBonds");
                                 }
@@ -915,11 +905,11 @@ if ($currentMonth === '01') {
                                       }
 
                                       if ($tot > 0) {
-                                        $_SESSION['success'] = '<p class="alert alert-success">تم إضافة ' . $numbers . ' سند للسنة المالية ' . $year . '</p>';
+                                        $_SESSION['success'] = "تم إضافة $numbers سند للسنة المالية $year";
                                         header('Location: bonds.php?do=AddBonds');
                                         exit;
                                       } else {
-                                        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم إضافة سندات</p>';
+                                        $_SESSION['warning'] = "لم يتم إضافة سندات";
                                         header('Location: bonds.php?do=AddBonds');
                                         exit;
                                       }
@@ -938,11 +928,12 @@ if ($currentMonth === '01') {
                                       }
 
                                       if ($tot > 0) {
-                                        $_SESSION['success'] = '<p class="alert alert-success">تم إضافة ' . $numbers . '  سند للسنة المالية ' . $year . '</p>';
+                                        // store plain message
+                                        $_SESSION['success'] = 'تم إضافة ' . $numbers . '  سند للسنة المالية ' . $year;
                                         header('Location: bonds.php?do=AddBonds');
                                         exit;
                                       } else {
-                                        $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم إضافة سندات</p>';
+                                        $_SESSION['warning'] = 'لم يتم إضافة سندات';
                                         header('Location: bonds.php?do=AddBonds');
                                         exit;
                                       }
@@ -953,7 +944,7 @@ if ($currentMonth === '01') {
 
                                 <?php
                                 if (isset($_SESSION['success'])) {
-                                  echo $_SESSION['success'];
+                                  echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
                                   unset($_SESSION['success']);
                                   header("refresh:3; expenses.php?do=Bonds");
                                 }
@@ -1081,13 +1072,13 @@ if ($currentMonth === '01') {
 
                               <?php
                               if (isset($_SESSION['success'])) {
-                                echo $_SESSION['success'];
+                                echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
                                 unset($_SESSION['success']);
                                 header("refresh:3; url=bonds.php?do=EmptyBonds");
                               }
 
                               if (isset($_SESSION['warning'])) {
-                                echo $_SESSION['warning'];
+                                echo '<p class="alert alert-warning w-100 py-3 mb-4">' . $_SESSION['warning'] . '</p>';
                                 unset($_SESSION['warning']);
                                 header("refresh:3; url=bonds.php?do=EmptyBonds");
                               }
@@ -1381,13 +1372,13 @@ if ($currentMonth === '01') {
 
                               // Handling success and warning messages
                               if (isset($_SESSION['success'])) {
-                                echo $_SESSION['success'];
+                                echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
                                 unset($_SESSION['success']);
                                 header("refresh:3; url=bonds.php?do=MyBookedBonds");
                               }
 
                               if (isset($_SESSION['warning'])) {
-                                echo $_SESSION['warning'];
+                                echo '<p class="alert alert-warning w-100 py-3 mb-4">' . $_SESSION['warning'] . '</p>';
                                 unset($_SESSION['warning']);
                                 header("refresh:3; url=bonds.php?do=MyBookedBonds");
                               }
@@ -1590,141 +1581,142 @@ if ($currentMonth === '01') {
 
                                 if ($stmt->rowCount() > 0) {
 
-                                  $_SESSION['success'] = '<p class="alert alert-success"> تم التراجع عن حجز السند رقم : ' . $_GET['id'] . ' للسنة المالية <strong class="text-danger"> ' . $_GET['fyear'] . ' </strong> </p>';
+                                  // store plain success message
+                                  $_SESSION['success'] = 'تم التراجع عن حجز السند رقم : ' . $_GET['id'] . ' للسنة المالية <strong class="text-danger"> ' . $_GET['fyear'] . ' </strong>';
 
                                   header("location: bonds.php?do=MyBookedBonds");
                                 }
                               }
-                            }elseif ($do == "ViewSentBonds") {
+                            } elseif ($do == "ViewSentBonds") {
 
-    echo "<div class='container mt-4'>";
+                              echo "<div class='container mt-4'>";
 
-    // Page header with user info
-    echo '<div class="card shadow-sm mb-4">';
-    echo '<div class="card-body">';
-    echo '<div class="d-flex justify-content-between align-items-center">';
-    echo '<h3 class="mb-0 text-primary"><i class="fa-solid fa-file-invoice-dollar me-2"></i>السندات المالية</h3>';
-    echo '<div class="d-flex align-items-center">';
-    echo '<i class="fa-solid fa-user text-secondary me-2"></i>';
-    echo '<span class="fw-bold">' . $_SESSION['username'] . '</span>';
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
+                              // Page header with user info
+                              echo '<div class="card shadow-sm mb-4">';
+                              echo '<div class="card-body">';
+                              echo '<div class="d-flex justify-content-between align-items-center">';
+                              echo '<h3 class="mb-0 text-primary"><i class="fa-solid fa-file-invoice-dollar me-2"></i>السندات المالية</h3>';
+                              echo '<div class="d-flex align-items-center">';
+                              echo '<i class="fa-solid fa-user text-secondary me-2"></i>';
+                              echo '<span class="fw-bold">' . $_SESSION['username'] . '</span>';
+                              echo '</div>';
+                              echo '</div>';
+                              echo '</div>';
+                              echo '</div>';
 
-    include 'includes/bonds_nav.php';
-    ?>
+                              include 'includes/bonds_nav.php';
+                              ?>
 
-    <div class="container">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-primary text-white fw-bold">
-                <h5 class="card-title mb-0">
-                    <i class="fa-solid fa-search me-2"></i>بحث السندات المطبوعة
-                </h5>
-            </div>
-            <div class="card-body">
-                <form action="" method="POST">
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">
-                                <i class="fa-solid fa-calendar me-1"></i>السنة المالية
-                            </label>
-                            <select name="year" class="form-select" id="year">
-                                <?php
-                                for ($x = date("Y"); $x >= date("Y") - 3; $x--) {
-                                    $selected = (isset($_POST['year']) && $_POST['year'] == $x) ? 'selected' : '';
-                                    echo "<option value='$x' $selected>$x</option>";
+                              <div class="container">
+                                <div class="card shadow-sm mb-4">
+                                  <div class="card-header bg-primary text-white fw-bold">
+                                    <h5 class="card-title mb-0">
+                                      <i class="fa-solid fa-search me-2"></i>بحث السندات المطبوعة
+                                    </h5>
+                                  </div>
+                                  <div class="card-body">
+                                    <form action="" method="POST">
+                                      <div class="row g-3">
+                                        <div class="col-md-4">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-calendar me-1"></i>السنة المالية
+                                          </label>
+                                          <select name="year" class="form-select" id="year">
+                                            <?php
+                                            for ($x = date("Y"); $x >= date("Y") - 3; $x--) {
+                                              $selected = (isset($_POST['year']) && $_POST['year'] == $x) ? 'selected' : '';
+                                              echo "<option value='$x' $selected>$x</option>";
+                                            }
+                                            ?>
+                                          </select>
+                                          <?php error('year') ?>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-file-invoice me-1"></i>رقم السند
+                                          </label>
+                                          <input type="text" name="bond" class="form-control" placeholder="أدخل رقم السند"
+                                            autocomplete="off" value="<?= isset($_POST['bond']) ? $_POST['bond'] : '' ?>">
+                                          <?= error('bond') ?>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-user me-1"></i>المصدر
+                                          </label>
+                                          <select name="sender_id" id="sender_id" class="form-select">
+                                            <option value="">اختر المصدر...</option>
+                                            <?php
+                                            $stmt = $pdo->prepare("SELECT staff_id, CONCAT(fname, ' ', sname, ' ', lname, ' ', tname) AS full_name FROM staffs ORDER BY full_name ASC");
+                                            $stmt->execute();
+                                            while ($res = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                                              $selected = (isset($_POST['sender_id']) && $_POST['sender_id'] == $res['staff_id']) ? 'selected' : '';
+                                              echo "<option value='{$res['staff_id']}' $selected>{$res['full_name']}</option>";
+                                            }
+                                            ?>
+                                          </select>
+                                          <?= error('sender_id') ?>
+                                        </div>
+
+                                        <div class="col-12">
+                                          <button type="submit" name="search" class="btn btn-primary btn-sm">
+                                            <i class="fa-solid fa-search me-1"></i>بحث السندات
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </form>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <?php
+                              try {
+                                $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+                                // Prepare search conditions
+                                $whereClauses = [];
+                                $params = [];
+
+                                if (isset($_POST['search'])) {
+                                  if (!empty($_POST['year'])) {
+                                    $whereClauses[] = "expenses.fyear = :year";
+                                    $params[':year'] = $_POST['year'];
+                                  }
+                                  if (!empty($_POST['bond'])) {
+                                    $whereClauses[] = "expenses.id = :bond";
+                                    $params[':bond'] = $_POST['bond'];
+                                  }
+                                  if (!empty($_POST['sender_id'])) {
+                                    $whereClauses[] = "requests.sender_id = :sender_id";
+                                    $params[':sender_id'] = $_POST['sender_id'];
+                                  }
                                 }
-                                ?>
-                            </select>
-                            <?php error('year') ?>
-                        </div>
 
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">
-                                <i class="fa-solid fa-file-invoice me-1"></i>رقم السند
-                            </label>
-                            <input type="text" name="bond" class="form-control" placeholder="أدخل رقم السند"
-                                autocomplete="off" value="<?= isset($_POST['bond']) ? $_POST['bond'] : '' ?>">
-                            <?= error('bond') ?>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">
-                                <i class="fa-solid fa-user me-1"></i>المصدر
-                            </label>
-                            <select name="sender_id" id="sender_id" class="form-select">
-                                <option value="">اختر المصدر...</option>
-                                <?php
-                                $stmt = $pdo->prepare("SELECT staff_id, CONCAT(fname, ' ', sname, ' ', lname, ' ', tname) AS full_name FROM staffs ORDER BY full_name ASC");
-                                $stmt->execute();
-                                while ($res = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                                    $selected = (isset($_POST['sender_id']) && $_POST['sender_id'] == $res['staff_id']) ? 'selected' : '';
-                                    echo "<option value='{$res['staff_id']}' $selected>{$res['full_name']}</option>";
+                                $where = "expenses.created_at IS NOT NULL AND expenses.created_at != '0000-00-00 00:00:00'";
+                                if (!empty($whereClauses)) {
+                                  $where .= " AND " . implode(" AND ", $whereClauses);
                                 }
-                                ?>
-                            </select>
-                            <?= error('sender_id') ?>
-                        </div>
 
-                        <div class="col-12">
-                            <button type="submit" name="search" class="btn btn-primary btn-sm">
-                                <i class="fa-solid fa-search me-1"></i>بحث السندات
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <?php
-    try {
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        // Prepare search conditions
-        $whereClauses = [];
-        $params = [];
-
-        if (isset($_POST['search'])) {
-            if (!empty($_POST['year'])) {
-                $whereClauses[] = "expenses.fyear = :year";
-                $params[':year'] = $_POST['year'];
-            }
-            if (!empty($_POST['bond'])) {
-                $whereClauses[] = "expenses.id = :bond";
-                $params[':bond'] = $_POST['bond'];
-            }
-            if (!empty($_POST['sender_id'])) {
-                $whereClauses[] = "requests.sender_id = :sender_id";
-                $params[':sender_id'] = $_POST['sender_id'];
-            }
-        }
-
-        $where = "expenses.created_at IS NOT NULL AND expenses.created_at != '0000-00-00 00:00:00'";
-        if (!empty($whereClauses)) {
-            $where .= " AND " . implode(" AND ", $whereClauses);
-        }
-
-        // Count total results
-        $countStmt = $pdo->prepare("
+                                // Count total results
+                                $countStmt = $pdo->prepare("
             SELECT COUNT(DISTINCT expenses.id) AS total
             FROM expenses
             INNER JOIN requests ON requests.expenses_id = expenses.id
             WHERE $where
         ");
-        $countStmt->execute($params);
-        $number_of_results = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+                                $countStmt->execute($params);
+                                $number_of_results = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
 
-        if ($number_of_results > 0) {
+                                if ($number_of_results > 0) {
 
-            $results_per_page = 300;
-            $number_of_pages = ceil($number_of_results / $results_per_page);
-            $page = isset($_GET['pid']) ? (int)$_GET['pid'] : 1;
-            $this_page_first_result = ($page - 1) * $results_per_page;
+                                  $results_per_page = 300;
+                                  $number_of_pages = ceil($number_of_results / $results_per_page);
+                                  $page = isset($_GET['pid']) ? (int)$_GET['pid'] : 1;
+                                  $this_page_first_result = ($page - 1) * $results_per_page;
 
-            // Fetch main data
-            $stmt = $pdo->prepare("
+                                  // Fetch main data
+                                  $stmt = $pdo->prepare("
                 SELECT 
                     expenses.id AS expid, expenses.fyear AS fy, expenses.fmonth, expenses.beneficiary_type,
                     expenses.itemid, expenses.beneficiary_id, expenses.money_expensed, expenses.computer_id,
@@ -1738,103 +1730,101 @@ if ($currentMonth === '01') {
                 LIMIT :start, :limit
             ");
 
-            foreach ($params as $key => $value) {
-                $stmt->bindValue($key, $value);
-            }
+                                  foreach ($params as $key => $value) {
+                                    $stmt->bindValue($key, $value);
+                                  }
 
-            $stmt->bindValue(':start', $this_page_first_result, PDO::PARAM_INT);
-            $stmt->bindValue(':limit', $results_per_page, PDO::PARAM_INT);
-            $stmt->execute();
-            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            ?>
+                                  $stmt->bindValue(':start', $this_page_first_result, PDO::PARAM_INT);
+                                  $stmt->bindValue(':limit', $results_per_page, PDO::PARAM_INT);
+                                  $stmt->execute();
+                                  $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                              ?>
 
-            <div class='container mb-2'>
-                <a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>
-                <a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info btn-sm me-1'>طباعة</a>
-            </div>
+                                  <div class='container mb-2'>
+                                    <a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>
+                                    <a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info btn-sm me-1'>طباعة</a>
+                                  </div>
 
-            <div class="container">
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-primary text-white">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h5 class="card-title mb-0">
-                                <i class="fa-solid fa-file-export me-2"></i>
-                                السندات المطبوعة للتدقيق للسنة المالية [ <?= $data[0]['fy'] ?> ]
-                            </h5>
-                            <div>
-                                <a href='bonds.php?do=ViewSentBonds' class='btn btn-light btn-sm me-1'>
-                                    <i class="fa-solid fa-search me-1"></i>بحث
-                                </a>
-                                <a href='bonds.php?do=PrintSentBonds' class='btn btn-light btn-sm'>
-                                    <i class="fa-solid fa-print me-1"></i>طباعة
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0 text-center align-middle">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th class="py-3">م</th>
-                                        <th class="py-3">رقم السند</th>
-                                        <th class="py-3">عدد التصدير</th>
-                                        <th class="py-3">تواريخ التصدير</th>
-                                        <th class="py-3">قام بالتصدير</th>
-                                        <th class="py-3">المستفيد</th>
-                                        <th class="py-3">البند</th>
-                                        <th class="py-3">المبلغ</th>
-                                        <th class="py-3">بيان السند</th>
-                                        <th class="py-3">العملية</th>
-                                    </tr>
-                                </thead>
-                                <?php foreach ($data as $i => $arr): ?>
-                                    <tr>
-                                        <td><?= $i + 1 ?></td>
-                                        <td><?= $arr['expid'] ?></td>
-                                        <td><?= getCountSent($pdo, $arr['expid']) ?></td>
-                                        <td><?= getDatesSent($pdo, $arr['expid']) ?></td>
-                                        <td><?= getBondSender($pdo, $arr['expid'], $arr['rid']) ?></td>
-                                        <td><?= getBenificiary($pdo, $arr['beneficiary_id']) ?></td>
-                                        <td><?= $arr['reason'] ?></td>
-                                        <td><?= $arr['money_expensed'] ?></td>
-                                        <td><?= $arr['note'] ?></td>
-                                        <td>
-                                            <a class='btn btn-info btn-sm' href='expenses.php?do=ViewExpense&id=<?= $arr['expid'] ?>&fyear=<?= $arr['fy'] ?>' title='عرض'>
-                                                <i class='fa fa-eye'></i>
+                                  <div class="container">
+                                    <div class="card shadow-sm mb-4">
+                                      <div class="card-header bg-primary text-white">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                          <h5 class="card-title mb-0">
+                                            <i class="fa-solid fa-file-export me-2"></i>
+                                            السندات المطبوعة للتدقيق للسنة المالية [ <?= $data[0]['fy'] ?> ]
+                                          </h5>
+                                          <div>
+                                            <a href='bonds.php?do=ViewSentBonds' class='btn btn-light btn-sm me-1'>
+                                              <i class="fa-solid fa-search me-1"></i>بحث
                                             </a>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </table>
-                        </div>
+                                            <a href='bonds.php?do=PrintSentBonds' class='btn btn-light btn-sm'>
+                                              <i class="fa-solid fa-print me-1"></i>طباعة
+                                            </a>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div class="card-body p-0">
+                                        <div class="table-responsive">
+                                          <table class="table table-hover table-striped mb-0 text-center align-middle">
+                                            <thead class="bg-light">
+                                              <tr>
+                                                <th class="py-3">م</th>
+                                                <th class="py-3">رقم السند</th>
+                                                <th class="py-3">عدد التصدير</th>
+                                                <th class="py-3">تواريخ التصدير</th>
+                                                <th class="py-3">قام بالتصدير</th>
+                                                <th class="py-3">المستفيد</th>
+                                                <th class="py-3">البند</th>
+                                                <th class="py-3">المبلغ</th>
+                                                <th class="py-3">بيان السند</th>
+                                                <th class="py-3">العملية</th>
+                                              </tr>
+                                            </thead>
+                                            <?php foreach ($data as $i => $arr): ?>
+                                              <tr>
+                                                <td><?= $i + 1 ?></td>
+                                                <td><?= $arr['expid'] ?></td>
+                                                <td><?= getCountSent($pdo, $arr['expid']) ?></td>
+                                                <td><?= getDatesSent($pdo, $arr['expid']) ?></td>
+                                                <td><?= getBondSender($pdo, $arr['expid'], $arr['rid']) ?></td>
+                                                <td><?= getBenificiary($pdo, $arr['beneficiary_id']) ?></td>
+                                                <td><?= $arr['reason'] ?></td>
+                                                <td><?= $arr['money_expensed'] ?></td>
+                                                <td><?= $arr['note'] ?></td>
+                                                <td>
+                                                  <a class='btn btn-info btn-sm' href='expenses.php?do=ViewExpense&id=<?= $arr['expid'] ?>&fyear=<?= $arr['fy'] ?>' title='عرض'>
+                                                    <i class='fa fa-eye'></i>
+                                                  </a>
+                                                </td>
+                                              </tr>
+                                            <?php endforeach; ?>
+                                          </table>
+                                        </div>
 
-                        <ul class='pagination justify-content-center mb-3'>
-                            <li class='page-item'><a href='bonds.php?do=ViewSentBonds&pid=1' class='page-link'>السابق</a></li>
+                                        <ul class='pagination justify-content-center mb-3'>
+                                          <li class='page-item'><a href='bonds.php?do=ViewSentBonds&pid=1' class='page-link'>السابق</a></li>
 
-                            <?php for ($i = 1; $i <= $number_of_pages; $i++): ?>
-                                <li class='page-item <?= ($i == $page) ? 'active' : '' ?>'>
-                                    <a class='page-link' href='bonds.php?do=ViewSentBonds&pid=<?= $i ?>'><?= $i ?></a>
-                                </li>
-                            <?php endfor; ?>
+                                          <?php for ($i = 1; $i <= $number_of_pages; $i++): ?>
+                                            <li class='page-item <?= ($i == $page) ? 'active' : '' ?>'>
+                                              <a class='page-link' href='bonds.php?do=ViewSentBonds&pid=<?= $i ?>'><?= $i ?></a>
+                                            </li>
+                                          <?php endfor; ?>
 
-                            <li class='page-item'><a href='bonds.php?do=ViewSentBonds&pid=<?= $number_of_pages ?>' class='page-link'>التالي</a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
+                                          <li class='page-item'><a href='bonds.php?do=ViewSentBonds&pid=<?= $number_of_pages ?>' class='page-link'>التالي</a></li>
+                                        </ul>
+                                      </div>
+                                    </div>
+                                  </div>
 
-        <?php
-        } else {
-            echo "<div class='container'><div class='alert alert-danger'>لا توجد سندات مطبوعة </div>
+                              <?php
+                                } else {
+                                  echo "<div class='container'><div class='alert alert-danger'>لا توجد سندات مطبوعة </div>
             <a href='bonds.php?do=SendBonds' class='btn btn-primary btn-sm'><i class='fa-solid fa-plus me-1'></i>طباعة سندات</a></div>";
-        }
-
-    } catch (PDOException $e) {
-        echo "<div class='container alert alert-danger'>حدث خطأ أثناء تنفيذ الاستعلام: " . $e->getMessage() . "</div>";
-    }
-}
- elseif ($do == "DeletePrintedBond") {
+                                }
+                              } catch (PDOException $e) {
+                                echo "<div class='container alert alert-danger'>حدث خطأ أثناء تنفيذ الاستعلام: " . $e->getMessage() . "</div>";
+                              }
+                            } elseif ($do == "DeletePrintedBond") {
 
                               echo "<div class='container'>";
 
@@ -1972,13 +1962,13 @@ if ($currentMonth === '01') {
 
                                   if ($count > 0) {
 
-                                    $_SESSION['success'] = '<p class="alert alert-success">تم تصدير السند رقم ' . $expid . ' للتدقيق </p>';
+                                    $_SESSION['success'] = 'تم تصدير السند رقم ' . $expid . ' للتدقيق';
 
                                     header('Location: bonds.php?do=SendBond');
                                     exit;
                                   } else {
 
-                                    $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تصدير السند</p>';
+                                    $_SESSION['warning'] = 'لم يتم تصدير السند';
 
                                     header('Location: bonds.php?do=SendBond');
                                     exit;
@@ -2008,354 +1998,354 @@ if ($currentMonth === '01') {
 
                               $fyear = isset($_GET['fyear']) ? intval($_GET['fyear']) : 0;
 
-                                  ?>
+                              ?>
 
-                                  <div class="container mt-3">
+                              <div class="container mt-3">
 
-                                    <h4 class="text-center py-2">تصدير السند رقم [ <span class='text-danger'><?= $id ?> </span>] للتدقيق</h4>
-                                    <?php
-                                    if (isset($_SESSION['success'])) {
-
-                                      echo $_SESSION['success'];
-
-                                      unset($_SESSION['success']);
-
-                                      header("refresh:3; url=bonds.php?do=ViewSentBonds");
-                                    }
-
-                                    if (isset($_SESSION['warning'])) {
-
-                                      echo $_SESSION['warning'];
-
-                                      unset($_SESSION['warning']);
-
-                                      header("refresh:3; url=bonds.php?do=ViewSentBonds");
-                                    }
-
-                                    ?>
-
-                                    <?= error('label') ?>
-                                    <form action="" method="post" style="padding: 40px; background-color:#b4d1e9; border-radius:10px;" class=" mx-auto">
-                                      <!-- Hidden Input -->
-                                      <input type="hidden" name="expid" value="<?= $id ?>">
-                                      <input type="hidden" name="fyear" value="<?= $fyear ?>">
-                                      <?= error('expid') ?>
-                                      <?= error('fyear') ?>
-
-                                      <div class="row">
-
-                                        <label for="" class="form-label col-sm-2">المبلغ : </label>
-                                        <div class="mb-3 col-sm-8">
-                                          <input type="text" name="money" class="form-control" value="<?= old('money') ?>" placeholder="تأكيد المبلغ المصروف للسند">
-                                          <?= error('money') ?>
-                                        </div>
-
-                                        <div class="mb-3 col-sm-1">
-                                          <button type="submit" class="btn btn-primary">إرسال</button>
-                                        </div>
-
-                                      </div>
-                                    </form>
-                                  </div>
-
+                                <h4 class="text-center py-2">تصدير السند رقم [ <span class='text-danger'><?= $id ?> </span>] للتدقيق</h4>
                                 <?php
+                                if (isset($_SESSION['success'])) {
 
-                                // Send Multiple Bonds
+                                  echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
 
-                              } elseif ($do == "SendBonds") {
+                                  unset($_SESSION['success']);
 
-                                if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+                                  header("refresh:3; url=bonds.php?do=ViewSentBonds");
+                                }
 
-                                  $year = clearInput($_POST['year']);
-                                  $from_bond = clearInput($_POST['from_bond']);
-                                  $to_bond = clearInput($_POST['to_bond']);
+                                if (isset($_SESSION['warning'])) {
 
-                                  $date = date("Y-m-d");
-                                  $sender = $_SESSION['username'];
+                                  echo '<p class="alert alert-warning w-100 py-3 mb-4">' . $_SESSION['warning'] . '</p>';
 
-                                  $formErrors = [];
+                                  unset($_SESSION['warning']);
 
-                                  if (empty($from_bond)) {
-                                    $formErrors['from_bond']['error1'] = 'يجب إدخال بداية السند';
-                                  }
+                                  header("refresh:3; url=bonds.php?do=ViewSentBonds");
+                                }
 
-                                  if (empty($to_bond)) {
-                                    $formErrors['to_bond']['error1'] = 'يجب إدخال نهاية السند';
-                                  }
+                                ?>
 
-                                  if (!empty($from_bond) && !is_numeric($from_bond)) {
-                                    $formErrors['from_bond']['error2'] = 'بداية السند يقبل بيانات رقمية فقط';
-                                  }
+                                <?= error('label') ?>
+                                <form action="" method="post" style="padding: 40px; background-color:#b4d1e9; border-radius:10px;" class=" mx-auto">
+                                  <!-- Hidden Input -->
+                                  <input type="hidden" name="expid" value="<?= $id ?>">
+                                  <input type="hidden" name="fyear" value="<?= $fyear ?>">
+                                  <?= error('expid') ?>
+                                  <?= error('fyear') ?>
 
-                                  if (!empty($to_bond) && !is_numeric($to_bond)) {
-                                    $formErrors['to_bond']['error2'] = 'نهاية السند يقبل بيانات رقمية فقط';
-                                  }
+                                  <div class="row">
 
-                                  if (!empty($from_bond) && $from_bond <= 0) {
-                                    $formErrors['from_bond']['error3'] = 'بداية السند يجب أن يكون أكبر من صفر';
-                                  }
+                                    <label for="" class="form-label col-sm-2">المبلغ : </label>
+                                    <div class="mb-3 col-sm-8">
+                                      <input type="text" name="money" class="form-control" value="<?= old('money') ?>" placeholder="تأكيد المبلغ المصروف للسند">
+                                      <?= error('money') ?>
+                                    </div>
 
-                                  if (!empty($to_bond) && $to_bond <= 0) {
-                                    $formErrors['to_bond']['error3'] = 'بداية السند يجب أن يكون أكبر من صفر';
-                                  }
+                                    <div class="mb-3 col-sm-1">
+                                      <button type="submit" class="btn btn-primary">إرسال</button>
+                                    </div>
 
-                                  if (empty($formErrors)) {
-                                    $sql = "SELECT * FROM expenses WHERE id BETWEEN :startBond AND :endBond AND created_at IS NOT NULL AND created_by = :username AND fyear = :fyear";
-                                    $stmt = $pdo->prepare($sql);
-                                    $stmt->bindParam(":startBond", $from_bond);
-                                    $stmt->bindParam(":endBond", $to_bond);
-                                    $stmt->bindParam(":username", $_SESSION['username']);
-                                    $stmt->bindParam(":fyear", $year);
+                                  </div>
+                                </form>
+                              </div>
 
-                                    $stmt->execute();
-                                    $count = $stmt->rowCount();
+                            <?php
 
-                                    if ($count > 0) {
-                                      $affectedRows = 0;
-                                      $arrayOfBonds = [];
+                              // Send Multiple Bonds
 
-                                      while ($row = $stmt->fetch()) {
-                                        $expid = $row['id'];
-                                        $sender_id = $sender;
-                                        $date_sent = $date;
-                                        $arrayOfBonds[] = $row['id'];
+                            } elseif ($do == "SendBonds") {
 
-                                        $sql_insert = " INSERT INTO requests (expenses_id, fyear, sender_id, date_sent) VALUES (:expid, :fyear, :sender_id, :date_sent)";
-                                        $stmt_insert = $pdo->prepare($sql_insert);
-                                        $stmt_insert->bindParam(":expid", $expid);
-                                        $stmt_insert->bindParam(":fyear", $year);
-                                        $stmt_insert->bindParam(":sender_id", $sender_id);
-                                        $stmt_insert->bindParam(":date_sent", $date_sent);
-                                        $stmt_insert->execute();
-                                        $affectedRows += $stmt_insert->rowCount();
-                                      }
+                              if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-                                      if ($affectedRows > 0) {
-                                        $implodedArray = implode(" | ", $arrayOfBonds);
-                                        $_SESSION['success'] = '<p class="alert alert-success"> تم تصدير السندات : <span class="text-primary">  [ </span> <span class="text-danger"> ' . $implodedArray  . '</span>  <span class="text-primary">] </span>  للتدقيق للسنة المالية <strong class="text-danger"> [ ' . $year . ' ] </strong> </p>';
-                                        header('Location: bonds.php?do=SendBonds');
-                                        exit;
-                                      } else {
-                                        $_SESSION['warning'] = '<p class="alert alert-warning">حذث خطأ أثناء تصدير السندات</p>';
-                                        header('Location: bonds.php?do=SendBonds');
-                                        exit;
-                                      }
+                                $year = clearInput($_POST['year']);
+                                $from_bond = clearInput($_POST['from_bond']);
+                                $to_bond = clearInput($_POST['to_bond']);
+
+                                $date = date("Y-m-d");
+                                $sender = $_SESSION['username'];
+
+                                $formErrors = [];
+
+                                if (empty($from_bond)) {
+                                  $formErrors['from_bond']['error1'] = 'يجب إدخال بداية السند';
+                                }
+
+                                if (empty($to_bond)) {
+                                  $formErrors['to_bond']['error1'] = 'يجب إدخال نهاية السند';
+                                }
+
+                                if (!empty($from_bond) && !is_numeric($from_bond)) {
+                                  $formErrors['from_bond']['error2'] = 'بداية السند يقبل بيانات رقمية فقط';
+                                }
+
+                                if (!empty($to_bond) && !is_numeric($to_bond)) {
+                                  $formErrors['to_bond']['error2'] = 'نهاية السند يقبل بيانات رقمية فقط';
+                                }
+
+                                if (!empty($from_bond) && $from_bond <= 0) {
+                                  $formErrors['from_bond']['error3'] = 'بداية السند يجب أن يكون أكبر من صفر';
+                                }
+
+                                if (!empty($to_bond) && $to_bond <= 0) {
+                                  $formErrors['to_bond']['error3'] = 'بداية السند يجب أن يكون أكبر من صفر';
+                                }
+
+                                if (empty($formErrors)) {
+                                  $sql = "SELECT * FROM expenses WHERE id BETWEEN :startBond AND :endBond AND created_at IS NOT NULL AND created_by = :username AND fyear = :fyear";
+                                  $stmt = $pdo->prepare($sql);
+                                  $stmt->bindParam(":startBond", $from_bond);
+                                  $stmt->bindParam(":endBond", $to_bond);
+                                  $stmt->bindParam(":username", $_SESSION['username']);
+                                  $stmt->bindParam(":fyear", $year);
+
+                                  $stmt->execute();
+                                  $count = $stmt->rowCount();
+
+                                  if ($count > 0) {
+                                    $affectedRows = 0;
+                                    $arrayOfBonds = [];
+
+                                    while ($row = $stmt->fetch()) {
+                                      $expid = $row['id'];
+                                      $sender_id = $sender;
+                                      $date_sent = $date;
+                                      $arrayOfBonds[] = $row['id'];
+
+                                      $sql_insert = " INSERT INTO requests (expenses_id, fyear, sender_id, date_sent) VALUES (:expid, :fyear, :sender_id, :date_sent)";
+                                      $stmt_insert = $pdo->prepare($sql_insert);
+                                      $stmt_insert->bindParam(":expid", $expid);
+                                      $stmt_insert->bindParam(":fyear", $year);
+                                      $stmt_insert->bindParam(":sender_id", $sender_id);
+                                      $stmt_insert->bindParam(":date_sent", $date_sent);
+                                      $stmt_insert->execute();
+                                      $affectedRows += $stmt_insert->rowCount();
+                                    }
+
+                                    if ($affectedRows > 0) {
+                                      $implodedArray = implode(" | ", $arrayOfBonds);
+                                      $_SESSION['success'] = 'تم تصدير السندات : [ ' . $implodedArray  . ' ] للتدقيق للسنة المالية ' . $year;
+                                      header('Location: bonds.php?do=SendBonds');
+                                      exit;
+                                    } else {
+                                      $_SESSION['warning'] = 'حدث خطأ أثناء تصدير السندات';
+                                      header('Location: bonds.php?do=SendBonds');
+                                      exit;
                                     }
                                   }
                                 }
+                              }
 
-                                echo "<div class='container'>";
-                                echo "<h2 class='special-heading'>السندات المالية </h2>";
-                                include 'includes/bonds_nav.php';
-                                echo "</div>";
+                              echo "<div class='container'>";
+                              echo "<h2 class='special-heading'>السندات المالية </h2>";
+                              include 'includes/bonds_nav.php';
+                              echo "</div>";
+
+                            ?>
+
+
+                              <div class="container mt-3">
+
+                                <h4 class="text-center py-1">تصدير مجموعة سندات للتدقيق</h4>
+                                <?php
+                                if (isset($_SESSION['success'])) {
+
+                                  echo '<p class="alert alert-success w-100 py-3 mb-4">' . $_SESSION['success'] . '</p>';
+
+                                  unset($_SESSION['success']);
+
+                                  header("refresh:5; url=bonds.php?do=ViewSentBonds");
+                                }
+
+                                if (isset($_SESSION['warning'])) {
+
+                                  echo '<p class="alert alert-warning w-100 py-3 mb-4">' . $_SESSION['warning'] . '</p>';
+
+                                  unset($_SESSION['warning']);
+
+                                  header("refresh:5; url=bonds.php?do=ViewSentBonds");
+                                }
 
                                 ?>
-
-
-                                  <div class="container mt-3">
-
-                                    <h4 class="text-center py-1">تصدير مجموعة سندات للتدقيق</h4>
-                                    <?php
-                                    if (isset($_SESSION['success'])) {
-
-                                      echo $_SESSION['success'];
-
-                                      unset($_SESSION['success']);
-
-                                      header("refresh:5; url=bonds.php?do=ViewSentBonds");
-                                    }
-
-                                    if (isset($_SESSION['warning'])) {
-
-                                      echo $_SESSION['warning'];
-
-                                      unset($_SESSION['warning']);
-
-                                      header("refresh:5; url=bonds.php?do=ViewSentBonds");
-                                    }
-
-                                    ?>
-
-                                    <?php
-                                    // Get the current year and the previous year
-                                    $currentYear = date('Y');
-                                    $previousYear = $currentYear - 1;
-
-                                    // Check if it's January of the current year
-                                    if (date('m') == '01') {
-                                      // If it's January, show both the current and the previous year
-                                      $years = [$previousYear, $currentYear];
-                                    } else {
-                                      // Otherwise, show only the current year
-                                      $years = [$currentYear];
-                                    }
-                                    ?>
-
-
-
-
-                                    <div class="card shadow-sm mb-4">
-                                      <div class="card-header bg-primary text-white fw-bold">
-                                        <h5 class="card-title mb-0">
-                                          <i class="fa-solid fa-paper-plane me-2"></i>
-                                          تصدير مجموعة سندات للتدقيق
-                                        </h5>
-                                      </div>
-                                      <div class="card-body">
-                                        <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST">
-                                          <div class="row g-4">
-                                            <!-- Year selection -->
-                                            <div class="col-md-12">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-calendar me-1"></i>
-                                                السنة المالية
-                                              </label>
-                                              <select name="year" class="form-select">
-                                                <?php foreach ($years as $year): ?>
-                                                  <option value="<?php echo $year; ?>"
-                                                    <?php echo ($year == $currentYear || old('year') == $year) ? ' selected' : ''; ?>>
-                                                    <?php echo $year; ?>
-                                                  </option>
-                                                <?php endforeach; ?>
-                                              </select>
-                                              <?= error('year') ?>
-                                            </div>
-
-                                            <!-- Bond range -->
-                                            <div class="col-md-6">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-arrow-right me-1"></i>
-                                                من السند
-                                              </label>
-                                              <input type="text" name="from_bond" id="from_bond"
-                                                class="form-control" placeholder="أدخل رقم بداية السند"
-                                                value="<?php echo old('from_bond'); ?>">
-                                              <?= error('from_bond') ?>
-                                            </div>
-
-                                            <div class="col-md-6">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-arrow-left me-1"></i>
-                                                إلى السند
-                                              </label>
-                                              <input type="text" name="to_bond" id="to_bond"
-                                                class="form-control" placeholder="أدخل رقم نهاية السند"
-                                                value="<?php echo old('to_bond'); ?>">
-                                              <?= error('to_bond') ?>
-                                            </div>
-
-                                            <!-- Submit button -->
-                                            <div class="col-12 text-end">
-                                              <button type="submit" class="btn btn-primary">
-                                                <i class="fa-solid fa-paper-plane me-1"></i>
-                                                تصدير السندات
-                                              </button>
-                                            </div>
-                                          </div>
-                                        </form>
-                                      </div>
-                                    </div>
-                                  </div>
 
                                 <?php
+                                // Get the current year and the previous year
+                                $currentYear = date('Y');
+                                $previousYear = $currentYear - 1;
 
-                              } elseif ($do == "PrintSentBonds") {
-
-                                echo "<div class='container mt-4'>";
-
-                                // Page header with user info
-                                echo '<div class="card shadow-sm mb-4">';
-                                echo '<div class="card-body">';
-                                echo '<div class="d-flex justify-content-between align-items-center">';
-                                echo '<h3 class="mb-0 text-primary"><i class="fa-solid fa-file-invoice-dollar me-2"></i>السندات المالية</h3>';
-                                echo '<div class="d-flex align-items-center">';
-                                echo '<i class="fa-solid fa-user text-secondary me-2"></i>';
-                                echo '<span class="fw-bold">' . $_SESSION['username'] . '</span>';
-                                echo '</div>';
-                                echo '</div>';
-                                echo '</div>';
-                                echo '</div>';
-
-                                include 'includes/bonds_nav.php';
-
-                                echo "</div>";
-
+                                // Check if it's January of the current year
+                                if (date('m') == '01') {
+                                  // If it's January, show both the current and the previous year
+                                  $years = [$previousYear, $currentYear];
+                                } else {
+                                  // Otherwise, show only the current year
+                                  $years = [$currentYear];
+                                }
                                 ?>
 
-                                  <div class="container">
-                                    <div class="card shadow-sm mb-4">
-                                      <div class="card-header bg-primary text-white fw-bold">
-                                        <h5 class="card-title mb-0">
-                                          <i class="fa-solid fa-search me-2"></i>بحث السندات للطباعة
-                                        </h5>
-                                      </div>
-                                      <div class="card-body">
-                                        <form action="" method="POST">
-                                          <div class="row g-3">
-                                            <div class="col-md-3">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-calendar me-1"></i>السنة المالية
-                                              </label>
-                                              <select name="year" class="form-select" id="year">
-                                                <?php
-                                                for ($x = date("Y", time()); $x >= date("Y", time()) - 3; $x--) {
-                                                  echo "<option value=$x";
-                                                  if (isset($_POST['year']) && $x == $_POST['year'] && $_POST['year'] != " ") {
-                                                    echo " selected";
-                                                  }
-                                                  echo ">$x</option>";
-                                                }
-                                                ?>
-                                              </select>
-                                              <?php error('year') ?>
-                                            </div>
 
-                                            <div class="col-md-3">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-arrow-right me-1"></i>من السند
-                                              </label>
-                                              <input type="text" name="from_bond" class="form-control"
-                                                placeholder="أدخل رقم بداية السند"
-                                                autocomplete="off" value="<?= old('from_bond') ?>">
-                                              <?= error('from_bond') ?>
-                                            </div>
 
-                                            <div class="col-md-3">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-arrow-left me-1"></i>إلى السند
-                                              </label>
-                                              <input type="text" name="to_bond" class="form-control"
-                                                placeholder="أدخل رقم نهاية السند"
-                                                autocomplete="off" value="<?= old('to_bond') ?>">
-                                              <?= error('to_bond') ?>
-                                            </div>
 
-                                            <div class="col-md-3">
-                                              <label class="form-label fw-bold">
-                                                <i class="fa-solid fa-calendar-day me-1"></i>التاريخ
-                                              </label>
-                                              <input type="text" name="date_sent" id="date_sent"
-                                                class="form-control" placeholder="اختر التاريخ"
-                                                value="<?= old('date_sent') ?>">
-                                              <?= error('date_sent') ?>
-                                            </div>
-
-                                            <div class="col-12">
-                                              <button type="submit" name="search" class="btn btn-primary">
-                                                <i class="fa-solid fa-search me-1"></i>بحث السندات
-                                              </button>
-                                            </div>
-                                          </div>
-                                        </form>
-                                      </div>
-                                    </div>
+                                <div class="card shadow-sm mb-4">
+                                  <div class="card-header bg-primary text-white fw-bold">
+                                    <h5 class="card-title mb-0">
+                                      <i class="fa-solid fa-paper-plane me-2"></i>
+                                      تصدير مجموعة سندات للتدقيق
+                                    </h5>
                                   </div>
+                                  <div class="card-body">
+                                    <form action="<?php $_SERVER['PHP_SELF']; ?>" method="POST">
+                                      <div class="row g-4">
+                                        <!-- Year selection -->
+                                        <div class="col-md-12">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-calendar me-1"></i>
+                                            السنة المالية
+                                          </label>
+                                          <select name="year" class="form-select">
+                                            <?php foreach ($years as $year): ?>
+                                              <option value="<?php echo $year; ?>"
+                                                <?php echo ($year == $currentYear || old('year') == $year) ? ' selected' : ''; ?>>
+                                                <?php echo $year; ?>
+                                              </option>
+                                            <?php endforeach; ?>
+                                          </select>
+                                          <?= error('year') ?>
+                                        </div>
 
-                                  <?php
+                                        <!-- Bond range -->
+                                        <div class="col-md-6">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-arrow-right me-1"></i>
+                                            من السند
+                                          </label>
+                                          <input type="text" name="from_bond" id="from_bond"
+                                            class="form-control" placeholder="أدخل رقم بداية السند"
+                                            value="<?php echo old('from_bond'); ?>">
+                                          <?= error('from_bond') ?>
+                                        </div>
 
-                                  if (!isset($_POST['search'])) {
+                                        <div class="col-md-6">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-arrow-left me-1"></i>
+                                            إلى السند
+                                          </label>
+                                          <input type="text" name="to_bond" id="to_bond"
+                                            class="form-control" placeholder="أدخل رقم نهاية السند"
+                                            value="<?php echo old('to_bond'); ?>">
+                                          <?= error('to_bond') ?>
+                                        </div>
 
-                                    $stmt = $pdo->prepare(" SELECT expenses.id AS expid,
+                                        <!-- Submit button -->
+                                        <div class="col-12 text-end">
+                                          <button type="submit" class="btn btn-primary">
+                                            <i class="fa-solid fa-paper-plane me-1"></i>
+                                            تصدير السندات
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </form>
+                                  </div>
+                                </div>
+                              </div>
+
+                            <?php
+
+                            } elseif ($do == "PrintSentBonds") {
+
+                              echo "<div class='container mt-4'>";
+
+                              // Page header with user info
+                              echo '<div class="card shadow-sm mb-4">';
+                              echo '<div class="card-body">';
+                              echo '<div class="d-flex justify-content-between align-items-center">';
+                              echo '<h3 class="mb-0 text-primary"><i class="fa-solid fa-file-invoice-dollar me-2"></i>السندات المالية</h3>';
+                              echo '<div class="d-flex align-items-center">';
+                              echo '<i class="fa-solid fa-user text-secondary me-2"></i>';
+                              echo '<span class="fw-bold">' . $_SESSION['username'] . '</span>';
+                              echo '</div>';
+                              echo '</div>';
+                              echo '</div>';
+                              echo '</div>';
+
+                              include 'includes/bonds_nav.php';
+
+                              echo "</div>";
+
+                            ?>
+
+                              <div class="container">
+                                <div class="card shadow-sm mb-4">
+                                  <div class="card-header bg-primary text-white fw-bold">
+                                    <h5 class="card-title mb-0">
+                                      <i class="fa-solid fa-search me-2"></i>بحث السندات للطباعة
+                                    </h5>
+                                  </div>
+                                  <div class="card-body">
+                                    <form action="" method="POST">
+                                      <div class="row g-3">
+                                        <div class="col-md-3">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-calendar me-1"></i>السنة المالية
+                                          </label>
+                                          <select name="year" class="form-select" id="year">
+                                            <?php
+                                            for ($x = date("Y", time()); $x >= date("Y", time()) - 3; $x--) {
+                                              echo "<option value=$x";
+                                              if (isset($_POST['year']) && $x == $_POST['year'] && $_POST['year'] != " ") {
+                                                echo " selected";
+                                              }
+                                              echo ">$x</option>";
+                                            }
+                                            ?>
+                                          </select>
+                                          <?php error('year') ?>
+                                        </div>
+
+                                        <div class="col-md-3">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-arrow-right me-1"></i>من السند
+                                          </label>
+                                          <input type="text" name="from_bond" class="form-control"
+                                            placeholder="أدخل رقم بداية السند"
+                                            autocomplete="off" value="<?= old('from_bond') ?>">
+                                          <?= error('from_bond') ?>
+                                        </div>
+
+                                        <div class="col-md-3">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-arrow-left me-1"></i>إلى السند
+                                          </label>
+                                          <input type="text" name="to_bond" class="form-control"
+                                            placeholder="أدخل رقم نهاية السند"
+                                            autocomplete="off" value="<?= old('to_bond') ?>">
+                                          <?= error('to_bond') ?>
+                                        </div>
+
+                                        <div class="col-md-3">
+                                          <label class="form-label fw-bold">
+                                            <i class="fa-solid fa-calendar-day me-1"></i>التاريخ
+                                          </label>
+                                          <input type="text" name="date_sent" id="date_sent"
+                                            class="form-control" placeholder="اختر التاريخ"
+                                            value="<?= old('date_sent') ?>">
+                                          <?= error('date_sent') ?>
+                                        </div>
+
+                                        <div class="col-12">
+                                          <button type="submit" name="search" class="btn btn-primary">
+                                            <i class="fa-solid fa-search me-1"></i>بحث السندات
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </form>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <?php
+
+                              if (!isset($_POST['search'])) {
+
+                                $stmt = $pdo->prepare(" SELECT expenses.id AS expid,
                                                                       expenses.money_expensed,
                                                                       expenses.note,
                                                                       MAX(requests.date_sent) AS last_date_sent
@@ -2366,104 +2356,104 @@ if ($currentMonth === '01') {
                                                                       ORDER BY last_date_sent DESC ;");
 
 
-                                    // $stmt = $pdo->prepare(" SELECT expenses.id AS expid,
-                                    //                         expenses.money_expensed,
-                                    //                         expenses.note,
-                                    //                         SUM(money_expensed) AS money_expensed,
-                                    //                         MAX(requests.date_sent) AS last_date_sent
-                                    //                         FROM requests
-                                    //                         INNER JOIN expenses ON requests.expenses_id = expenses.id
-                                    //                         WHERE expenses.fyear = YEAR(CURDATE()) AND expenses.created_at IS NOT NULL
-                                    //                         GROUP BY expenses.note
-                                    //                         ORDER BY last_date_sent DESC ;");
-                                    $stmt->execute();
-                                    $count = $stmt->rowCount();
+                                // $stmt = $pdo->prepare(" SELECT expenses.id AS expid,
+                                //                         expenses.money_expensed,
+                                //                         expenses.note,
+                                //                         SUM(money_expensed) AS money_expensed,
+                                //                         MAX(requests.date_sent) AS last_date_sent
+                                //                         FROM requests
+                                //                         INNER JOIN expenses ON requests.expenses_id = expenses.id
+                                //                         WHERE expenses.fyear = YEAR(CURDATE()) AND expenses.created_at IS NOT NULL
+                                //                         GROUP BY expenses.note
+                                //                         ORDER BY last_date_sent DESC ;");
+                                $stmt->execute();
+                                $count = $stmt->rowCount();
 
-                                    if ($count > 0) {
+                                if ($count > 0) {
 
-                                      echo "<div class='container mb-1'>";
-                                      echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
-                                      echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
-                                      echo "</div>";
+                                  echo "<div class='container mb-1'>";
+                                  echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
+                                  echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
+                                  echo "</div>";
 
-                                  ?>
+                              ?>
 
-                                      <div class="container">
-                                        <div class="card shadow-sm">
-                                          <div class="card-header bg-primary text-white fw-bold">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                              <h5 class="mb-0">السندات المطلوب طباعتها</h5>
-                                              <button class="btn btn-light btn-sm" id="export_button" onclick="exportPrintedBonds()">
-                                                <i class="fa-solid fa-file-excel me-1"></i>
-                                                تصدير إكسل
-                                              </button>
-                                            </div>
-                                          </div>
-                                          <div class="card-body p-0">
-                                            <div class="printable table-responsive" id="printable">
-                                              <table class="table table-hover table-striped mb-0 align-middle text-center">
-                                                <thead>
-                                                  <tr>
-                                                    <th colspan="7" class="text-center py-3 bg-light">
-                                                      <h5 class="mb-0">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= date('Y') ?></h5>
-                                                    </th>
-                                                  </tr>
-                                                  <tr class="bg-primary text-white">
-                                                    <th class="py-3">م</th>
-                                                    <th class="py-3">بيان السند</th>
-                                                    <th class="py-3">رقم السند</th>
-                                                    <th class="py-3">المبلغ</th>
-                                                    <th class="py-3">تاريخ السند</th>
-                                                    <th class="py-3">التوقيع بالإستلام</th>
-                                                    <th class="py-3">ملاحظات</th>
-                                                  </tr>
-                                                </thead> <?php
-                                                          $i = 1;
-                                                          while ($arr = $stmt->fetch()) {
+                                  <div class="container">
+                                    <div class="card shadow-sm">
+                                      <div class="card-header bg-primary text-white fw-bold">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                          <h5 class="mb-0">السندات المطلوب طباعتها</h5>
+                                          <button class="btn btn-light btn-sm" id="export_button" onclick="exportPrintedBonds()">
+                                            <i class="fa-solid fa-file-excel me-1"></i>
+                                            تصدير إكسل
+                                          </button>
+                                        </div>
+                                      </div>
+                                      <div class="card-body p-0">
+                                        <div class="printable table-responsive" id="printable">
+                                          <table class="table table-hover table-striped mb-0 align-middle text-center">
+                                            <thead>
+                                              <tr>
+                                                <th colspan="7" class="text-center py-3 bg-light">
+                                                  <h5 class="mb-0">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= date('Y') ?></h5>
+                                                </th>
+                                              </tr>
+                                              <tr class="bg-primary text-white">
+                                                <th class="py-3">م</th>
+                                                <th class="py-3">بيان السند</th>
+                                                <th class="py-3">رقم السند</th>
+                                                <th class="py-3">المبلغ</th>
+                                                <th class="py-3">تاريخ السند</th>
+                                                <th class="py-3">التوقيع بالإستلام</th>
+                                                <th class="py-3">ملاحظات</th>
+                                              </tr>
+                                            </thead> <?php
+                                                      $i = 1;
+                                                      while ($arr = $stmt->fetch()) {
 
-                                                            echo "<tr class='bonds'>";
+                                                        echo "<tr class='bonds'>";
 
-                                                            echo "<td style='vertical-align:middle;'>$i</td>";
+                                                        echo "<td style='vertical-align:middle;'>$i</td>";
 
-                                                            echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
+                                                        echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
 
-                                                            echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
+                                                        echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
 
-                                                            echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
+                                                        echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
 
-                                                            echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
+                                                        echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
 
-                                                            echo "<td style='width:140px; vertical-align:middle;'></td>";
+                                                        echo "<td style='width:140px; vertical-align:middle;'></td>";
 
-                                                            echo "<td style='width:140px; vertical-align:middle;'></td>";
+                                                        echo "<td style='width:140px; vertical-align:middle;'></td>";
 
 
-                                                            echo "</tr>";
+                                                        echo "</tr>";
 
-                                                            $i++;
-                                                          }
+                                                        $i++;
+                                                      }
 
-                                                          echo "</table>";
-                                                          echo "</div>";
-                                                          echo "</div>";
+                                                      echo "</table>";
+                                                      echo "</div>";
+                                                      echo "</div>";
 
-                                                          echo "</div>";
-                                                        } else {
+                                                      echo "</div>";
+                                                    } else {
 
-                                                          echo "<div class='container'>";
+                                                      echo "<div class='container'>";
 
-                                                          echo "<div class='alert alert-danger'>لا توجد سندات مطبوعة </div>";
+                                                      echo "<div class='alert alert-danger'>لا توجد سندات مطبوعة </div>";
 
-                                                          echo "</div>";
-                                                        }
-                                                      } else {
+                                                      echo "</div>";
+                                                    }
+                                                  } else {
 
-                                                        $year = clearInput($_POST['year']);
-                                                        $from_bond = clearInput($_POST['from_bond']);
-                                                        $to_bond = clearInput($_POST['to_bond']);
-                                                        $date_sent = clearInput($_POST['date_sent']);
+                                                    $year = clearInput($_POST['year']);
+                                                    $from_bond = clearInput($_POST['from_bond']);
+                                                    $to_bond = clearInput($_POST['to_bond']);
+                                                    $date_sent = clearInput($_POST['date_sent']);
 
-                                                        $sql = " SELECT expenses.id AS expid,
+                                                    $sql = " SELECT expenses.id AS expid,
                                                     expenses.money_expensed,
                                                     expenses.note,
                                                     MAX(requests.date_sent) AS last_date_sent
@@ -2471,148 +2461,148 @@ if ($currentMonth === '01') {
                                                     INNER JOIN expenses ON requests.expenses_id = expenses.id WHERE 1 ";
 
 
-                                                        if (!empty($_POST['year'])) {
+                                                    if (!empty($_POST['year'])) {
 
-                                                          $sql .= " AND expenses.fyear = :fyear AND created_at IS NOT NULL ";
-                                                        }
-
-
-
-                                                        if (!empty($_POST['from_bond']) && !empty($_POST['to_bond'])) {
-                                                          $sql .= " AND expenses.id BETWEEN :from_bond AND :to_bond AND created_at IS NOT NULL ";
-                                                        }
-
-
-                                                        if (!empty($_POST['date_sent'])) {
-
-                                                          $sql .= " AND requests.date_sent = :date_sent AND created_at IS NOT NULL ";
-                                                        }
-
-                                                        $sql .= " GROUP BY expenses.id, expenses.money_expensed, expenses.note
-                                                              ORDER BY last_date_sent DESC ";
-
-                                                        $stmt = $pdo->prepare($sql);
-
-                                                        if (!empty($_POST['year'])) {
-
-                                                          $stmt->bindParam(":fyear", $year);
-                                                        }
-
-                                                        if (!empty($_POST['from_bond']) && !empty($_POST['to_bond'])) {
-                                                          $stmt->bindParam(":from_bond", $from_bond);
-                                                          $stmt->bindParam(":to_bond", $to_bond);
-                                                        }
-
-
-                                                        if (!empty($_POST['date_sent'])) {
-
-                                                          $stmt->bindParam(":date_sent", $date_sent);
-                                                        }
-
-
-
-                                                        $stmt->execute();
-                                                        $count = $stmt->rowCount();
-
-
-                                                        if ($count > 0) {
-
-                                                          echo "<div class='container mb-1'>";
-                                                          echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
-                                                          echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
-                                                          echo "</div>";
-
-                                                          ?>
-
-                                                <div class="container">
-                                                  <div class="card shadow-sm">
-                                                    <div class="card-header  bg-primary text-white fw-bold">
-                                                      <div class="d-flex justify-content-between align-items-center">
-                                                        <div>
-                                                          <a href='bonds.php?do=ViewSentBonds' class='btn btn-primary btn-sm me-1'>
-                                                            <i class="fa-solid fa-search me-1"></i>بحث
-                                                          </a>
-                                                          <a href='bonds.php?do=PrintSentBonds' class='btn btn-info btn-sm'>
-                                                            <i class="fa-solid fa-print me-1"></i>طباعة
-                                                          </a>
-                                                        </div>
-                                                        <button class="btn btn-success btn-sm" id="export_button" onclick="exportPrintedBonds()">
-                                                          <i class="fa-solid fa-file-excel me-1"></i>تصدير إكسل
-                                                        </button>
-                                                      </div>
-                                                    </div>
-                                                    <div class="card-body p-0">
-                                                      <div class="table-responsive printable" id="printable">
-                                                        <table class="table table-hover table-striped mb-0 align-middle text-center">
-                                                          <thead>
-                                                            <tr>
-                                                              <th colspan="7" class="text-center py-3 bg-light">
-                                                                <h5 class="mb-0">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= $_POST['year'] ?></h5>
-                                                              </th>
-                                                            </tr>
-                                                            <tr class="bg-primary text-white">
-                                                              <th class="py-3">م</th>
-                                                              <th class="py-3">بيان السند</th>
-                                                              <th class="py-3">رقم السند</th>
-                                                              <th class="py-3">المبلغ</th>
-                                                              <th class="py-3">تاريخ السند</th>
-                                                              <th class="py-3">التوقيع بالإستلام</th>
-                                                              <th class="py-3">ملاحظات</th>
-                                                            </tr>
-                                                          </thead>
-
-                                                  <?php
-                                                          $i = 1;
-                                                          while ($arr = $stmt->fetch()) {
-
-                                                            echo "<tr class='bonds'>";
-
-                                                            echo "<td style='vertical-align:middle;'>$i</td>";
-
-                                                            echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
-
-                                                            echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
-
-                                                            echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
-
-                                                            echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
-
-                                                            echo "<td style='width:140px; vertical-align:middle;'></td>";
-
-                                                            echo "<td style='width:140px; vertical-align:middle;'></td>";
-
-
-                                                            echo "</tr>";
-
-
-
-                                                            echo "</tr>";
-
-                                                            $i++;
-                                                          }
-
-                                                          echo "</table>";
-                                                          echo "</div>";
-                                                          echo "</div>";
-
-                                                          echo "</div>";
-                                                        } else {
-
-                                                          echo "<div class='container'>";
-
-                                                          echo "<div class='alert alert-danger'>لا توجد نتائج تطابق بحثك </div>";
-
-                                                          echo "</div>";
-                                                        }
-                                                      }
+                                                      $sql .= " AND expenses.fyear = :fyear AND created_at IS NOT NULL ";
                                                     }
 
 
-                                                    include "includes/footer.php";
-                                                  } else {
-                                                    header("location: index.php");
+
+                                                    if (!empty($_POST['from_bond']) && !empty($_POST['to_bond'])) {
+                                                      $sql .= " AND expenses.id BETWEEN :from_bond AND :to_bond AND created_at IS NOT NULL ";
+                                                    }
+
+
+                                                    if (!empty($_POST['date_sent'])) {
+
+                                                      $sql .= " AND requests.date_sent = :date_sent AND created_at IS NOT NULL ";
+                                                    }
+
+                                                    $sql .= " GROUP BY expenses.id, expenses.money_expensed, expenses.note
+                                                              ORDER BY last_date_sent DESC ";
+
+                                                    $stmt = $pdo->prepare($sql);
+
+                                                    if (!empty($_POST['year'])) {
+
+                                                      $stmt->bindParam(":fyear", $year);
+                                                    }
+
+                                                    if (!empty($_POST['from_bond']) && !empty($_POST['to_bond'])) {
+                                                      $stmt->bindParam(":from_bond", $from_bond);
+                                                      $stmt->bindParam(":to_bond", $to_bond);
+                                                    }
+
+
+                                                    if (!empty($_POST['date_sent'])) {
+
+                                                      $stmt->bindParam(":date_sent", $date_sent);
+                                                    }
+
+
+
+                                                    $stmt->execute();
+                                                    $count = $stmt->rowCount();
+
+
+                                                    if ($count > 0) {
+
+                                                      echo "<div class='container mb-1'>";
+                                                      echo "<a href='bonds.php?do=ViewSentBonds' class='btn btn-outline-primary btn-sm me-1'>بحث</a>";
+                                                      echo "<a href='bonds.php?do=PrintSentBonds' class='btn btn-outline-info  btn-sm me-1'>طباعة</a>";
+                                                      echo "</div>";
+
+                                                      ?>
+
+                                            <div class="container">
+                                              <div class="card shadow-sm">
+                                                <div class="card-header  bg-primary text-white fw-bold">
+                                                  <div class="d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                      <a href='bonds.php?do=ViewSentBonds' class='btn btn-primary btn-sm me-1'>
+                                                        <i class="fa-solid fa-search me-1"></i>بحث
+                                                      </a>
+                                                      <a href='bonds.php?do=PrintSentBonds' class='btn btn-info btn-sm'>
+                                                        <i class="fa-solid fa-print me-1"></i>طباعة
+                                                      </a>
+                                                    </div>
+                                                    <button class="btn btn-success btn-sm" id="export_button" onclick="exportPrintedBonds()">
+                                                      <i class="fa-solid fa-file-excel me-1"></i>تصدير إكسل
+                                                    </button>
+                                                  </div>
+                                                </div>
+                                                <div class="card-body p-0">
+                                                  <div class="table-responsive printable" id="printable">
+                                                    <table class="table table-hover table-striped mb-0 align-middle text-center">
+                                                      <thead>
+                                                        <tr>
+                                                          <th colspan="7" class="text-center py-3 bg-light">
+                                                            <h5 class="mb-0">كشف تسليم سندات لدائرة التدقيق الداخلي للسنة المالية <?= $_POST['year'] ?></h5>
+                                                          </th>
+                                                        </tr>
+                                                        <tr class="bg-primary text-white">
+                                                          <th class="py-3">م</th>
+                                                          <th class="py-3">بيان السند</th>
+                                                          <th class="py-3">رقم السند</th>
+                                                          <th class="py-3">المبلغ</th>
+                                                          <th class="py-3">تاريخ السند</th>
+                                                          <th class="py-3">التوقيع بالإستلام</th>
+                                                          <th class="py-3">ملاحظات</th>
+                                                        </tr>
+                                                      </thead>
+
+                                              <?php
+                                                      $i = 1;
+                                                      while ($arr = $stmt->fetch()) {
+
+                                                        echo "<tr class='bonds'>";
+
+                                                        echo "<td style='vertical-align:middle;'>$i</td>";
+
+                                                        echo "<td  style='width: 400px; vertical-align:middle;'>" . str_replace(",", " + ", $arr['note']) . "</td>";
+
+                                                        echo "<td  style='vertical-align:middle;'> $arr[expid] </td>";
+
+                                                        echo "<td  style='width: 150px; vertical-align:middle;'>$arr[money_expensed] </td>";
+
+                                                        echo "<td style='max-width:450px; vertical-align:middle;'>" . printGoodDate($arr['last_date_sent']) . "</td>";
+
+                                                        echo "<td style='width:140px; vertical-align:middle;'></td>";
+
+                                                        echo "<td style='width:140px; vertical-align:middle;'></td>";
+
+
+                                                        echo "</tr>";
+
+
+
+                                                        echo "</tr>";
+
+                                                        $i++;
+                                                      }
+
+                                                      echo "</table>";
+                                                      echo "</div>";
+                                                      echo "</div>";
+
+                                                      echo "</div>";
+                                                    } else {
+
+                                                      echo "<div class='container'>";
+
+                                                      echo "<div class='alert alert-danger'>لا توجد نتائج تطابق بحثك </div>";
+
+                                                      echo "</div>";
+                                                    }
                                                   }
+                                                }
 
 
-                                                  ob_end_flush();
-                                                  ?>
+                                                include "includes/footer.php";
+                                              } else {
+                                                header("location: index.php");
+                                              }
+
+
+                                              ob_end_flush();
+                                              ?>

@@ -1306,7 +1306,8 @@ elseif ($do == 'Edit') {
     } else {
         echo "<div class='alert alert-danger'>⚠️ رقم غير صالح.</div>";
     }
-} elseif ($do == 'ReplaceMultipleLoans') {
+}
+elseif ($do == 'ReplaceMultipleLoans') {
     // Get current page and filters
     $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
     $perPage = 100;
@@ -1317,12 +1318,11 @@ elseif ($do == 'Edit') {
     $filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
     $filter_month = isset($_GET['month']) ? trim($_GET['month']) : '';
     $filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
-
+    $filter_received = isset($_GET['received']) ? trim($_GET['received']) : '';
 
     // Build WHERE clause for filters
     $where = [];
     $params = [];
-
 
     if ($filter_id !== '') {
         $where[] = "loans.id = ?";
@@ -1345,15 +1345,10 @@ elseif ($do == 'Edit') {
         $where[] = "loans.flag = 'لم تستلم'";
     }
 
-
     $where[] = "loans.claim_type = 'سلفه بسند'";
     $where[] = "loans.loan_status = 'غير مكتمل'";
 
-
-
     $whereClause = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
-
-
 
     // Get total count for pagination
     $countQuery = "SELECT COUNT(*) FROM loans $whereClause";
@@ -1393,83 +1388,56 @@ elseif ($do == 'Edit') {
     ?>
     <h2 class='text-center' style="margin:20px 0;">إستعاضة مجموعة سلف بسند</h2>
     <style>
-        /* blinking badge animation */
-        @keyframes blink {
-            0% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.2;
-            }
-
-            100% {
-                opacity: 1;
-            }
-        }
-
-        .blink {
-            animation: blink 1s linear infinite;
-        }
+        @keyframes blink { 0% {opacity:1;} 50% {opacity:.2;} 100% {opacity:1;} }
+        .blink { animation: blink 1s linear infinite; }
     </style>
     <?php
     if (!empty($_SESSION['flash'])) {
-        echo "<div class='alert alert-success'>" . htmlspecialchars($_SESSION['flash']) . "</div>";
+        echo "<div class='alert alert-danger'>" . htmlspecialchars($_SESSION['flash']) . "</div>";
         unset($_SESSION['flash']);
     }
-
     if (!empty($_SESSION['warning'])) {
         echo "<div class='alert alert-warning'>" . htmlspecialchars($_SESSION['warning']) . "</div>";
         unset($_SESSION['warning']);
     }
-
     if (!empty($_SESSION['danger'])) {
         echo "<div class='alert alert-danger'>" . htmlspecialchars($_SESSION['danger']) . "</div>";
         unset($_SESSION['danger']);
     }
-    ?>
-
-
-    <?php
 
     if ($count == 0):
-
         echo "<p class='alert alert-danger mt-3'>لا توجد سلف مالية</p>";
     else:
-    ?>
-
-        <?php
-
-        // تقوم الشيفرة التالية بتحديث حالة السلفة إلى مكتمل في حال كانت مجموع الإستعاضات لهذه السلفه تساوي المبلغ المأخوذ
+        // تحديث حالة السلفة إلى "مكتمل" إذا تساوى مجموع الإستعاضات مع مبلغ السلفة
         try {
             $query = "
-        UPDATE loans
-        SET loan_status = 'مكتمل'
-        WHERE EXISTS (
-            SELECT 1
-            FROM (
-                SELECT loan_id, fyear, SUM(replacement_amount) AS total_replacement
-                FROM replacements
-                GROUP BY loan_id, fyear
-            ) AS rep
-            WHERE rep.loan_id = loans.id
-              AND rep.fyear = loans.fyear
-              AND rep.total_replacement = loans.money_lent
-        );
-    ";
+                UPDATE loans
+                SET loan_status = 'مكتمل'
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM (
+                        SELECT loan_id, fyear, SUM(replacement_amount) AS total_replacement
+                        FROM replacements
+                        GROUP BY loan_id, fyear
+                    ) AS rep
+                    WHERE rep.loan_id = loans.id
+                      AND rep.fyear = loans.fyear
+                      AND rep.total_replacement = loans.money_lent
+                );
+            ";
             $stmt = $pdo->prepare($query);
             $stmt->execute();
         } catch (PDOException $e) {
+            // ignore
         }
         ?>
-
         </div>
 
         <?php if ($totalPages > 1): ?>
             <nav aria-label="Page navigation" class="mt-4">
                 <ul class="pagination justify-content-center">
                     <?php
-                    // Previous page link
+                    // Previous
                     $prevPage = $page - 1;
                     $prevDisabled = $page <= 1 ? 'disabled' : '';
                     $prevLink = "loans.php?do=Manage&page=$prevPage";
@@ -1480,9 +1448,8 @@ elseif ($do == 'Edit') {
                     <li class="page-item <?= $prevDisabled ?>">
                         <a class="page-link" href="<?= $prevLink ?>" <?= $prevDisabled ? 'tabindex="-1"' : '' ?>>السابق</a>
                     </li>
-
                     <?php
-                    // Page numbers
+                    // Pages
                     for ($i = 1; $i <= $totalPages; $i++) {
                         $active = $i == $page ? 'active' : '';
                         $link = "loans.php?do=Manage&page=$i";
@@ -1494,9 +1461,8 @@ elseif ($do == 'Edit') {
                             <a class="page-link" href="<?= $link ?>"><?= $i ?></a>
                         </li>
                     <?php } ?>
-
                     <?php
-                    // Next page link
+                    // Next
                     $nextPage = $page + 1;
                     $nextDisabled = $page >= $totalPages ? 'disabled' : '';
                     $nextLink = "loans.php?do=Manage&page=$nextPage";
@@ -1512,98 +1478,134 @@ elseif ($do == 'Edit') {
         <?php endif; ?>
 
         <div style="width:95%; margin:10px auto;">
-
             <?php
-            // Handle form submission
+            // تابع إرسال النموذج
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $fieldErrors = [];
                 $selected_loans = [];
-                $total_amount = 0;
+                $total_amount = 0.0;
 
-                // Check for reserved expense record
-                $fyear = date('Y');
-                $stmt = $pdo->prepare("SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? AND is_booked = 1 ORDER BY id ASC LIMIT 1");
-                $stmt->execute([$fyear, $_SESSION['username']]);
-
-                if ($stmt->rowCount() != 1) {
-                    $_SESSION['flash'] = 'لا يمكن إجراء إستعاضة لسلفه بسند في حال عدم وجود سند محجوز.';
-                    header('Location: ' . $_SERVER['PHP_SELF'] . '?do=ReplaceMultipleLoans');
-                    exit;
-                }
-
-                $expense_record = $stmt->fetch();
-
-                // Validate selected loans
+                // 1) تحقق من اختيار سلف
                 if (!isset($_POST['loan_ids']) || empty($_POST['loan_ids'])) {
                     $fieldErrors[] = 'يجب إختيار سلفة واحدة على الأقل.';
                 } else {
+                    // اجمع بيانات كل سلفة مختارة
                     foreach ($_POST['loan_ids'] as $loan_id) {
-                        $date = $_POST['replacement_date'][$loan_id] ?? '';
+                        $loan_id = (int)$loan_id;
+                        $date   = $_POST['replacement_date'][$loan_id] ?? '';
                         $amount = $_POST['replacement_amount'][$loan_id] ?? '';
+                        $thisFyear = $_POST['fyears'][$loan_id] ?? '';
 
                         if (empty($date)) {
                             $fieldErrors[] = "تاريخ الإستعاضة مطلوب للسلفة رقم $loan_id";
                         } else {
-                            // Validate date format
                             $d = DateTime::createFromFormat('Y-m-d', $date);
                             if (!$d || $d->format('Y-m-d') !== $date) {
                                 $fieldErrors[] = "تاريخ الإستعاضة غير صالح للسلفة رقم $loan_id";
                             }
                         }
 
-                        if (empty($amount)) {
+                        if ($amount === '' || $amount === null) {
                             $fieldErrors[] = "مبلغ الإستعاضة مطلوب للسلفة رقم $loan_id";
-                        } else if (!is_numeric($amount) || $amount <= 0) {
+                        } elseif (!is_numeric($amount) || (float)$amount <= 0) {
                             $fieldErrors[] = "مبلغ الإستعاضة غير صالح للسلفة رقم $loan_id";
                         } else {
-                            // Validate amount doesn't exceed loan amount
+                            // لا يتجاوز مبلغ السلفة
                             $stmt = $pdo->prepare("SELECT money_lent FROM loans WHERE id = ? AND fyear = ?");
-                            $stmt->execute([$loan_id, $_POST['fyears'][$loan_id]]);
-                            $loan = $stmt->fetch();
-
-                            if ($amount > $loan['money_lent']) {
+                            $stmt->execute([$loan_id, $thisFyear]);
+                            $loanRow = $stmt->fetch();
+                            if ($loanRow && (float)$amount > (float)$loanRow['money_lent']) {
                                 $fieldErrors[] = "مبلغ الإستعاضة يتجاوز مبلغ السلفة رقم $loan_id";
                             }
-
-                            $total_amount += floatval($amount);
+                            $total_amount += (float)$amount;
                         }
 
                         $selected_loans[] = [
                             'id' => $loan_id,
-                            'fyear' => $_POST['fyears'][$loan_id],
+                            'fyear' => $thisFyear,
                             'replacement_date' => $date,
                             'replacement_amount' => $amount
                         ];
                     }
                 }
 
+                // 2) استخرج السنة المالية المستهدفة من السلف المختارة
+                $targetFyears = [];
+                foreach ($selected_loans as $sl) {
+                    if ($sl['fyear'] !== '' && $sl['fyear'] !== null) {
+                        $targetFyears[(string)$sl['fyear']] = true;
+                    }
+                }
+                $uniqueFyears = array_keys($targetFyears);
+
+                // يجب أن تكون كل السلف من نفس السنة المالية
+                if (empty($uniqueFyears)) {
+                    $fieldErrors[] = 'تعذر تحديد السنة المالية من السلف المختارة.';
+                } elseif (count($uniqueFyears) > 1) {
+                    $fieldErrors[] = 'يرجى اختيار سلف من نفس السنة المالية فقط لإستعاضتها بسند واحد.';
+                }
+
+                // 3) ابحث عن سند محجوز لنفس السنة المالية فقط (لا سنة حالية ولا نطاق)
+                $expense_record = null;
                 if (empty($fieldErrors)) {
+                    $targetFyear = $uniqueFyears[0]; // السنة المالية الموحدة (مثلاً 2025)
+
+                    $stmt = $pdo->prepare("
+                        SELECT *
+                        FROM expenses
+                        WHERE fyear = ?
+                          AND created_at IS NULL
+                          AND booked_by = ?
+                          AND is_booked = 1
+                        ORDER BY id ASC
+                        LIMIT 1
+                    ");
+                    $stmt->execute([$targetFyear, $_SESSION['username']]);
+                    $expense_record = $stmt->fetch();
+
+                    if (!$expense_record) {
+                        $_SESSION['flash'] = "لا يمكن إجراء إستعاضة بسند لعدم وجود سند محجوز في سنة $targetFyear للمستخدم الحالي.";
+                        header('Location: ' . $_SERVER['PHP_SELF'] . '?do=ReplaceMultipleLoans');
+                        exit;
+                    }
+                }
+
+                // 4) الإدراج والتحويل
+                if (empty($fieldErrors) && $expense_record) {
                     try {
                         $pdo->beginTransaction();
 
-                        // Insert replacement records
-                        $stmt = $pdo->prepare("INSERT INTO replacements (loan_id, fyear, method, replacement_date, replacement_amount, expense_id) VALUES (?, ?, ?, ?, ?, ?)");
+                        $stmtIns = $pdo->prepare("
+                            INSERT INTO replacements (loan_id, fyear, method, replacement_date, replacement_amount, expense_id)
+                            VALUES (?, ?, ?, ?, ?, ?)
+                        ");
 
                         foreach ($selected_loans as $loan) {
-                            $stmt->execute([
+                            $stmtIns->execute([
                                 $loan['id'],
                                 $loan['fyear'],
                                 'سلفه بسند',
                                 $loan['replacement_date'],
                                 $loan['replacement_amount'],
-                                $expense_record['id']
+                                $expense_record['id'] // سند واحد لكل السلف
                             ]);
                         }
 
                         $pdo->commit();
 
-                        // Redirect to expenses.php with parameters
-                        $amount = number_format($total_amount, 3, '.', '');
-                        $note = urlencode('إعادة سلفه لحساب 15%:');
-                        header("Location: expenses.php?do=Expense&id={$expense_record['id']}&fyear={$expense_record['fyear']}&amount={$amount}&note={$note}");
+                        // بناء رابط تحويل متسق مع السند الفعلي (id, fyear)
+                        $amountParam = number_format($total_amount, 3, '.', '');
+                        $noteParam   = rawurlencode('إعادة سلفه لحساب 15%:');
+                        $redir = "expenses.php?do=Expense"
+                               . "&id="    . urlencode((string)$expense_record['id'])
+                               . "&fyear=" . urlencode((string)$expense_record['fyear'])
+                               . "&amount=" . urlencode($amountParam)
+                               . "&note="   . $noteParam;
+
+                        header("Location: $redir");
                         exit;
                     } catch (Exception $e) {
-                        $pdo->rollBack();
+                        if ($pdo->inTransaction()) $pdo->rollBack();
                         $fieldErrors[] = 'حدث خطأ أثناء حفظ البيانات: ' . $e->getMessage();
                     }
                 }
@@ -1641,12 +1643,11 @@ elseif ($do == 'Edit') {
                                     $key = $loan['id'] . '_' . $loan['fyear'];
                                     $repls = $replacements_by_loan[$key] ?? [];
 
-                                    // Calculate remaining amount
-                                    $total_replaced = 0;
+                                    $total_replaced = 0.0;
                                     foreach ($repls as $r) {
-                                        $total_replaced += floatval($r['replacement_amount']);
+                                        $total_replaced += (float)$r['replacement_amount'];
                                     }
-                                    $remaining = floatval($loan['money_lent']) - $total_replaced;
+                                    $remaining = (float)$loan['money_lent'] - $total_replaced;
                             ?>
                                     <tr>
                                         <td><?= $i ?></td>
@@ -1707,7 +1708,6 @@ elseif ($do == 'Edit') {
             </form>
         </div>
 
-        <!-- JavaScript -->
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 const checkboxes = document.querySelectorAll('.loan-checkbox');
@@ -1718,7 +1718,6 @@ elseif ($do == 'Edit') {
                             fields.style.display = 'block';
                         } else {
                             fields.style.display = 'none';
-                            // امسح القيم عند إلغاء التحديد
                             fields.querySelectorAll('input').forEach(input => {
                                 if (input.type !== 'hidden') input.value = '';
                             });
@@ -1730,133 +1729,8 @@ elseif ($do == 'Edit') {
 
     <?php endif; ?>
 
-
 <?php
-    //} elseif (isset($_GET['do']) && $_GET['do'] === 'DeleteReplacement') {
-    //         if (!isset($_GET['id']) || !isset($_GET['loan_id']) || !isset($_GET['fyear'])) {
-    //             $_SESSION['warning'] = "بيانات غير مكتملة لحذف الإستعاضة";
-    //             header("Location: loans.php?do=Manage");
-    //             exit;
-    //         }
-
-    //         $id = (int) $_GET['id'];
-    //         $loan_id = (int) $_GET['loan_id'];
-    //         $fyear = $_GET['fyear'];
-
-    //         try {
-    //             // ✅ التحقق من نوع السلفة
-    //             $stmt = $pdo->prepare("SELECT claim_type FROM loans WHERE id = ? AND fyear = ?");
-    //             $stmt->execute([$loan_id, $fyear]);
-    //             $loan = $stmt->fetch();
-
-    //             if (!$loan || $loan['claim_type'] !== 'سلفه بسند') {
-    //                 $_SESSION['warning'] = "لا يمكن حذف الإستعاضة - السلفة ليست من نوع سلفه بسند";
-    //                 header("Location: loans.php?do=ShowLoan&id={$loan_id}&fyear={$fyear}");
-    //                 exit;
-    //             }
-
-    //             // ✅ جلب بيانات الاستعاضة لمعرفة السند المرتبط
-    //             $stmt = $pdo->prepare("SELECT expense_id FROM replacements WHERE id = :id");
-    //             $stmt->execute([':id' => $id]);
-    //             $replacement = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    //             if (!$replacement) {
-    //                 $_SESSION['warning'] = "لم يتم العثور على بيانات الإستعاضة المحددة.";
-    //                 header("Location: loans.php?do=Manage");
-    //                 exit;
-    //             }
-
-    //             $expense_id = (int)$replacement['expense_id'];
-
-    //             // ✅ بدء المعاملة
-    //             $pdo->beginTransaction();
-
-    //             // 1️⃣ حذف الطلبات المرتبطة بالسند (requests)
-    //             if ($expense_id) {
-    //                 $delReq = $pdo->prepare("DELETE FROM requests WHERE expenses_id = :expense_id AND fyear = :fyear");
-    //                 $delReq->execute([
-    //                     ':expense_id' => $expense_id,
-    //                     ':fyear' => $fyear
-    //                 ]);
-    //             }
-
-    //             // 2️⃣ تفريغ السند (expenses) مع إبقاء الحجز كما هو
-    //             if ($expense_id) {
-    //                 $null = NULL;
-    //                 //$booked = 1; // ✅ يبقى محجوز
-    //                 $completed = 0;
-    //                // $booked_by = $_SESSION['username'] ?? NULL;
-
-    //         $sql = "UPDATE expenses SET
-    //         fmonth = :null,
-    //         beneficiary_type = :null,
-    //         itemid = :null,
-    //         beneficiary_id = :null,
-    //         money_expensed = :null,
-    //         computer_id = :null,
-    //         sday = :null,
-    //         smonth = :null,
-    //         syear = :null,
-    //         eday = :null,
-    //         emonth = :null,
-    //         eyear = :null,
-    //         reason = :null,
-    //         note = :null,
-    //         created_at = :null,
-    //         created_by = :null,
-    //         updated_at = :null,
-    //         updated_by = :null,
-    //         is_completed = :completed
-    //         -- is_booked = :booked,
-    //         -- booked_by = :booked_by
-    //         WHERE id = :id AND fyear = :fyear";
-
-    //                 $stmt = $pdo->prepare($sql);
-    //                 $stmt->execute([
-    //                     ':null' => $null,
-    //                     ':completed' => $completed,
-    //                     // ':booked' => $booked,
-    //                     // ':booked_by' => $booked_by,
-    //                     ':id' => $expense_id,
-    //                     ':fyear' => $fyear
-    //                 ]);
-    //             }
-
-    //             // 3️⃣ حذف الاستعاضة من replacements
-    //             $stmt = $pdo->prepare("DELETE FROM replacements WHERE id = :id");
-    //             $stmt->execute([':id' => $id]);
-
-    //             // 4️⃣ تحديث السلفة المرتبطة وتفريغ حقل expense_id
-    //             $stmt = $pdo->prepare("
-    //     UPDATE loans
-    //     SET flag = 'لم تستلم',
-    //         credited = 'لم يتم الإيداع',
-    //         loan_status = 'غير مكتمل',
-    //         expense_id = NULL
-    //     WHERE id = :loan_id AND fyear = :fyear
-    // ");
-    //             $stmt->execute([
-    //                 ':loan_id' => $loan_id,
-    //                 ':fyear' => $fyear
-    //             ]);
-
-    //             // 5️⃣ إنهاء المعاملة
-    //             $pdo->commit();
-
-    //             $_SESSION['flash'] = "✅ تم حذف الإستعاضة وتحديث السلفة وتفريغ السند (مع بقاء الحجز) وحذف الطلبات بنجاح.";
-    //         } catch (PDOException $e) {
-    //             if ($pdo->inTransaction()) {
-    //                 $pdo->rollBack();
-    //             }
-    //             error_log("DeleteReplacement Error: " . $e->getMessage());
-    //             $_SESSION['warning'] = "حدث خطأ أثناء عملية الحذف أو تحديث البيانات.";
-    //         }
-
-    //         header("Location: loans.php?do=Manage");
-    //         exit;
-    //     }
-
-
 }
+
 require_once "./includes/footer.php";
 ?>

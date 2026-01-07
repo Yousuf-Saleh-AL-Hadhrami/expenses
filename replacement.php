@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 if (!isset($_SESSION['username'])) {
@@ -28,27 +29,95 @@ if (!$loan) {
 $errors = [];
 $fieldErrors = []; // per-field validation messages
 
+/**
+ * إعداد قائمة السنوات المرشّحة للبحث:
+ * - تبدأ بسنة السلفة ($fyear)
+ * - ثم ترجع للخلف بعدد سنوات محدد (قابل للتعديل)
+ * - ويمكن إضافة السنة الحالية للاكتمال
+ */
+$YEARS_LOOKBACK = 5; // عدّلها حسب الحاجة
+$fyearInt = (int)$fyear;
+$currentYear = (int)date('Y');
+$candidateYears = [];
+for ($i = 0; $i <= $YEARS_LOOKBACK; $i++) {
+    $y = $fyearInt - $i;
+    if ($y > 0) {
+        $candidateYears[] = (string)$y;
+    }
+}
+// أضف السنة الحالية إن لم تكن ضمن المرشحين (اختياري)
+if (!in_array((string)$currentYear, $candidateYears, true)) {
+    $candidateYears[] = (string)$currentYear;
+}
+
+/**
+ * دوال مساعدة للبحث عبر السنوات المرشّحة
+ */
+$findReservedExpense = function (PDO $pdo, string $username, array $years) {
+    foreach ($years as $y) {
+        $stmt = $pdo->prepare("
+            SELECT id, fyear
+            FROM expenses
+            WHERE fyear = ?
+              AND created_at IS NULL
+              AND booked_by = ?
+              AND is_booked = 1
+            ORDER BY id ASC
+            LIMIT 1
+        ");
+        $stmt->execute([$y, $username]);
+        $row = $stmt->fetch();
+        if ($row) {
+            return [(int)$row['id'], (int)$row['fyear']];
+        }
+    }
+    return [null, null];
+};
+
+$findDraftExpense = function (PDO $pdo, string $username, array $years) {
+    foreach ($years as $y) {
+        $stmt = $pdo->prepare("
+            SELECT id, fyear
+            FROM expenses
+            WHERE fyear = ?
+              AND created_at IS NULL
+              AND booked_by = ?
+            ORDER BY id ASC
+            LIMIT 1
+        ");
+        $stmt->execute([$y, $username]);
+        $row = $stmt->fetch();
+        if ($row) {
+            return [(int)$row['id'], (int)$row['fyear']];
+        }
+    }
+    return [null, null];
+};
+
 // handle POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // support submitting all three replacement methods at once
     // methods: 1 => 'دعم', 2 => 'سلفه بسند', 3 => 'إيداع'
     $submitted = [];
     // read checkboxes
-    $do2 = isset($_POST['do_2']);
-    $do3 = isset($_POST['do_3']);
+    $do2 = isset($_POST['do_2']); // سلفه بسند
+    $do3 = isset($_POST['do_3']); // إيداع
 
     if (!($do2 || $do3)) {
         $fieldErrors['do'] = 'يجب إختيار نوع واحد على الأقل طريقة إستعاضة السلفه.';
     }
 
-    // تنفيذ الاستعلام للتحقق من وجود سند محجوز
-    $sql = "SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? AND is_booked = 1 ORDER BY id ASC LIMIT 1";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([$fyear, $_SESSION['username']]);
-
-    // التحقق من نتيجة الاستعلام
-    if ($do2 && $stmt->rowCount() != 1) {
-        $fieldErrors['do'] = 'لا يمكن إجراء إستعاضة لسلفه بسند في حال عدم وجود سند محجوز.';
+    /**
+     * التحقق من وجود سند محجوز لطريقة "سلفة بسند"
+     * الآن: مرن عبر السنوات المرشّحة وليس سنة واحدة فقط
+     */
+    $reservedExpenseId = null;
+    $reservedExpenseYear = null;
+    if ($do2) {
+        [$reservedExpenseId, $reservedExpenseYear] = $findReservedExpense($pdo, $_SESSION['username'], $candidateYears);
+        if ($reservedExpenseId === null) {
+            $fieldErrors['do'] = 'لا يمكن إجراء إستعاضة لسلفه بسند في حال عدم وجود سند محجوز.';
+        }
     }
 
     // helper to collect a replacement from suffix
@@ -133,69 +202,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             //     CONSTRAINT fk_replacements_expense FOREIGN KEY (expense_id) REFERENCES expenses(id)
             // ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
-            // if do_2 is checked, try to find the user's draft expense (created_at IS NULL) for current year
-            // Note: we look up by booked_by so it matches the bonds/booked logic used elsewhere
+            // ابحث عن مسودة سند عبر السنوات المرشّحة (لطريقة سلفة بسند)
             $draftExpenseId = null;
+            $draftExpenseYear = null;
             if (!empty($do2)) {
-                $currentYear = date('Y');
-                try {
-                    $stmtExp = $pdo->prepare("SELECT id, fyear FROM expenses WHERE fyear = ? AND created_at IS NULL AND booked_by = ? ORDER BY id ASC LIMIT 1");
-                    $stmtExp->execute([$currentYear, $_SESSION['username']]);
-                    $expRow = $stmtExp->fetch();
-                    $draftExpenseId = $expRow ? $expRow['id'] : null;
-                } catch (PDOException $e) {
-                    $draftExpenseId = null;
-                }
+                // لاحظ: نبحث عن مسودة (created_at IS NULL) بصرف النظر عن is_booked هنا (كما كان منطقك سابقًا)
+                [$draftExpenseId, $draftExpenseYear] = $findDraftExpense($pdo, $_SESSION['username'], $candidateYears);
             }
 
             // perform inserts in a transaction so partial inserts are not left behind
             $pdo->beginTransaction();
 
-            // If method 2 is requested but we couldn't find a draft expense earlier,
-            // create a new draft expense row for the current year and user inside
-            // the same transaction so everything is atomic.
-            // if (!empty($do2) && $draftExpenseId === null) {
-            //     try {
-            //         // determine next id for this financial year
-            //         $stmtMax = $pdo->prepare("SELECT MAX(id) AS maxid FROM expenses WHERE fyear = ?");
-            //         $stmtMax->execute([$currentYear]);
-            //         $rmax = $stmtMax->fetch();
-            //         //$nextId = ($rmax && $rmax['maxid'] !== null) ? intval($rmax['maxid']) + 1 : 1;
+            // ملاحظة: إبقاء منطق إنشاء مسودة جديدة مُعلّق كما كان لديك (معلّق في التعليقات)
 
-            //         // insert a minimal draft expense (created_at NULL so it counts as draft)
-            //         // set booked_by so the bonds/expenses lookup by booked_by can find this draft
-            //         // $stmtCreate = $pdo->prepare("INSERT INTO expenses (id, fyear, created_at, booked_by, created_by, updated_at) VALUES (:id, :fyear, NULL, :booked_by, :created_by, NULL)");
-            //         // $stmtCreate->execute([
-            //         //     ':id' => $nextId,
-            //         //     ':fyear' => $currentYear,
-            //         //     ':booked_by' => $_SESSION['username'],
-            //         //     ':created_by' => $_SESSION['username']
-            //         // ]);
-
-            //         // if insert succeeded, use this id
-            //         if ($stmtCreate->rowCount() > 0) {
-            //             $draftExpenseId = $nextId;
-            //         } else {
-            //             // couldn't create a draft; leave as null and continue
-            //             $draftExpenseId = null;
-            //         }
-            //     } catch (PDOException $e) {
-            //         // creation failed; set to null and continue so transaction may still try inserts
-            //         $draftExpenseId = null;
-            //     }
-            // }
             $stmtIns = $pdo->prepare("INSERT INTO replacements (loan_id,fyear,method,replacement_date,replacement_amount,expense_id) VALUES (?,?,?,?,?,?)");
             $anyInserted = false;
             $setLoanClaimTo = null;
             // track values to update loans table
             $latestDate = null;
             $lastExpenseId = null;
+
             foreach ($toInsert as $suffix => $entry) {
                 $methodName = $entry['method'];
                 $data = $entry['data'];
 
                 // determine expense_id to insert
-                // For method 2 (سلفه بسند) use the user's draft expense id if available
+                // For method 2 (سلفه بسند) استخدم المسودة التي عثرنا عليها عبر السنوات المرشّحة
                 $expenseId = null;
                 if ($suffix === 2) {
                     if ($draftExpenseId !== null) {
@@ -248,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $filtered = [];
                     $params = [];
                     foreach ($updates as $col => $val) {
-                        if (in_array($col, $existingCols)) {
+                        if (in_array($col, $existingCols, true)) {
                             $filtered[] = "$col = ?";
                             $params[] = $val;
                         }
@@ -269,19 +301,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['flash'] = 'تم إجراء الإستعاضات بنجاح';
 
             // If method 2 was used, perform a single redirect to the draft expense page.
-            // Ensure we fetch the draft id/fyear using the booked_by + created_at IS NULL query so
-            // expenses.php?do=Expense receives a valid id and fyear.
             if (!empty($do2)) {
-                // final attempt to fetch the draft expense (outside transaction)
-                try {
-                    $stmtFinal = $pdo->prepare(" SELECT * FROM expenses WHERE fyear = ? AND created_at IS NULL and booked_by = ? order by id,fyear ASC limit 1;");
-                    $stmtFinal->execute([$currentYear, $_SESSION['username']]);
-                    $finalRow = $stmtFinal->fetch();
-                    $finalDraftId = $finalRow ? $finalRow['id'] : null;
-                    $finalFyear = $finalRow ? $finalRow['fyear'] : $currentYear;
-                } catch (PDOException $e) {
-                    $finalDraftId = $draftExpenseId;
-                    $finalFyear = $currentYear;
+                // محاولة نهائية للحصول على مسودة عبر السنوات المرشّحة (تحديثًا)
+                [$finalDraftId, $finalFyear] = $findDraftExpense($pdo, $_SESSION['username'], $candidateYears);
+
+                // لو لم نجد، استخدم ما سبق أو على الأقل سنة السلفة
+                if ($finalDraftId === null) {
+                    $finalDraftId = $draftExpenseId; // قد يكون null
+                }
+                if ($finalFyear === null) {
+                    $finalFyear = $draftExpenseYear !== null ? $draftExpenseYear : (int)$fyear;
                 }
 
                 // ensure amount is a simple decimal string
@@ -289,9 +318,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $noteParam = rawurlencode('إعادة سلفه لحساب 15%:');
 
                 // build redirect URL including id & fyear when available
-                $url = 'expenses.php?do=Expense&fyear=' . urlencode($finalFyear) . '&amount=' . urlencode($amountParam) . '&note=' . $noteParam;
                 if (!empty($finalDraftId)) {
-                    $url = 'expenses.php?do=Expense&id=' . urlencode(string: $finalDraftId) . '&fyear=' . urlencode($finalFyear) . '&amount=' . urlencode($amountParam) . '&note=' . $noteParam;
+                    $url = 'expenses.php?do=Expense'
+                        . '&id=' . urlencode((string)$finalDraftId)
+                        . '&fyear=' . urlencode((string)$finalFyear)
+                        . '&amount=' . urlencode($amountParam)
+                        . '&note=' . $noteParam;
+                } else {
+                    // في حال عدم وجود id لمسودة، حوّل مع fyear فقط
+                    $url = 'expenses.php?do=Expense'
+                        . '&fyear=' . urlencode((string)$finalFyear)
+                        . '&amount=' . urlencode($amountParam)
+                        . '&note=' . $noteParam;
                 }
 
                 header('Location: ' . $url);
@@ -307,9 +345,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-
-
 ?>
+``
+
 <?php
 // prepare old values and checked states so the form can persist inputs after validation
 $do2_checked = isset($_POST['do_2']) || ($_SERVER['REQUEST_METHOD'] !== 'POST' && $loan['claim_type'] === 'سلفه بسند');
