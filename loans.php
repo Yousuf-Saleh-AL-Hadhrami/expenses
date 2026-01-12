@@ -22,76 +22,182 @@ $errors = [];
 echo "<div style='width:95%; margin:auto;'>";
 
 // ===================== Manage =====================
-if ($do == 'Manage') { ?>
-    <?php
-    // لا نجري الاستعلامات الثقيلة هنا بعد الآن؛ سنجريها عبر ajax_loans.php
-    // فقط نجهز القيم الافتراضية للفلاتر لعرضها في العناصر، ثم نفعّل الأجاكس
-    $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
-    // فلاتر من الـ GET (للتوافق مع روابطك الحالية مثل flag=0)
-    $filter_money = isset($_GET['money']) ? trim($_GET['money']) : '';
-    $filter_fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : date("Y");
-    $filter_month = isset($_GET['month']) ? trim($_GET['month']) : '';
-    $filter_reason = isset($_GET['reason']) ? trim($_GET['reason']) : '';
+
+if ($do == 'Manage') {
+
+    // -------- إعداد الفلاتر والقيم الافتراضية --------
+    $page  = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+
+    // فلاتر من الـ GET
+    $filter_money          = isset($_GET['money']) ? trim($_GET['money']) : '';
+    $filter_fyear          = isset($_GET['fyear']) ? trim($_GET['fyear']) : date("Y");
+    $filter_month          = isset($_GET['month']) ? trim($_GET['month']) : '';
+    $filter_reason         = isset($_GET['reason']) ? trim($_GET['reason']) : '';
     $filter_applicant_name = isset($_GET['applicant_name']) ? trim($_GET['applicant_name']) : '';
-    $filter_received = isset($_GET['flag']) ? trim($_GET['flag']) : ''; // لو رابطك مرّر flag=0 نرسله للأجاكس
+    $filter_received       = isset($_GET['flag']) ? trim($_GET['flag']) : ''; // توافق مع flag=0
 
-    // إذا لديك دالة normalizeDigits() متاحة، يمكنك استعمالها هنا أيضًا
+    // تطبيع الأرقام العربية/الهندية إن توفرت الدالة
     if (function_exists('normalizeDigits')) {
         $filter_money = normalizeDigits($filter_money);
         $filter_fyear = normalizeDigits($filter_fyear);
         $filter_month = normalizeDigits($filter_month);
     }
-    ?>
-    <?php
-    echo '<div class="card shadow-sm mb-4 mt-2">';
-    echo '<div class="card-body">';
-    echo '<div class="d-flex justify-content-between align-items-center">';
-    echo '<h3 class="mb-0 text-primary"><i class="fa-solid fa-hand-holding-dollar me-2"></i>السلف المالية</h3>';
-    echo '<div class="d-flex align-items-center">';
-    echo '<i class="fa-solid fa-user text-secondary me-2"></i>';
-    echo '<span class="fw-bold">' . htmlspecialchars($_SESSION['username'] ?? '') . '</span>';
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
 
+    // -------- بناء شروط WHERE ومعاملات PDO --------
+    $perPage   = 100;
+    $offset    = ($page - 1) * $perPage;
+    $where     = ["loans.fyear = :fyear"];
+    $params    = [':fyear' => (int)$filter_fyear];
+
+    if ($filter_month !== '' && ctype_digit($filter_month)) {
+        $where[]            = "MONTH(loans.date_taken) = :month";
+        $params[':month']   = (int)$filter_month;
+    }
+
+    if ($filter_money !== '') {
+        // بحث دقيق بالمبلغ
+        $where[]               = "loans.money_lent = :money_lent";
+        $params[':money_lent'] = $filter_money;
+    }
+
+    if ($filter_reason !== '') {
+        // بحث جزئي بالبيان
+        $where[]           = "loans.reason LIKE :reason";
+        $params[':reason'] = "%{$filter_reason}%";
+    }
+
+    if ($filter_applicant_name !== '') {
+        // بحث جزئي باسم الجهة الطالبة
+        $where[]                       = "applicants.applicant_name LIKE :applicant_name";
+        $params[':applicant_name']     = "%{$filter_applicant_name}%";
+    }
+
+    if ($filter_received === '0') {
+        // flag=0 => لم تستلم
+        $where[] = "loans.flag = 'لم تستلم'";
+    }
+
+    $whereSql = implode(' AND ', $where);
+
+    // -------- العدّ الكلي للنتائج المفلترة --------
+    $countSql = "
+        SELECT COUNT(*) AS c
+        FROM loans
+        LEFT JOIN applicants ON applicants.id = loans.applicant_id
+        WHERE {$whereSql}";
+    $countStmt = $pdo->prepare($countSql);
+    foreach ($params as $k => $v) {
+        $type = is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR;
+        $countStmt->bindValue($k, $v, $type);
+    }
+    $countStmt->execute();
+    $totalCount = (int)$countStmt->fetchColumn();
+
+    // -------- جلب بيانات الصفحة الحالية --------
+    $dataSql = "
+        SELECT 
+            loans.*,
+            applicant_types.applicant_name AS applicant_type,
+            applicants.applicant_name      AS applicant_name
+        FROM loans
+        LEFT JOIN applicant_types ON applicant_types.id = loans.applicant_type_id
+        LEFT JOIN applicants      ON applicants.id = loans.applicant_id
+        WHERE {$whereSql}
+        ORDER BY loans.id ASC
+        LIMIT :limit OFFSET :offset";
+    $dataStmt = $pdo->prepare($dataSql);
+    foreach ($params as $k => $v) {
+        $type = is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR;
+        $dataStmt->bindValue($k, $v, $type);
+    }
+    $dataStmt->bindValue(':limit',  $perPage, PDO::PARAM_INT);
+    $dataStmt->bindValue(':offset', $offset,  PDO::PARAM_INT);
+    $dataStmt->execute();
+    $loans = $dataStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // -------- المجاميع (حسب الفلاتر الحالية) --------
+    $totalsSql = "
+        SELECT 
+            COUNT(*) AS total_loans,
+            COALESCE(SUM(CASE WHEN claim_type = 'دعم' THEN money_lent ELSE 0 END), 0) AS total_support,
+            SUM(CASE WHEN flag = 'لم تستلم' THEN 1 ELSE 0 END) AS pending_receipts
+        FROM loans
+        LEFT JOIN applicants ON applicants.id = loans.applicant_id
+        WHERE {$whereSql}";
+    $totalsStmt = $pdo->prepare($totalsSql);
+    foreach ($params as $k => $v) {
+        $type = is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR;
+        $totalsStmt->bindValue($k, $v, $type);
+    }
+    $totalsStmt->execute();
+    $totals = $totalsStmt->fetch(PDO::FETCH_ASSOC);
+
+    // -------- مُساعد لبناء رابط ترقيم يحافظ على الفلاتر --------
+    function buildPageUrl(array $extra = [])
+    {
+        $base = [
+            'do'             => 'Manage',
+            'fyear'          => $_GET['fyear'] ?? date('Y'),
+            'month'          => $_GET['month'] ?? '',
+            'money'          => $_GET['money'] ?? '',
+            'applicant_name' => $_GET['applicant_name'] ?? '',
+            'reason'         => $_GET['reason'] ?? '',
+            'flag'           => $_GET['flag'] ?? '',
+        ];
+        $q = array_merge($base, $extra);
+        return 'loans.php?' . http_build_query($q);
+    }
+?>
+    <!-- تنسيقات جمالية للصف المكتمل وبادج "مكتملة" -->
+
+    <div class="card shadow-sm mb-4 mt-2">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3 class="mb-0 text-primary">
+                    <i class="fa-solid fa-hand-holding-dollar me-2"></i>السلف المالية
+                </h3>
+                <div class="d-flex align-items-center">
+                    <i class="fa-solid fa-user text-secondary me-2"></i>
+                    <span class="fw-bold"><?= htmlspecialchars($_SESSION['username'] ?? '') ?></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <?php
+    // رسائل التنبيه من السيشن
     $alertTypes = ['flash' => 'success', 'success' => 'success', 'warning' => 'warning', 'danger' => 'danger'];
     foreach ($alertTypes as $key => $class) {
         if (isset($_SESSION[$key])) {
-            echo "<div class='alert alert-$class'>" . htmlspecialchars($_SESSION[$key]) . "</div>";
+            echo "<div class='alert alert-{$class}'>" . htmlspecialchars($_SESSION[$key]) . "</div>";
             unset($_SESSION[$key]);
         }
     }
     ?>
 
-    <!-- Filter Card -->
+    <!-- بطاقة الفلاتر -->
     <div class="card shadow-sm mb-4">
         <div class="card-header bg-primary text-white fw-bold">
             <i class="fa-solid fa-filter me-2"></i>فلترة البحث
         </div>
         <div class="card-body">
-            <!-- **نفس النموذج تمامًا** مع أسماء الحقول كما هي، وسنعتمد عليه في الأجاكس -->
             <form method="GET" class="row g-3" id="filtersForm">
+                <input type="hidden" name="do" value="Manage">
+
                 <div class="col-md-2">
                     <label class="form-label fw-bold">السنة المالية</label>
                     <select name="fyear" class="form-select" id="fyear">
-    <?php
-    // السنة الأولى ثابتة 2024
-    $startYear = 2024;
-    $currentYear = (int)date("Y"); // السنة الحالية
-
-    // السنة المحددة حالياً (من POST أو GET أو السنة الحالية)
-    $selectedYear = $_POST['fyear'] ?? $_GET['fyear'] ?? $currentYear;
-
-    // إنشاء قائمة السنوات من 2024 حتى السنة الحالية فقط
-    for ($year = $startYear; $year <= $currentYear; $year++) {
-        echo "<option value=\"$year\"" . ($selectedYear == $year ? " selected" : "") . ">$year</option>";
-    }
-    ?>
-</select>
-
-
+                        <?php
+                        $startYear    = 2024;
+                        $currentYear  = (int)date("Y");
+                        $selectedYear = $_GET['fyear'] ?? $currentYear;
+                        for ($year = $startYear; $year <= $currentYear; $year++) {
+                            $sel = ($selectedYear == $year) ? "selected" : "";
+                            echo "<option value=\"{$year}\" {$sel}>{$year}</option>";
+                        }
+                        ?>
+                    </select>
                 </div>
 
                 <div class="col-md-2">
@@ -114,7 +220,8 @@ if ($do == 'Manage') { ?>
                             12 => 'ديسمبر'
                         ];
                         foreach ($months as $num => $name) {
-                            echo "<option value=\"$num\"" . ($filter_month == (string)$num ? " selected" : "") . ">$name</option>";
+                            $sel = ($filter_month == (string)$num) ? "selected" : "";
+                            echo "<option value=\"{$num}\" {$sel}>{$name}</option>";
                         }
                         ?>
                     </select>
@@ -135,14 +242,15 @@ if ($do == 'Manage') { ?>
                     <input type="text" name="reason" class="form-control" value="<?= htmlspecialchars($filter_reason) ?>">
                 </div>
 
-                <!-- <div class="col-md-1 d-flex align-items-end">
-                    <div>
-                        <button type="submit" class="btn btn-primary">بحث</button>
-                    </div>
-                </div> -->
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> بحث
+                    </button>
+                    
+                </div>
             </form>
 
-            <!-- البطاقات الثلاث: نحافظ على نفس الستايل، ونضع سبانات ب IDs لتحديث الأرقام -->
+            <!-- البطاقات الثلاث (مجاميع حسب الفلاتر الحالية) -->
             <div class="row mb-4 mt-3">
                 <div class="col-lg-4">
                     <div class="card shadow-sm">
@@ -150,9 +258,7 @@ if ($do == 'Manage') { ?>
                             <div class="d-flex justify-content-between align-items-start">
                                 <div>
                                     <h6 class="card-title mb-2"><i class="fa-solid fa-calculator me-2"></i>إجمالي السلف</h6>
-                                    <h4 class="mb-0">
-                                        <a href="#" class="text-white"><span id="totalLoans">—</span></a>
-                                    </h4>
+                                    <h4 class="mb-0"><a href="#" class="text-white"> <?= (int)($totals['total_loans'] ?? 0) ?> </a></h4>
                                 </div>
                                 <i class="fa-solid fa-chart-line fa-2x text-white-50"></i>
                             </div>
@@ -162,11 +268,11 @@ if ($do == 'Manage') { ?>
 
                 <div class="col-lg-4">
                     <div class="card shadow-sm">
-                        <div class="card-body text-white" style="background-color: #ff7675;">
+                        <div class="card-body text-white" style="background-color:#ff7675;">
                             <div class="d-flex justify-content-between align-items-start">
                                 <div>
                                     <h6 class="card-title mb-2"><i class="fa-solid fa-hand-holding-dollar me-2"></i>إجمالي الدعم</h6>
-                                    <h4 class="mb-0"><span id="totalSupport">—</span></h4>
+                                    <h4 class="mb-0"><?= number_format((float)($totals['total_support'] ?? 0), 2) ?></h4>
                                 </div>
                                 <i class="fa-solid fa-coins fa-2x text-white-50"></i>
                             </div>
@@ -176,12 +282,14 @@ if ($do == 'Manage') { ?>
 
                 <div class="col-lg-4">
                     <div class="card shadow-sm">
-                        <div class="card-body text-white" style="background-color: #e84393;">
+                        <div class="card-body text-white" style="background-color:#e84393;">
                             <div class="d-flex justify-content-between align-items-start">
                                 <div>
-                                    <h6 class="card-title mb-2"><i class="fa-solid fa-file-invoice me-2"></i>مؤيدات الصرف</h6>
+                                    <h6 class="card-title mb-2"><i class="fa-solid fa-file-invoice me-2"></i>مؤيدات الصرف (غير المستلمة)</h6>
                                     <h4 class="mb-0">
-                                        <a href="loans.php?do=Manage&amp;flag=0" class="text-white"><span id="pendingReceipts">—</span></a>
+                                        <a href="<?= htmlspecialchars(buildPageUrl(['flag' => '0', 'page' => 1])) ?>" class="text-white">
+                                            <?= (int)($totals['pending_receipts'] ?? 0) ?>
+                                        </a>
                                     </h4>
                                 </div>
                                 <i class="fa-solid fa-clock fa-2x text-white-50"></i>
@@ -191,15 +299,13 @@ if ($do == 'Manage') { ?>
                 </div>
             </div>
 
-            <?php if (isset($_SESSION['flash'])): ?>
-                <p class='alert-alert-danger'><?= htmlspecialchars($_SESSION['flash']) ?></p>
-                <?php unset($_SESSION['flash']); ?>
-            <?php endif; ?>
-
-            <div class="mb-3">
-                <button type="button" id="button1" onclick="exportLoans();" class="btn btn-success btn-sm">
+            <!-- أزرار العمليات -->
+            <div class="mb-3 d-flex gap-2">
+                <!-- تصدير مع المحافظة على الفلاتر الحالية -->
+                <a href="export_loans.php?<?= htmlspecialchars(parse_url(buildPageUrl(), PHP_URL_QUERY)) ?>"
+                    class="btn btn-success btn-sm">
                     <i class="fa-solid fa-file-excel me-1"></i> تصدير لملف إكسل
-                </button>
+                </a>
                 <a href="loans.php?do=Add" class="btn btn-primary btn-sm">
                     <i class="fa-solid fa-plus me-1"></i> إضافة سلفه
                 </a>
@@ -208,188 +314,214 @@ if ($do == 'Manage') { ?>
                 </a>
             </div>
 
+            <!-- جدول النتائج -->
             <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white fw-bold">
                     <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="fa-solid fa-table me-2"></i>قائمة السلف المالية
-                        </div>
+                        <div><i class="fa-solid fa-table me-2"></i>قائمة السلف المالية</div>
                     </div>
                 </div>
 
+<style>
+/* الصف المكتمل – أخضر Bootstrap 5 */
+.table-striped tbody tr.row-complete > td {
+    background-color: #d1e7dd; /* success-bg-subtle */
+    color: #0f5132;           /* success-text */
+    border-color: #badbcc;
+    transition: background-color 0.2s ease-in-out;
+}
+
+/* hover للصف المكتمل */
+.table-hover tbody tr.row-complete:hover > td {
+    background-color: #bcd0c7 !important;
+}
+
+/* بادج مكتمل */
+.badge-success-soft {
+    background-color: #198754; /* success */
+    color: #fff;
+    padding: 0.35em 0.65em;
+    border-radius: 3px;
+    font-size: 0.85em;
+    font-weight: 600;
+}
+</style>
+
+
                 <div class="card-body p-0">
-                    <!-- في حال لا توجد نتائج سنستبدل الجدول برسالة تنبيه -->
-                    <div id="noResultsContainer" class="p-3" style="display:none;">
-                        <p class="alert alert-danger mt-3 mb-0">لا توجد نتائج تطابق بحثك</p>
-                    </div>
+                    <?php if ($totalCount > 0): ?>
 
-                    <div class="table-responsive" id="tableContainer">
-                        <table class="table table-hover table-striped mb-0 text-center align-middle" id="loans">
-                            <thead class="bg-light">
-                                <tr>
-                                    <th class="py-3">م</th>
-                                    <th class="py-3">Ref No</th>
-                                    <th class="py-3">رقم السلفة</th>
-                                    <th class="py-3">تاريخ السلفه</th>
-                                    <th class="py-3">البيان</th>
-                                    <th class="py-3">المبلغ</th>
-                                    <th class="py-3">المستلم</th>
-                                    <th class="py-3">الهاتف</th>
-                                    <th class="py-3">الجهة الطالبة</th>
-                                    <th class="py-3">نوع المطالبة</th>
-                                    <th class="py-3">تاريخ الإستعاضة</th>
-                                    <th class="py-3">مبلغ الإستعاضة</th>
-                                    <th class="py-3">رقم السند</th>
-                                    <th class="py-3">مؤيدات الصرف</th>
-                                    <th class="py-3">حالة السلفة</th>
-                                    <th class="py-3">الإيداع من وزارة المالية</th>
-                                    <th class="py-3">العملية</th>
-                                </tr>
-                            </thead>
-                            <tbody class="align-middle" id="loansRows">
-                                <!-- يتم حقن الصفوف هنا عبر الأجاكس -->
-                            </tbody>
-                        </table>
-                    </div>
+                                 <!-- ترقيم الصفحات -->
+                        <?php
+                        $totalPages = max(1, (int)ceil($totalCount / $perPage));
+                        if ($totalPages > 1):
+                        ?>
+                            <nav aria-label="Page navigation" class="my-3" id="paginationNav">
+                                <ul class="pagination justify-content-center" id="paginationList">
+                                    <?php
+                                    $prevDisabled = ($page <= 1) ? 'disabled' : '';
+                                    $nextDisabled = ($page >= $totalPages) ? 'disabled' : '';
 
-                    <!-- ترقيم الصفحات -->
-                    <nav aria-label="Page navigation" class="mt-4" id="paginationNav" style="display:none;">
-                        <ul class="pagination justify-content-center" id="paginationList">
-                            <!-- يتم حقن الترقيم هنا عبر الأجاكس -->
-                        </ul>
-                    </nav>
+                                    // السابق
+                                    echo "<li class='page-item {$prevDisabled}'>
+                            <a class='page-link' href='" . htmlspecialchars(buildPageUrl(['page' => max(1, $page - 1)])) . "' aria-label='Previous'>«</a>
+                          </li>";
+
+                                    // الصفحات
+                                    for ($p = 1; $p <= $totalPages; $p++) {
+                                        $active = ($p == $page) ? 'active' : '';
+                                        echo "<li class='page-item {$active}'>
+                                <a class='page-link' href='" . htmlspecialchars(buildPageUrl(['page' => $p])) . "'>{$p}</a>
+                              </li>";
+                                    }
+
+                                    // التالي
+                                    echo "<li class='page-item {$nextDisabled}'>
+                            <a class='page-link' href='" . htmlspecialchars(buildPageUrl(['page' => min($totalPages, $page + 1)])) . "' aria-label='Next'>»</a>
+                          </li>";
+                                    ?>
+                                </ul>
+                            </nav>
+                        <?php endif; ?>
+                        <div class="table-responsive" id="tableContainer">
+
+                            <table class="table table-hover table-striped mb-0 text-center align-middle" id="loans">
+                                <thead class="bg-light" style="vertical-align:middle !important; background-color: #5c5974 !important; color:white;">
+                                    <tr>
+                                        <th class="py-3">م</th>
+                                        <th class="py-3">Ref No</th>
+                                        <th class="py-3">رقم السلفة</th>
+                                        <th class="py-3">تاريخ السلفه</th>
+                                        <th class="py-3">البيان</th>
+                                        <th class="py-3">المبلغ</th>
+                                        <th class="py-3">المستلم</th>
+                                        <th class="py-3">الهاتف</th>
+                                        <th class="py-3">الجهة الطالبة</th>
+                                        <th class="py-3">نوع المطالبة</th>
+                                        <th class="py-3">تاريخ الإستعاضة</th>
+                                        <th class="py-3">مبلغ الإستعاضة</th>
+                                        <th class="py-3">رقم السند</th>
+                                        <th class="py-3">مؤيدات الصرف</th>
+                                        <th class="py-3">حالة السلفة</th>
+                                        <th class="py-3">الإيداع من وزارة المالية</th>
+                                        <th class="py-3">العملية</th>
+                                    </tr>
+                                </thead>
+
+<tbody class="align-middle">
+<?php
+$counter = $offset + 1;
+
+foreach ($loans as $loan):
+
+    $idVal     = (int)$loan['id'];
+    $fyearRaw  = (string)$loan['fyear'];
+    $loanLabel = $idVal . '/' . $fyearRaw;
+
+    $refNo     = htmlspecialchars($loan['ref_no'] ?? '');
+    $dateTaken = htmlspecialchars($loan['date_taken'] ?? '');
+    $reasonTxt = htmlspecialchars($loan['reason'] ?? '');
+    $moneyLent = htmlspecialchars(number_format((float)($loan['money_lent'] ?? 0), 2));
+    $receiver  = htmlspecialchars($loan['recipient_name'] ?? ($loan['receiver_name'] ?? ''));
+    $phone     = htmlspecialchars($loan['phone'] ?? '');
+    $appName   = htmlspecialchars($loan['applicant_name'] ?? '');
+    $claimType = htmlspecialchars($loan['claim_type'] ?? '');
+    $voucherNo = htmlspecialchars($loan['voucher_number'] ?? '');
+
+    // ===== الشرط لتلوين الصف =====
+    $loanStatusRaw = trim((string)($loan['loan_status'] ?? ''));
+    $isCompleted   = ($loanStatusRaw === 'مكتمل');
+    $rowClass      = $isCompleted ? 'row-complete' : '';
+
+    // عرض حالة السلفة كبادج إذا مكتمل
+    if ($isCompleted) {
+        $loanStatusDisplay = "<span class='badge bg-success'>مكتمل</span>";
+    } else {
+        $loanStatusDisplay = htmlspecialchars($loanStatusRaw);
+    }
+
+    // مؤيدات الصرف
+    $flagRaw = trim((string)($loan['flag'] ?? ''));
+    $voucherBadge = ($flagRaw === 'أستلمت')
+        ? "<span class='badge bg-success'>أستلمت</span>"
+        : "<span class='badge bg-danger'>لم تستلم</span>";
+
+    // الإيداع من وزارة المالية
+    $creditedRaw = trim((string)($loan['credited'] ?? ''));
+    if ($claimType === 'سلفه بسند') {
+        $ministryDepositBadge = ($creditedRaw === 'تم الإيداع')
+            ? "<span class='badge bg-success'>تم الإيداع</span>"
+            : "<span class='badge bg-danger'>لم يتم الإيداع</span>";
+    } else {
+        $ministryDepositBadge = '-';
+    }
+
+    // الروابط
+    $editUrl   = "loans.php?do=Edit&id={$idVal}";
+    $deleteUrl = "loans.php?do=Delete&id={$idVal}&fyear={$fyearRaw}";
+    $printUrl  = "generate_receipt.php?id={$idVal}&fyear={$fyearRaw}";
+?>
+<tr class="<?= $rowClass ?>">
+    <td><?= $counter ?></td>
+    <td><?= $refNo ?></td>
+    <td><?= $loanLabel ?></td>
+    <td><?= $dateTaken ?></td>
+    <td class="text-start"><?= $reasonTxt ?></td>
+    <td><?= $moneyLent ?></td>
+    <td><?= $receiver ?></td>
+    <td><?= $phone ?></td>
+    <td><?= $appName ?></td>
+    <td><?= $claimType ?></td>
+    <td>-</td>
+    <td>-</td>
+    <td><?= $voucherNo ?></td>
+    <td><?= $voucherBadge ?></td>
+    <td><?= $loanStatusDisplay ?></td>
+    <td><?= $ministryDepositBadge ?></td>
+    <td class="text-center">
+    <div class="d-inline-flex gap-1">
+        <a href="<?= htmlspecialchars($editUrl) ?>" class="btn btn-outline-primary btn-sm" title="تعديل">
+            <i class="fa-solid fa-pen"></i>
+        </a>
+        <a href="<?= htmlspecialchars($deleteUrl) ?>" class="btn btn-outline-danger btn-sm"
+           onclick="return confirm('هل أنت متأكد؟')" title="حذف">
+            <i class="fa-solid fa-trash"></i>
+        </a>
+        <a href="<?= htmlspecialchars($printUrl) ?>" class="btn btn-outline-success btn-sm" title="طباعة سند">
+            <i class="fa-solid fa-print"></i>
+        </a>
+    </div>
+</td>
+
+</tr>
+<?php
+$counter++;
+endforeach;
+?>
+</tbody>
+
+
+
+
+                            </table>
+
+                        </div>
+
+               
+
+                    <?php else: ?>
+                        <div id="noResultsContainer" class="p-3">
+                            <p class="alert alert-danger mt-3 mb-0">لا توجد نتائج تطابق بحثك</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
         </div>
     </div>
-
-    <script>
-        (function() {
-            const form = document.getElementById('filtersForm');
-            const rowsContainer = document.getElementById('loansRows');
-            const paginationNav = document.getElementById('paginationNav');
-            const paginationList = document.getElementById('paginationList');
-            const tableContainer = document.getElementById('tableContainer');
-            const noResultsContainer = document.getElementById('noResultsContainer');
-
-            const totalLoansEl = document.getElementById('totalLoans');
-            const totalSupportEl = document.getElementById('totalSupport');
-            const pendingReceiptsEl = document.getElementById('pendingReceipts');
-
-            // نقرأ قيمة flag إن وجدت في رابط الصفحة (للتوافق مع رابطك مؤيدات الصرف)
-            const urlParams = new URLSearchParams(window.location.search);
-            const initialFlag = urlParams.get('flag') || '';
-
-            let currentPage = parseInt(urlParams.get('page') || '1', 10);
-
-            function buildQuery(page) {
-                const fd = new FormData(form);
-                const params = new URLSearchParams();
-                params.set('fyear', (fd.get('fyear') || '').trim());
-                params.set('month', (fd.get('month') || '').trim());
-                params.set('money', (fd.get('money') || '').trim());
-                params.set('applicant_name', (fd.get('applicant_name') || '').trim());
-                params.set('reason', (fd.get('reason') || '').trim());
-                if (initialFlag !== '') params.set('flag', initialFlag); // نمررها لو كانت في الرابط
-                params.set('page', page || 1);
-                params.set('do', 'Manage'); // ليس ضروريًا للأجاكس نفسه لكن نحافظ للاتساق
-                return params.toString();
-            }
-
-            async function fetchLoans(page = 1) {
-                try {
-                    const qs = buildQuery(page);
-                    const res = await fetch('ajax_loans.php?' + qs, {
-                        method: 'GET',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-                    const data = await res.json();
-
-                    // تحديث المجاميع
-                    totalLoansEl.textContent = data.totals.total_loans ?? '0';
-                    totalSupportEl.textContent = data.totals.total_support ?? '0';
-                    pendingReceiptsEl.textContent = data.totals.pending_receipts ?? '0';
-
-                    // إدارة عرض الجدول أو رسالة عدم وجود نتائج
-                    if (data.count && data.count > 0) {
-                        noResultsContainer.style.display = 'none';
-                        tableContainer.style.display = '';
-                        rowsContainer.innerHTML = data.rows_html || '';
-                        // ترقيم الصفحات
-                        if (data.pagination_html && data.pagination_html.trim() !== '') {
-                            paginationNav.style.display = '';
-                            paginationList.innerHTML = data.pagination_html;
-                            attachPaginationHandlers(); // سنعرّفها أدناه
-                        } else {
-                            paginationNav.style.display = 'none';
-                            paginationList.innerHTML = '';
-                        }
-                    } else {
-                        rowsContainer.innerHTML = '';
-                        tableContainer.style.display = 'none';
-                        paginationNav.style.display = 'none';
-                        paginationList.innerHTML = '';
-                        noResultsContainer.style.display = '';
-                    }
-                    currentPage = data.page || 1;
-                } catch (e) {
-                    console.error(e);
-                    // في حالة خطأ غير متوقع، نظهر رسالة عامة
-                    rowsContainer.innerHTML = '';
-                    tableContainer.style.display = 'none';
-                    paginationNav.style.display = 'none';
-                    paginationList.innerHTML = '';
-                    noResultsContainer.style.display = '';
-                }
-            }
-
-            function attachPaginationHandlers() {
-                // نمنع الانتقال الكامل ونحوّل الروابط إلى أجاكس
-                paginationList.querySelectorAll('a.page-link').forEach(a => {
-                    a.addEventListener('click', function(evt) {
-                        const li = this.closest('li');
-                        if (li && li.classList.contains('disabled')) return; // لا نفعل شيء إن كانت معطلة
-                        evt.preventDefault();
-                        try {
-                            const href = new URL(this.getAttribute('href'), window.location.origin);
-                            const p = parseInt(href.searchParams.get('page') || '1', 10);
-                            fetchLoans(p);
-                        } catch (_) {
-                            // fallback لو لم يستطع تكوين URL
-                            const m = this.getAttribute('href').match(/page=(\d+)/);
-                            const p = m ? parseInt(m[1], 10) : 1;
-                            fetchLoans(p);
-                        }
-                    });
-                });
-            }
-
-            // منع إعادة تحميل الصفحة عند الضغط "بحث"
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-                fetchLoans(1);
-            });
-
-            // تحديث تلقائي عند تغيير الفلاتر
-            ['fyear', 'month'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('change', () => fetchLoans(1));
-                }
-            });
-            // المدخلات النصية: عند تغييرها ننفذ بحثًا مباشرًا (يمكنك وضع debounce إذا رغبت)
-            form.querySelectorAll('input[name="money"], input[name="applicant_name"], input[name="reason"]').forEach(el => {
-                el.addEventListener('input', () => fetchLoans(1));
-            });
-
-            // تحميل أولي
-            fetchLoans(currentPage);
-        })();
-    </script>
 <?php }
+
+
 
 // ===================== Add =====================
 elseif ($do == 'Add') {
@@ -502,7 +634,6 @@ elseif ($do == 'Add') {
 
                 header("Location: loans.php?do=Manage");
                 exit;
-
             } catch (Exception $e) {
                 $pdo->rollBack();
                 $errors['db'] =
@@ -512,132 +643,132 @@ elseif ($do == 'Add') {
     }
 ?>
 
-<h2 class="text-center">إضافة سلفة</h2>
+    <h2 class="text-center">إضافة سلفة</h2>
 
-<form method="POST" class="mt-4">
+    <form method="POST" class="mt-4">
 
-    <!-- بيانات السلفة الأساسية -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white">
-            بيانات السلفة الأساسية
+        <!-- بيانات السلفة الأساسية -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                بيانات السلفة الأساسية
+            </div>
+
+            <div class="card-body row g-3">
+
+                <div class="col-md-4">
+                    <label>السنة المالية</label>
+                    <select name="fyear" class="form-select">
+                        <?php foreach ($years as $year): ?>
+                            <option value="<?= $year ?>"
+                                <?= (($_POST['fyear'] ?? $currentYear) == $year) ? 'selected' : '' ?>>
+                                <?= $year ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($errors['fyear'])) echo "<small class='text-danger'>{$errors['fyear']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>رقم المرجع (اختياري)</label>
+                    <input type="text" name="ref_no" class="form-control"
+                        value="<?= htmlspecialchars($_POST['ref_no'] ?? '') ?>">
+                </div>
+
+                <div class="col-md-4">
+                    <label>تاريخ السلفة</label>
+                    <input type="text" name="date_taken" id="date_taken"
+                        class="form-control"
+                        value="<?= htmlspecialchars($_POST['date_taken'] ?? '') ?>">
+                    <?php if (isset($errors['date_taken'])) echo "<small class='text-danger'>{$errors['date_taken']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>نوع الجهة الطالبة</label>
+                    <select name="applicant_type_id" id="applicant_type_id" class="form-select">
+                        <option value="">اختر...</option>
+                        <?php foreach ($applicant_types as $type): ?>
+                            <option value="<?= $type['id'] ?>"
+                                <?= (($_POST['applicant_type_id'] ?? '') == $type['id']) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($type['applicant_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($errors['applicant_type_id'])) echo "<small class='text-danger'>{$errors['applicant_type_id']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>الجهة الطالبة</label>
+                    <select name="applicant_id" id="applicant_id" class="form-select">
+                        <option value="">اختر الجهة الطالبة</option>
+                    </select>
+                    <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>اسم المستلم</label>
+                    <input type="text" name="receiver_name" class="form-control"
+                        value="<?= htmlspecialchars($_POST['receiver_name'] ?? '') ?>">
+                    <?php if (isset($errors['receiver_name'])) echo "<small class='text-danger'>{$errors['receiver_name']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>الهاتف</label>
+                    <input type="text" name="phone" class="form-control"
+                        maxlength="8"
+                        value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
+                    <?php if (isset($errors['phone'])) echo "<small class='text-danger'>{$errors['phone']}</small>"; ?>
+                </div>
+
+            </div>
         </div>
 
-        <div class="card-body row g-3">
-
-            <div class="col-md-4">
-                <label>السنة المالية</label>
-                <select name="fyear" class="form-select">
-                    <?php foreach ($years as $year): ?>
-                        <option value="<?= $year ?>"
-                            <?= (($_POST['fyear'] ?? $currentYear) == $year) ? 'selected' : '' ?>>
-                            <?= $year ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <?php if (isset($errors['fyear'])) echo "<small class='text-danger'>{$errors['fyear']}</small>"; ?>
+        <!-- تفاصيل المطالبة -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+                تفاصيل المطالبة
             </div>
 
-            <div class="col-md-4">
-                <label>رقم المرجع (اختياري)</label>
-                <input type="text" name="ref_no" class="form-control"
-                    value="<?= htmlspecialchars($_POST['ref_no'] ?? '') ?>">
+            <div class="card-body row g-3">
+
+                <div class="col-md-4">
+                    <label>المبلغ</label>
+                    <input type="number" step="0.001" name="money_lent"
+                        class="form-control"
+                        value="<?= htmlspecialchars($_POST['money_lent'] ?? '') ?>">
+                    <?php if (isset($errors['money_lent'])) echo "<small class='text-danger'>{$errors['money_lent']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>نوع المطالبة</label>
+                    <select name="claim_type" class="form-select">
+                        <option value="">اختر نوع المطالبة</option>
+                        <?php foreach (['دعم', 'سلفه بسند', 'سلفه بغير سند'] as $type): ?>
+                            <option value="<?= $type ?>"
+                                <?= (($_POST['claim_type'] ?? '') == $type) ? 'selected' : '' ?>>
+                                <?= $type ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($errors['claim_type'])) echo "<small class='text-danger'>{$errors['claim_type']}</small>"; ?>
+                </div>
+
+                <div class="col-md-4">
+                    <label>البيان</label>
+                    <textarea name="reason" class="form-control"><?= htmlspecialchars($_POST['reason'] ?? '') ?></textarea>
+                    <?php if (isset($errors['reason'])) echo "<small class='text-danger'>{$errors['reason']}</small>"; ?>
+                </div>
+
             </div>
-
-            <div class="col-md-4">
-                <label>تاريخ السلفة</label>
-                <input type="text" name="date_taken" id="date_taken"
-                    class="form-control"
-                    value="<?= htmlspecialchars($_POST['date_taken'] ?? '') ?>">
-                <?php if (isset($errors['date_taken'])) echo "<small class='text-danger'>{$errors['date_taken']}</small>"; ?>
-            </div>
-
-            <div class="col-md-4">
-                <label>نوع الجهة الطالبة</label>
-                <select name="applicant_type_id" id="applicant_type_id" class="form-select">
-                    <option value="">اختر...</option>
-                    <?php foreach ($applicant_types as $type): ?>
-                        <option value="<?= $type['id'] ?>"
-                            <?= (($_POST['applicant_type_id'] ?? '') == $type['id']) ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($type['applicant_name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <?php if (isset($errors['applicant_type_id'])) echo "<small class='text-danger'>{$errors['applicant_type_id']}</small>"; ?>
-            </div>
-
-            <div class="col-md-4">
-                <label>الجهة الطالبة</label>
-                <select name="applicant_id" id="applicant_id" class="form-select">
-                    <option value="">اختر الجهة الطالبة</option>
-                </select>
-                <?php if (isset($errors['applicant_id'])) echo "<small class='text-danger'>{$errors['applicant_id']}</small>"; ?>
-            </div>
-
-            <div class="col-md-4">
-                <label>اسم المستلم</label>
-                <input type="text" name="receiver_name" class="form-control"
-                    value="<?= htmlspecialchars($_POST['receiver_name'] ?? '') ?>">
-                <?php if (isset($errors['receiver_name'])) echo "<small class='text-danger'>{$errors['receiver_name']}</small>"; ?>
-            </div>
-
-            <div class="col-md-4">
-                <label>الهاتف</label>
-                <input type="text" name="phone" class="form-control"
-                    maxlength="8"
-                    value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
-                <?php if (isset($errors['phone'])) echo "<small class='text-danger'>{$errors['phone']}</small>"; ?>
-            </div>
-
-        </div>
-    </div>
-
-    <!-- تفاصيل المطالبة -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-success text-white">
-            تفاصيل المطالبة
         </div>
 
-        <div class="card-body row g-3">
-
-            <div class="col-md-4">
-                <label>المبلغ</label>
-                <input type="number" step="0.001" name="money_lent"
-                    class="form-control"
-                    value="<?= htmlspecialchars($_POST['money_lent'] ?? '') ?>">
-                <?php if (isset($errors['money_lent'])) echo "<small class='text-danger'>{$errors['money_lent']}</small>"; ?>
-            </div>
-
-            <div class="col-md-4">
-                <label>نوع المطالبة</label>
-                <select name="claim_type" class="form-select">
-                    <option value="">اختر نوع المطالبة</option>
-                    <?php foreach (['دعم', 'سلفه بسند', 'سلفه بغير سند'] as $type): ?>
-                        <option value="<?= $type ?>"
-                            <?= (($_POST['claim_type'] ?? '') == $type) ? 'selected' : '' ?>>
-                            <?= $type ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <?php if (isset($errors['claim_type'])) echo "<small class='text-danger'>{$errors['claim_type']}</small>"; ?>
-            </div>
-
-            <div class="col-md-4">
-                <label>البيان</label>
-                <textarea name="reason" class="form-control"><?= htmlspecialchars($_POST['reason'] ?? '') ?></textarea>
-                <?php if (isset($errors['reason'])) echo "<small class='text-danger'>{$errors['reason']}</small>"; ?>
-            </div>
-
+        <div class="text-center">
+            <button type="submit" class="btn btn-lg btn-primary px-5">
+                💾 حفظ السلفة
+            </button>
         </div>
-    </div>
 
-    <div class="text-center">
-        <button type="submit" class="btn btn-lg btn-primary px-5">
-            💾 حفظ السلفة
-        </button>
-    </div>
-
-</form>
-<?php } elseif ($do == 'ShowLoan') {
+    </form>
+    <?php } elseif ($do == 'ShowLoan') {
     // استلام معرف السلفة والسنة المالية من الرابط
     $loan_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
     $fyear = isset($_GET['fyear']) ? trim($_GET['fyear']) : '';
@@ -1054,21 +1185,19 @@ elseif ($do == 'Edit') {
 
         // No replacements found - set fields to null/default values
         $updateFields = [
-            'ref_no' => null,
-            'date_taken' => null,
-            'reason' => null,
-            'money_lent' => null,
-            'receiver_name' => null,
-            'phone' => null,
-            'applicant_type_id' => null,
-            'applicant_id' => null,
-            'expense_id' => null,
-            'flag' => 'لم تستلم',
-            'credited' => 'لم يتم الإيداع',
-            'loan_status' => 'غير مكتمل',
-            'claim_type' => null,
-            'updated_by' => $_SESSION['username'],
-            'updated_at' => date('Y-m-d H:i:s')
+    'ref_no' => null,
+    'date_taken' => null,
+    'reason' => null,
+    'money_lent' => null,
+    'receiver_name' => null,
+    'phone' => null,
+    'applicant_type_id' => null,
+    'applicant_id' => null,
+    'expense_id' => null,
+    'flag' => 'لم تستلم',
+    'credited' => 'لم يتم الإيداع',
+    'loan_status' => 'غير مكتمل',
+    'claim_type' => null
         ];
 
         // Build UPDATE query with both parts of composite PK
@@ -1306,8 +1435,7 @@ elseif ($do == 'Edit') {
     } else {
         echo "<div class='alert alert-danger'>⚠️ رقم غير صالح.</div>";
     }
-}
-elseif ($do == 'ReplaceMultipleLoans') {
+} elseif ($do == 'ReplaceMultipleLoans') {
     // Get current page and filters
     $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
     $perPage = 100;
@@ -1388,8 +1516,23 @@ elseif ($do == 'ReplaceMultipleLoans') {
     ?>
     <h2 class='text-center' style="margin:20px 0;">إستعاضة مجموعة سلف بسند</h2>
     <style>
-        @keyframes blink { 0% {opacity:1;} 50% {opacity:.2;} 100% {opacity:1;} }
-        .blink { animation: blink 1s linear infinite; }
+        @keyframes blink {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .2;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .blink {
+            animation: blink 1s linear infinite;
+        }
     </style>
     <?php
     if (!empty($_SESSION['flash'])) {
@@ -1430,7 +1573,7 @@ elseif ($do == 'ReplaceMultipleLoans') {
         } catch (PDOException $e) {
             // ignore
         }
-        ?>
+    ?>
         </div>
 
         <?php if ($totalPages > 1): ?>
@@ -1597,10 +1740,10 @@ elseif ($do == 'ReplaceMultipleLoans') {
                         $amountParam = number_format($total_amount, 3, '.', '');
                         $noteParam   = rawurlencode('إعادة سلفه لحساب 15%:');
                         $redir = "expenses.php?do=Expense"
-                               . "&id="    . urlencode((string)$expense_record['id'])
-                               . "&fyear=" . urlencode((string)$expense_record['fyear'])
-                               . "&amount=" . urlencode($amountParam)
-                               . "&note="   . $noteParam;
+                            . "&id="    . urlencode((string)$expense_record['id'])
+                            . "&fyear=" . urlencode((string)$expense_record['fyear'])
+                            . "&amount=" . urlencode($amountParam)
+                            . "&note="   . $noteParam;
 
                         header("Location: $redir");
                         exit;
