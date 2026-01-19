@@ -605,5 +605,24 @@ function normalizeDigits($str) {
 }
 
 
-?>
+function updateLoanStatus(PDO $pdo, int $loan_id, int $fyear) {
+    $stmt = $pdo->prepare("
+        UPDATE loans
+        SET loan_status = CASE
+            WHEN (
+                SELECT COALESCE(SUM(replacement_amount),0)
+                FROM replacements
+                WHERE loan_id = :loan_id AND fyear = :fyear
+            ) >= money_lent
+            THEN 'مكتمل'
+            ELSE 'غير مكتمل'
+        END
+        WHERE id = :loan_id AND fyear = :fyear
+    ");
+    $stmt->execute([
+        ':loan_id' => $loan_id,
+        ':fyear' => $fyear
+    ]);
+}
+
 
