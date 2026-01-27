@@ -1027,55 +1027,74 @@ elseif ($do == 'Add') {
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-
 if ($do == 'Edit') {
-    // التحقق من id
-    $id = isset($id) ? (int)$id : 0;
-    if ($id <= 0) {
-        echo "<p class='alert alert-danger'>السلفة غير موجودة</p>";
+    // ================================
+    // 1) التقاط id و fyear من الرابط
+    // ================================
+    $id    = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+    $fyear = filter_input(INPUT_GET, 'fyear', FILTER_VALIDATE_INT);
+
+    if (!$id || !$fyear) {
+        echo "<p class='alert alert-danger'>المعرف أو السنة المالية غير صحيحين</p>";
         exit;
     }
 
     // وضع نمط الجلب الافتراضي على associative
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
-    // جلب السلفة
-    $stmt = $pdo->prepare("SELECT * FROM loans WHERE id = ?");
-    $stmt->execute([$id]);
+    // ================================
+    // 2) جلب السلفة بمفتاح مركب (id + fyear)
+    // ================================
+    $stmt = $pdo->prepare("SELECT * FROM loans WHERE id = ? AND fyear = ?");
+    $stmt->execute([$id, $fyear]);
     $loan = $stmt->fetch();
 
     if (!$loan) {
-        echo "<p class='alert alert-danger'>السلفة غير موجودة</p>";
+        echo "<p class='alert alert-danger'>السلفة غير موجودة للسنة المالية المحددة ($fyear)</p>";
         exit;
+    }
+
+    // ================================
+    // 3) بيانات ثوابت/مساعدة
+    // ================================
+    $allowedClaimTypes = ['دعم', 'سلفه بسند', 'سلفه بغير سند'];
+
+    // CSRF
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
 
     // جلب أنواع الجهات الطالبة
     $applicant_types = $pdo->query("SELECT id, applicant_name FROM applicant_types ORDER BY applicant_name ASC")->fetchAll();
 
-    // جلب الجهات الطالبة المرتبطة بنوع الجهة (أثناء التحميل الأول)
+    // اختيار نوع الجهة لملء قائمة الجهات ديناميكيًا (يدعم POST/GET)
+    $selectedApplicantTypeId = (string)($_POST['applicant_type_id'] ?? $loan['applicant_type_id'] ?? '');
     $applicants = [];
-    if (!empty($loan['applicant_type_id'])) {
+    if ($selectedApplicantTypeId !== '') {
         $stmt = $pdo->prepare("SELECT id, applicant_name FROM applicants WHERE applicant_type_id = ? ORDER BY applicant_name ASC");
-        $stmt->execute([$loan['applicant_type_id']]);
+        $stmt->execute([(int)$selectedApplicantTypeId]);
         $applicants = $stmt->fetchAll();
     }
 
     // مصفوفة الأخطاء
     $errors = [];
 
-    // إعداد CSRF Token (مستحسن)
-    if (empty($_SESSION['csrf_token'])) {
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-    }
-
-    // القيم المسموح بها لنوع المطالبة
-    $allowedClaimTypes = ['دعم', 'سلفه بسند', 'سلفه بغير سند'];
-
+    // ================================
+    // 4) معالجة الحفظ (POST)
+    // ================================
     if ($_SERVER['REQUEST_METHOD'] === "POST") {
 
-        // التحقق من CSRF (اختياري لكنه مستحسن)
+        // التحقق من CSRF
         if (empty($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
             $errors['csrf'] = "انتهت صلاحية الجلسة، يرجى إعادة المحاولة.";
+        }
+
+        // (اختياري) تطبيع الأرقام العربية/الهندية إن توفرت الدالة
+        if (function_exists('normalizeDigits')) {
+            foreach (['phone','money_lent'] as $nf) {
+                if (isset($_POST[$nf])) $_POST[$nf] = normalizeDigits($_POST[$nf]);
+            }
+            if (isset($_POST['date_taken'])) $_POST['date_taken'] = normalizeDigits($_POST['date_taken']);
         }
 
         // التاريخ
@@ -1103,7 +1122,7 @@ if ($do == 'Edit') {
             $_POST['applicant_id'] = (int)$_POST['applicant_id'];
         }
 
-        // التحقق من أن applicant_id تابع لنوع الجهة المُحدد
+        // تحقق أن applicant_id يتبع نوع الجهة المحدد
         if (empty($errors['applicant_type_id']) && empty($errors['applicant_id'])) {
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM applicants WHERE id = ? AND applicant_type_id = ?");
             $stmt->execute([$_POST['applicant_id'], $_POST['applicant_type_id']]);
@@ -1146,7 +1165,7 @@ if ($do == 'Edit') {
         if (empty($_POST['phone'])) {
             $errors['phone'] = "رقم الهاتف مطلوب";
         } else {
-            $phone = preg_replace('/\D+/', '', $_POST['phone']); // إزالة أي محارف غير رقمية
+            $phone = preg_replace('/\D+/', '', $_POST['phone']);
             if (strlen($phone) !== 8) {
                 $errors['phone'] = "يرجى إدخال 8 أرقام فقط";
             } else {
@@ -1154,7 +1173,7 @@ if ($do == 'Edit') {
             }
         }
 
-        // مؤيدات الصرف (flag) - اختياري، لكن نسمح بقيمتين فقط إن وُجدت
+        // مؤيدات الصرف (flag)
         if (isset($_POST['flag']) && $_POST['flag'] !== '') {
             $allowedFlags = ['لم تستلم', 'أستلمت'];
             if (!in_array($_POST['flag'], $allowedFlags, true)) {
@@ -1162,7 +1181,7 @@ if ($do == 'Edit') {
             }
         }
 
-        // الإيداع
+        // الإيداع من وزارة المالية
         if (empty($_POST['credited'])) {
             $errors['credited'] = "حقل الإيداع مطلوب";
         } else {
@@ -1172,12 +1191,30 @@ if ($do == 'Edit') {
             }
         }
 
+        // منع تغيير السنة المالية عبر POST (حماية إضافية)
+        $postFyear = isset($_POST['fyear']) ? (int)$_POST['fyear'] : (int)$loan['fyear'];
+        if ($postFyear !== (int)$loan['fyear']) {
+            $errors['fyear'] = "لا يمكن تغيير السنة المالية لهذا السجل";
+        }
+
         // اسم المُحدِّث
         $_POST['updated_by'] = $_SESSION['username'] ?? null;
 
+        // في حال وجود أخطاء تحقق، نعيد ملء قائمة الجهات بناءً على قيمة POST
+        if (!empty($errors)) {
+            $selectedApplicantTypeId = (string)($_POST['applicant_type_id'] ?? $loan['applicant_type_id'] ?? '');
+            $applicants = [];
+            if ($selectedApplicantTypeId !== '') {
+                $stmt = $pdo->prepare("SELECT id, applicant_name FROM applicants WHERE applicant_type_id = ? ORDER BY applicant_name ASC");
+                $stmt->execute([(int)$selectedApplicantTypeId]);
+                $applicants = $stmt->fetchAll();
+            }
+        }
+
+        // تنفيذ التحديث
         if (empty($errors)) {
             // الأعمدة المسموح تعديلها
-            $allowed = [
+            $allowedCols = [
                 'ref_no',
                 'date_taken',
                 'reason',
@@ -1193,19 +1230,18 @@ if ($do == 'Edit') {
             ];
 
             $updates = [];
-            $params = [];
+            $params  = [];
 
-            foreach ($allowed as $col) {
+            foreach ($allowedCols as $col) {
                 if (array_key_exists($col, $_POST)) {
                     $updates[] = "$col = ?";
-                    // تحويل السلاسل الفارغة إلى NULL
-                    $params[] = ($_POST[$col] === "" ? null : $_POST[$col]);
+                    $params[]  = ($_POST[$col] === "" ? null : $_POST[$col]);
                 }
             }
 
             if (!empty($updates)) {
                 try {
-                    // تأكيد أن الأعمدة موجودة في الجدول فعلاً (طبقت فكرتك، وحافظت عليها)
+                    // (اختياري) تأكيد أن الأعمدة موجودة فعلاً
                     $colsStmt = $pdo->query("
                         SELECT COLUMN_NAME
                         FROM INFORMATION_SCHEMA.COLUMNS
@@ -1225,8 +1261,10 @@ if ($do == 'Edit') {
                     }
 
                     if (!empty($realUpdates)) {
-                        $sql = "UPDATE loans SET " . implode(', ', $realUpdates) . " WHERE id = ?";
+                        // ✅ تحديث بمفتاح مركب (id + fyear)
+                        $sql = "UPDATE loans SET " . implode(', ', $realUpdates) . " WHERE id = ? AND fyear = ?";
                         $realParams[] = $id;
+                        $realParams[] = (int)$loan['fyear'];
 
                         $stmt = $pdo->prepare($sql);
                         $stmt->execute($realParams);
@@ -1236,14 +1274,16 @@ if ($do == 'Edit') {
                     // إعادة توليد CSRF token بعد نجاح العملية
                     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
-                    header("Location: loans.php?do=Manage");
+                    // إعادة التوجيه مع الحفاظ على السنة ورقم السلفة
+                    header("Location: loans.php?do=Manage&fyear=".(int)$loan['fyear']."&loan_number=".$id."/".(int)$loan['fyear']);
                     exit;
+
                 } catch (Exception $e) {
                     $errors['db'] = "حدث خطأ في قاعدة البيانات: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
                 }
             } else {
                 $_SESSION['flash'] = 'لم يتم تغيير أي بيانات';
-                header("Location: loans.php?do=Manage");
+                header("Location: loans.php?do=Manage&fyear=".(int)$loan['fyear']);
                 exit;
             }
         }
@@ -1264,6 +1304,8 @@ if ($do == 'Edit') {
 
     <form method="POST" class="mt-4" novalidate>
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+        <!-- نحفظ السنة المالية (للتوافق ومنع تغييرها) -->
+        <input type="hidden" name="fyear" value="<?= (int)$loan['fyear'] ?>">
 
         <!-- بطاقة البيانات الأساسية -->
         <div class="card shadow-sm mb-4">
@@ -1300,7 +1342,7 @@ if ($do == 'Edit') {
                         <option value="">اختر...</option>
                         <?php foreach ($applicant_types as $type): ?>
                             <option value="<?= (int)$type['id'] ?>"
-                                <?= ((string)($_POST['applicant_type_id'] ?? $loan['applicant_type_id'] ?? '') === (string)$type['id']) ? 'selected' : '' ?>>
+                                <?= ((string)$selectedApplicantTypeId === (string)$type['id']) ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($type['applicant_name'], ENT_QUOTES, 'UTF-8') ?>
                             </option>
                         <?php endforeach; ?>
@@ -1425,11 +1467,12 @@ if ($do == 'Edit') {
         <!-- زر الحفظ والرجوع -->
         <div class="text-center mt-4">
             <button type="submit" class="btn btn-lg btn-primary px-5">✏️ تعديل السلفة</button>
-            <a href="loans.php?do=Manage" class="btn btn-lg btn-outline-secondary ms-2">↩️ رجوع</a>
+            <a href="loans.php?do=Manage&fyear=<?= (int)$loan['fyear'] ?>" class="btn btn-lg btn-outline-secondary ms-2">↩️ رجوع</a>
         </div>
     </form>
 
-    <?php } // نهاية if ($do == 'Edit')
+<?php } // end if ($do == 'Edit') 
+ // نهاية if ($do == 'Edit')
 elseif ($do == 'Delete') {
     // Check if both id and fyear are provided
     if (!isset($_GET['id']) || !isset($_GET['fyear'])) {

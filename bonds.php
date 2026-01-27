@@ -19,496 +19,215 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
   $do = isset($_GET['do']) ? $_GET['do'] : 'Manage';
 
 
-  if ($do == "Bonds") {
-    echo '<div class="container mt-4">';
 
-    // Page header with user info
-    echo '<div class="card shadow-sm mb-4">';
-    echo '<div class="card-body">';
-    echo '<div class="d-flex justify-content-between align-items-center">';
-    echo '<h3 class="mb-0 text-primary"><i class="fa-solid fa-file-invoice-dollar me-2"></i>السندات المالية</h3>';
-    echo '<div class="d-flex align-items-center">';
-    echo '<i class="fa-solid fa-user text-secondary me-2"></i>';
-    echo '<span class="fw-bold">' . $_SESSION['username'] . '</span>';
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
-    echo '</div>';
+if ($do == "Bonds") {
 
-    // Navigation menu
-    echo '<div class="card shadow-sm mb-4">';
-    echo '<div class="card-body">';
-    include 'includes/bonds_nav.php';
-    echo '</div>';
-    echo '</div>';
+    $results_per_page = 300;
+    $currentYear = date('Y');
+    $isSearch = isset($_POST['search']);
 
+    // الصفحة الحالية
+    $page = isset($_GET['pid']) && is_numeric($_GET['pid']) ? (int)$_GET['pid'] : 1;
+    $offset = ($page - 1) * $results_per_page;
 ?>
 
-    <div class="card shadow-sm mb-4">
-      <div class="card-header bg-primary text-white fw-bold">
-        <h5 class="card-title mb-0">
-          <i class="fa-solid fa-search me-2"></i>بحث السندات
-        </h5>
-      </div>
-      <div class="card-body">
-        <form action="" method="POST">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-3">
-              <label for="year" class="form-label fw-bold">السنة المالية</label>
-              <select name="year" class="form-select" id="year">
-                <?php
-                for ($x = date("Y", time()); $x >= date("Y", time()) - 3; $x--) {
-                  echo "<option value=$x";
-                  if (isset($_POST['year']) && $x == $_POST['year'] && $_POST['year'] != " ") {
-                    echo " selected";
-                  }
-                  echo ">$x</option>";
-                }
-                ?>
-              </select>
-              <?php error('year') ?>
-            </div>
-            <div class="col-md-3">
-              <label for="bond" class="form-label fw-bold">رقم السند</label>
-              <input type="text" name="bond" id="bond" class="form-control" autocomplete="off" value="<?= old('bond') ?>">
-              <?= error('bond') ?>
-            </div>
-            <div class="col-md-4">
-              <label for="bname" class="form-label fw-bold">المستفيد</label>
-              <input type="text" name="bname" id="bname" class="form-control" autocomplete="off" value="<?= old('bname') ?>">
-              <?= error('bname') ?>
-            </div>
-            <div class="col-md-2">
-              <button type="submit" name="search" class="btn btn-primary w-100">
-                <i class="fa-solid fa-search me-1"></i> بحث
-              </button>
-            </div>
-          </div>
-        </form>
+<div class="container mt-4">
+
+  <!-- Header -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center">
+      <h3 class="text-primary mb-0">
+        <i class="fa-solid fa-file-invoice-dollar me-2"></i>السندات المالية
+      </h3>
+      <div>
+        <i class="fa-solid fa-user me-1"></i>
+        <?= $_SESSION['username'] ?>
       </div>
     </div>
+  </div>
 
+  <!-- Navigation -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <?php include 'includes/bonds_nav.php'; ?>
+    </div>
+  </div>
 
-    <?php
-    $alertTypes = ['success', 'warning', 'error', 'info', 'danger', 'flash'];
+  <!-- Search -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white fw-bold">
+      <i class="fa-solid fa-search me-2"></i>بحث السندات
+    </div>
+    <div class="card-body">
+      <form method="POST">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label fw-bold">السنة المالية</label>
+            <select name="year" class="form-select">
+              <?php
+              for ($y = $currentYear; $y >= $currentYear - 3; $y--) {
+                $sel = (isset($_POST['year']) && $_POST['year'] == $y) ? 'selected' : '';
+                echo "<option value='$y' $sel>$y</option>";
+              }
+              ?>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">رقم السند</label>
+            <input type="text" name="bond" class="form-control" value="<?= old('bond') ?>">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">المستفيد</label>
+            <input type="text" name="bname" class="form-control" value="<?= old('bname') ?>">
+          </div>
+          <div class="col-md-2">
+            <button name="search" class="btn btn-primary w-100">
+              <i class="fa fa-search"></i> بحث
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    foreach ($alertTypes as $type) {
-      if (isset($_SESSION[$type])) {
-        echo "<div class='alert alert-$type'>" . $_SESSION[$type] . "</div>";
-        unset($_SESSION[$type]);
-      }
+<?php
+// ===============================
+// الاستعلام
+// ===============================
+if (!$isSearch) {
+
+    // عدد النتائج
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*) FROM expenses
+        WHERE fyear = :fyear AND created_at IS NOT NULL
+    ");
+    $countStmt->execute(['fyear' => $currentYear]);
+    $total = $countStmt->fetchColumn();
+    $pages = ceil($total / $results_per_page);
+
+    // البيانات
+    $stmt = $pdo->prepare("
+        SELECT * FROM expenses
+        WHERE fyear = :fyear AND created_at IS NOT NULL
+        ORDER BY id ASC
+        LIMIT :off , :lim
+    ");
+    $stmt->bindValue(':fyear', $currentYear, PDO::PARAM_INT);
+    $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+    $stmt->bindValue(':lim', $results_per_page, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $i = $offset + 1;
+
+} else {
+
+    $sql = "
+      SELECT expenses.*
+      FROM expenses
+      INNER JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
+      WHERE expenses.created_at IS NOT NULL
+    ";
+
+    $params = [];
+
+    if (!empty($_POST['year'])) {
+      $sql .= " AND expenses.fyear = :fyear";
+      $params['fyear'] = $_POST['year'];
     }
-    ?>
-
-
-
-    <?php
-
-    if (!isset($_POST['search'])) {
-
-      echo '<div class="container">'; // Add container wrapper
-
-      $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE fyear = year(CURDATE()) AND created_at IS NOT NULL");
-      $stmt->execute();
-      $count = $stmt->rowCount();
-
-      if ($count > 0) {
-
-        // define how many results you want per page
-        $results_per_page = 300;
-
-        // get number of rows 
-        $number_of_results = $count;
-
-        // determine number of total pages available
-        $number_of_pages = ceil($number_of_results / $results_per_page);
-
-        // determine which page number visitor is currently on
-        if (!isset($_GET['pid'])) {
-          $page = 1;
-        } else {
-          $page = $_GET['pid'];
-        }
-
-        // determine the sql LIMIT starting number for the results on the displaying page
-        $this_page_first_result = ($page - 1) * $results_per_page;
-
-        $sql = " SELECT * FROM expenses WHERE fyear = year(CURDATE()) AND created_at IS NOT NULL LIMIT " . $this_page_first_result . ',' . $results_per_page . "  ";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute();
-        $count = $stmt->rowCount();
-
-    ?>
-        <div class="container">
-
-          <?php
-
-          if ($count > 0) {
-
-            // Pagination
-            echo '<div class="card-footer bg-light">';
-            echo '<nav aria-label="Page navigation">';
-            echo '<ul class="pagination pagination-sm justify-content-center mb-0">';
-
-            // Previous button
-            $prevPage = max(1, $page - 1);
-            echo '<li class="page-item ' . ($page == 1 ? 'disabled' : '') . '">';
-            echo '<a class="page-link" href="bonds.php?do=Bonds&pid=' . $prevPage . '" aria-label="Previous">';
-            echo '<i class="fa-solid fa-chevron-right me-1"></i> السابق</a></li>';
-
-            // Page numbers with ellipsis for large numbers
-            $start = max(1, $page - 2);
-            $end = min($number_of_pages, $page + 2);
-
-            if ($start > 1) {
-              echo '<li class="page-item"><a class="page-link" href="bonds.php?do=Bonds&pid=1">1</a></li>';
-              if ($start > 2) {
-                echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
-              }
-            }
-
-            for ($i = $start; $i <= $end; $i++) {
-              $isActive = ($page == $i) ? 'active' : '';
-              echo '<li class="page-item ' . $isActive . '">';
-              echo '<a class="page-link" href="bonds.php?do=Bonds&pid=' . $i . '">' . $i . '</a>';
-              echo '</li>';
-            }
-
-            if ($end < $number_of_pages) {
-              if ($end < $number_of_pages - 1) {
-                echo '<li class="page-item disabled"><span class="page-link">...</span></li>';
-              }
-              echo '<li class="page-item"><a class="page-link" href="bonds.php?do=Bonds&pid=' . $number_of_pages . '">' . $number_of_pages . '</a></li>';
-            }
-
-            // Next button
-            $nextPage = min($number_of_pages, $page + 1);
-            echo '<li class="page-item ' . ($page == $number_of_pages ? 'disabled' : '') . '">';
-            echo '<a class="page-link" href="bonds.php?do=Bonds&pid=' . $nextPage . '" aria-label="Next">';
-            echo 'التالي <i class="fa-solid fa-chevron-left ms-1"></i></a></li>';
-
-            echo '</ul>';
-            echo '</nav>';
-            echo '</div>';
-            echo '</div></div>';
-          }
-
-          ?>
-
-
-          <div class="card shadow-sm mb-4">
-            <div class="card-header b bg-success text-white fw-bold">
-              <div class="d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                  <i class="fa-solid fa-table me-2"></i>السندات المصروفة للسنة المالية
-                  <span class="badge bg-light text-dark ms-2"><?= $stmt->fetch()['fyear'] ?></span>
-                </h5>
-                <button class="btn btn-light btn-sm" onclick="window.print()">
-                  <i class="fa-solid fa-print me-1"></i> طباعة
-                </button>
-              </div>
-            </div>
-            <div class="card-body p-0">
-              <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0 text-center align-middle">
-                  <thead class="bg-light">
-                    <tr>
-                      <th class="py-3">م</th>
-                      <th class="py-3">رقم السند</th>
-                      <th class="py-3">تاريخ الإعداد</th>
-                      <th class="py-3">المستفيد</th>
-                      <th class="py-3">البند</th>
-                      <th class="py-3">المبلغ</th>
-                      <th class="py-3">بيان السند</th>
-                      <th class="py-3">قام بالإعتماد</th>
-                      <th class="py-3">العملية</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-
-                    <?php
-                    $i = 1;
-                    while ($arr = $stmt->fetch()) {
-
-                      echo "<tr>";
-                      echo "<td>$i</td>";
-                      echo "<td>$arr[id]</td>";
-                      echo "<td>" . printGoodDate($arr['created_at']) . "</td>";
-                      echo "<td>" . getBenificiary($pdo, $arr['beneficiary_id']) . "</td>";
-                      echo "<td>$arr[reason]</td>";
-                      echo "<td>$arr[money_expensed]</td>";
-                      echo "<td>$arr[note]</td>";
-                      echo "<td>" . staff_name($pdo, $arr['created_by'], "created") . "</td>";
-                      echo "<td class='text-nowrap'>";
-
-                      // View button
-                      echo "<div class='btn-group btn-group-sm'>";
-                      echo "<a href='expenses.php?do=ViewExpense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                          class='btn btn-info' title='عرض'>
-                          <i class='fa fa-eye'></i>
-                        </a>";
-
-                      // Add expense button (if booked by current user and not created)
-                      if ($arr['booked_by'] == $_SESSION['username'] && $arr['created_at'] == NULL) {
-                        echo "<a href='expenses.php?do=Expense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                            class='btn btn-primary' title='صرف'>
-                            <i class='fa fa-plus'></i>
-                          </a>";
-                      }
-
-                      // Edit button (if created)
-                      if ($arr['created_at'] !== NULL) {
-                        echo "<a href='expenses.php?do=EditRealExpense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                            class='btn btn-success' title='تعديل'>
-                            <i class='fa fa-edit'></i>
-                          </a>";
-                      }
-
-                      // Delete button (if created by current user)
-                      if ($arr['created_by'] == $_SESSION['username']) {
-                        echo "<a href='expenses.php?do=EmptyExpense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                            class='btn btn-danger confirm' title='تفريغ السند من البيانات'>
-                            <i class='fa fa-trash'></i>
-                          </a>";
-                      }
-                      echo "</div>";
-
-                      echo "</td>";
-                      echo "</tr>";
-
-                      $i++;
-                    }
-
-                    echo "</table>";
-                    echo "</div>"; // Close table-responsive
-                    echo "</div>"; // Close card-body
-                    echo "</div>"; // Close card
-                    echo "</div>"; // Close container
-
-                    // The bottom Pagination                     $stmt = $pdo->prepare(" SELECT * FROM expenses WHERE fyear = year(CURDATE()) AND created_at IS NOT NULL");
-                    $stmt->execute();
-                    $count = $stmt->rowCount();
-
-                    if ($count > 0) {
-
-                      // define how many results you want per page
-                      $results_per_page = 300;
-
-                      // get number of rows 
-                      $number_of_results = $count;
-
-                      // determine number of total pages available
-                      $number_of_pages = ceil($number_of_results / $results_per_page);
-
-                      // determine which page number visitor is currently on
-                      if (!isset($_GET['pid'])) {
-                        $page = 1;
-                      } else {
-                        $page = $_GET['pid'];
-                      }
-
-                      // determine the sql LIMIT starting number for the results on the displaying page
-                      $this_page_first_result = ($page - 1) * $results_per_page;
-
-                      $sql = " SELECT * FROM expenses  WHERE fyear = year(CURDATE()) AND created_at IS NOT NULL LIMIT " . $this_page_first_result . ',' . $results_per_page . "  ";
-                      $stmt = $pdo->prepare($sql);
-                      $stmt->execute();
-                      $count = $stmt->rowCount();
-
-                    ?>
-                      <div class="container mt-3">
-
-                      <?php
-
-                      if ($count > 0) {
-
-                        //display the links to the pages
-                        echo "<ul class='pagination justify-content-center mb-3'>";
-
-                        echo "<li class='page-item'><a href='bonds.php?do=Bonds&pid=1' class='page-link'>السابق</a></li>";
-
-                        for ($i = 1; $i <= $number_of_pages; $i++) {
-
-                          if (isset($_GET['pid']) && $_GET['pid'] == $i) {
-
-                            $c = 'active';
-                          } else {
-
-                            $c = "";
-                          }
-
-                          echo "<li class='page-item $c'><a  class='page-link' href='bonds.php?do=Bonds&pid=" . $i . "'>" . $i . "</a></li>";
-                        }
-                        echo "<li  class='page-item' ><a href='bonds.php?do=Bonds&pid=" . ($i - 1) . "' class='page-link'>التالي</a></li>";
-
-
-                        echo "</ul>";
-                        echo "</div>";
-                      }
-                    }
-                  } else {
-
-                    echo "<div class='alert alert-danger'>لا توجد سندات مصروفة </div>";
-
-                    echo "<a href='Bonds.php?do=AddBonds' class='btn btn-primary btn-sm mb-1'><i class='fa-solid fa-plus me-1'></i>إضافة سندات</a>";
-                  }
-                } else {
-
-                  $bond = clearInput($_POST['bond']);
-                  $bname = clearInput($_POST['bname']);
-                  $year = clearInput($_POST['year']);
-
-                  $sql = "  SELECT expenses.id , expenses.created_at , beneficiaries.full_name ,
-             expenses.reason , expenses.money_expensed , expenses.note , expenses.beneficiary_id,
-             expenses.beneficiary_type , expenses.fyear , expenses.booked_by , expenses.created_at,  
-             expenses.created_by , expenses.is_completed FROM expenses
-             INNER JOIN
-             beneficiaries ON beneficiaries.id = expenses.beneficiary_id
-             WHERE 1 AND expenses.created_at IS NOT NULL ";
-
-
-
-                  if (!empty($_POST['year'])) {
-
-                    $sql .= " AND expenses.fyear = :fyear ";
-                  }
-
-                  if (!empty($_POST['bond'])) {
-
-                    $sql .= " AND expenses.id = :id ";
-                  }
-
-                  if (!empty($_POST['bname'])) {
-
-                    $sql .= " AND beneficiaries.full_name LIKE :bname ";
-                  }
-
-                  $sql .= " ORDER BY expenses.id ASC";
-
-                  $stmt = $pdo->prepare($sql);
-
-
-                  if (!empty($_POST['year'])) {
-
-                    $stmt->bindParam(":fyear", $year);
-                  }
-
-                  if (!empty($_POST['bond'])) {
-
-                    $stmt->bindParam(":id", $bond);
-                  }
-
-                  if (!empty($_POST['bname'])) {
-
-                    $bnamex = "%" . $bname . "%";
-
-                    $stmt->bindParam(":bname", $bnamex);
-                  }
-
-
-                  $stmt->execute();
-                  $count = $stmt->rowCount();
-
-                  if ($count > 0) { ?>
-
-
-                      <div class="card shadow-sm mb-5">
-                        <div class="card-header bg-success text-white fw-bold">
-                          <div class="d-flex justify-content-between align-items-center">
-                            <h5 class="mb-0">
-                              <i class="fa-solid fa-table me-2"></i>السندات المصروفة للسنة المالية
-                              <span class="badge bg-light text-dark ms-2"><?= $_POST['year'] ?></span>
-                            </h5>
-                            <button class="btn btn-light btn-sm" onclick="window.print()">
-                              <i class="fa-solid fa-print me-1"></i> طباعة
-                            </button>
-                          </div>
-                        </div>
-                        <div class="card-body p-0">
-                          <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0 text-center align-middle">
-                              <thead class="bg-light">
-                                <tr>
-                                  <th class="py-3">م</th>
-                                  <th class="py-3">رقم السند</th>
-                                  <th class="py-3">تاريخ الإعداد</th>
-                                  <th class="py-3">المستفيد</th>
-                                  <th class="py-3">البند</th>
-                                  <th class="py-3">المبلغ</th>
-                                  <th class="py-3">بيان السند</th>
-                                  <th class="py-3">قام بالإعتماد</th>
-                                  <th class="py-3">العملية</th>
-                                </tr>
-                              </thead>
-                          <?php
-
-                          echo '<div class="container">'; // Add container for search results
-
-                          $i = 1;
-                          while ($arr = $stmt->fetch()) {
-
-                            echo "<tr>";
-                            echo "<td>$i</td>";
-                            echo "<td>$arr[id]</td>";
-                            echo "<td>" . printGoodDate($arr['created_at']) . "</td>";
-                            echo "<td>" . getBenificiary($pdo, $arr['beneficiary_id']) . "</td>";
-                            echo "<td>$arr[reason]</td>";
-                            echo "<td>$arr[money_expensed]</td>";
-                            echo "<td>$arr[note]</td>";
-                            echo "<td>" . staff_name($pdo, $arr['created_by'], "created") . "</td>";
-                            echo "<td class='text-nowrap'>";
-                            echo "<div class='btn-group btn-group-sm'>";
-
-
-                            // View button
-                            echo "<a href='expenses.php?do=ViewExpense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                            class='btn btn-info' title='عرض'>
-                            <i class='fa fa-eye'></i>
-                          </a>";
-
-                            // Add expense button (if booked by current user and not created)
-                            if ($arr['booked_by'] == $_SESSION['username'] && $arr['created_at'] == NULL) {
-                              echo "<a href='expenses.php?do=Expense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                              class='btn btn-primary' title='صرف'>
-                              <i class='fa fa-plus'></i>
-                            </a>";
-                            }
-
-                            // Edit button (if created)
-                            if ($arr['created_at'] !== NULL) {
-                              echo "<a href='expenses.php?do=EditRealExpense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                              class='btn btn-success' title='تعديل'>
-                              <i class='fa fa-edit'></i>
-                            </a>";
-                            }
-
-                            // Delete button (if created by current user)
-                            if ($arr['created_by'] == $_SESSION['username']) {
-                              echo "<a href='expenses.php?do=EmptyExpense&id=" . $arr['id'] . "&fyear=" . $arr['fyear'] . "' 
-                              class='btn btn-danger confirm' title='تفريغ السند من البيانات'>
-                              <i class='fa fa-trash'></i>
-                            </a>";
-                            }
-
-                            echo "</div>";
-                            echo "</td>";
-
-                            echo "</tr>";
-                          }
-
-                          echo "</table>";
-                          echo "</div>"; // Close table-responsive
-                          echo "</div>"; // Close card-body
-                          echo "</div>"; // Close card
-                          echo "</div>"; // Close container
-                        } else {
-
-                          echo '<div class="container">';
-                          echo '<div class="alert alert-danger ">لا توجد نتائج تطابق بحثك</div>';
-                          echo '</div>';
-                        }
-                      }
-                    } elseif ($do == "BookBonds") {
+    if (!empty($_POST['bond'])) {
+      $sql .= " AND expenses.id = :id";
+      $params['id'] = $_POST['bond'];
+    }
+    if (!empty($_POST['bname'])) {
+      $sql .= " AND beneficiaries.full_name LIKE :bname";
+      $params['bname'] = "%".$_POST['bname']."%";
+    }
+
+    $sql .= " ORDER BY expenses.id ASC";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    $i = 1;
+}
+?>
+
+  <!-- Table -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-success text-white fw-bold d-flex justify-content-between">
+      <span>
+        <i class="fa fa-table me-1"></i>
+        السندات المصروفة
+        <span class="badge bg-light text-dark ms-2">
+          <?= $isSearch ? ($_POST['year'] ?? 'الكل') : $currentYear ?>
+        </span>
+      </span>
+      <button class="btn btn-light btn-sm" onclick="window.print()">
+        <i class="fa fa-print"></i> طباعة
+      </button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped table-hover text-center align-middle mb-0">
+        <thead class="bg-light">
+          <tr>
+            <th>م</th>
+            <th>رقم السند</th>
+            <th>تاريخ الإعداد</th>
+            <th>المستفيد</th>
+            <th>البند</th>
+            <th>المبلغ</th>
+            <th>البيان</th>
+            <th>المعتمد</th>
+            <th>العملية</th>
+          </tr>
+        </thead>
+        <tbody>
+        <?php while ($row = $stmt->fetch()): ?>
+          <tr>
+            <td><?= $i++ ?></td>
+            <td><?= $row['id'] ?></td>
+            <td><?= printGoodDate($row['created_at']) ?></td>
+            <td><?= getBenificiary($pdo, $row['beneficiary_id']) ?></td>
+            <td><?= $row['reason'] ?></td>
+            <td><?= $row['money_expensed'] ?></td>
+            <td><?= $row['note'] ?></td>
+            <td><?= staff_name($pdo, $row['created_by'], 'created') ?></td>
+            <td>
+              <a class="btn btn-info btn-sm" href="expenses.php?do=ViewExpense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
+                <i class="fa fa-eye"></i>
+              </a>
+            </td>
+          </tr>
+        <?php endwhile; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+<?php if (!$isSearch && $pages > 1): ?>
+<nav>
+  <ul class="pagination justify-content-center">
+    <li class="page-item <?= $page == 1 ? 'disabled' : '' ?>">
+      <a class="page-link" href="?do=Bonds&pid=<?= $page - 1 ?>">السابق</a>
+    </li>
+
+    <?php for ($p=1;$p<=$pages;$p++): ?>
+    <li class="page-item <?= $p == $page ? 'active' : '' ?>">
+      <a class="page-link" href="?do=Bonds&pid=<?= $p ?>"><?= $p ?></a>
+    </li>
+    <?php endfor; ?>
+
+    <li class="page-item <?= $page == $pages ? 'disabled' : '' ?>">
+      <a class="page-link" href="?do=Bonds&pid=<?= $page + 1 ?>">التالي</a>
+    </li>
+  </ul>
+</nav>
+<?php endif; ?>
+
+</div>
+
+<?php } 
+ elseif ($do == "BookBonds") {
 
                       echo "<div class='container mt-4'>";
 

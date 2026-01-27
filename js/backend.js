@@ -311,7 +311,7 @@ function expenses_ajax_search() {
             );
             row.append(
               '<td style="width: 350px; mso-number-format:@">' +
-                (item.reason || "") +
+                (item.note || "") +
                 "</td>"
             );
             row.append(
