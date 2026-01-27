@@ -16,9 +16,9 @@ error_reporting(0);
 // $database=mysqli_select_db($connection,$database);
 
 
-$dsn = "mysql:hostname=localhost;port=3325;dbname=expenses";
+$dsn = "mysql:hostname=localhost;port=3306;dbname=expenses";
 $username = "root";
-$password = "atsprimar@44";
+$password = "";
 
 
 

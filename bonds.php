@@ -192,10 +192,28 @@ if (!$isSearch) {
             <td><?= $row['money_expensed'] ?></td>
             <td><?= $row['note'] ?></td>
             <td><?= staff_name($pdo, $row['created_by'], 'created') ?></td>
-            <td>
-              <a class="btn btn-info btn-sm" href="expenses.php?do=ViewExpense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
-                <i class="fa fa-eye"></i>
-              </a>
+           
+             <td>
+    <!-- View -->
+    <a class="btn btn-outline-info btn-sm"
+       href="expenses.php?do=Expense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
+        <i class="fa fa-eye"></i>
+    </a>
+
+    <!-- Edit -->
+    <a class="btn btn-outline-primary btn-sm"
+       href="expenses.php?do=EditRealExpense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
+        <i class="fa fa-edit"></i>
+    </a>
+
+    <!-- Empty -->
+    <a class="btn btn-outline-danger btn-sm"
+       href="expenses.php?do=EmptyExpense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
+        <i class="fa fa-trash"></i>
+    </a>
+</td>
+
+
             </td>
           </tr>
         <?php endwhile; ?>
