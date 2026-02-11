@@ -76,16 +76,19 @@ if ($do == 'Manage') {
                             placeholder="أدخل أسماء المدارس بالإنجليزية وافصل بينها بـ -">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">رقم الحساب والسويفت</label>
-                        <div class="row">
-                            <div class="col-6">
-                                <input type="text" name="account" class="form-control" placeholder="رقم الحساب">
-                            </div>
-                            <div class="col-6">
-                                <input type="text" name="swift_code" class="form-control" placeholder="رمز السويفت">
-                            </div>
-                        </div>
-                    </div>
+    <div class="row">
+        <div class="col-6">
+            <label class="form-label">رقم الحساب</label>
+            <input type="text" name="account" class="form-control" placeholder="رقم الحساب">
+        </div>
+
+        <div class="col-6">
+            <label class="form-label">رمز السويفت</label>
+            <input type="text" name="swift_code" class="form-control" placeholder="رمز السويفت">
+        </div>
+    </div>
+</div>
+
                 </form>
             </div>
         </div>

@@ -1,5 +1,5 @@
 <?php
-require './includes/dbconnect.php';
+require_once 'includes/dbconnect.php';
 
 $filter_school_arabic  = $_POST['school_name_arabic'] ?? '';
 $filter_school_english = $_POST['school_name_english'] ?? '';

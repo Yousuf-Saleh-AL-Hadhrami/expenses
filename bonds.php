@@ -19,7 +19,6 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
   $do = isset($_GET['do']) ? $_GET['do'] : 'Manage';
 
 
-
 if ($do == "Bonds") {
 
     $results_per_page = 300;
@@ -196,7 +195,7 @@ if (!$isSearch) {
              <td>
     <!-- View -->
     <a class="btn btn-outline-info btn-sm"
-       href="expenses.php?do=Expense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
+       href="expenses.php?do=ViewExpense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
         <i class="fa fa-eye"></i>
     </a>
 
@@ -206,11 +205,14 @@ if (!$isSearch) {
         <i class="fa fa-edit"></i>
     </a>
 
-    <!-- Empty -->
+   <?php if ($row['created_by'] == $_SESSION['username']) : ?>
     <a class="btn btn-outline-danger btn-sm"
        href="expenses.php?do=EmptyExpense&id=<?= $row['id'] ?>&fyear=<?= $row['fyear'] ?>">
         <i class="fa fa-trash"></i>
     </a>
+<?php endif; ?>
+
+
 </td>
 
 
