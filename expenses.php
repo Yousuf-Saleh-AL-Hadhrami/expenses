@@ -899,6 +899,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
       </div>
     </div>
 
+    <script src="./js/jquery.js"></script>
     <script>
       // Load expenses on page load
       $(document).ready(function() {
@@ -1120,7 +1121,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
                     exit();
                   } else {
 
-                    $_SESSION['warning'] = '<p class="alert alert-warning">لم يتم تعديل بيانات الصرف</p>';
+                    $_SESSION['warning'] = ' لم يتم تعديل أي بيانات في السند رقم <span class="text-danger"> [ ' . $id . ' ]</span> ';
 
                     header("location:bonds.php?do=Bonds");
 
@@ -2003,6 +2004,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
 
 
           include  "includes/footer.php";
+
         } else {
           header("location: index.php");
         }

@@ -167,14 +167,15 @@ function staff_name($pdo , $id , $case = "created"){
 
     $row = $stmt->fetch();
 
+    if (!$row) {
+        // إذا ما لاقى الموظف
+        return "<strong class='text-muted'>غير معروف</strong>";
+    }
+
     if($case == "created"){
-
-     return "<strong class='text-primary'>" . $row['fullName'] . "</strong>";
-
+        return "<strong class='text-primary'>" . $row['fullName'] . "</strong>";
     } else {
-
-     return "<strong class='text-danger'>" . $row['fullName'] . "</strong>";
-
+        return "<strong class='text-danger'>" . $row['fullName'] . "</strong>";
     }
 }
 

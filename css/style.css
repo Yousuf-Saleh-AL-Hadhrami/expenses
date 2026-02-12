@@ -465,10 +465,11 @@ footer div {
 }
 
 .mb-heading {
-  border: 1px dotted red;
-  padding: 10px;
-  background-color: #dee3d8;
-  border-radius: 10px;
+  background: linear-gradient(135deg, #f0f6ff 0%, #e6f0ff 100%);
+  border: 1px solid #b8d4ff;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
 /* */
@@ -791,3 +792,15 @@ select {
   color: #155724; /* Dark green text */
 }
 /* End Reports */
+
+
+.btn-white {
+    background-color: #fff;
+    color: #000;
+    border: 1px solid #ddd;
+}
+
+.btn-white.active-btn {
+    background-color: #0d6efd;
+    color: #fff;
+}

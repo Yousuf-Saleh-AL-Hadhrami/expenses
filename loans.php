@@ -355,11 +355,9 @@ if ($do == 'Manage') {
             <!-- أزرار العمليات -->
             <div class="mb-3 d-flex gap-2">
                 <!-- تصدير مع المحافظة على الفلاتر الحالية -->
-                <a href="export_loans.php?<?= htmlspecialchars(parse_url(buildPageUrl(), PHP_URL_QUERY)) ?>"
-                    class="btn btn-success btn-sm">
-                    <i class="fa-solid fa-file-excel me-1"></i> تصدير لملف إكسل
-                </a>
-                <a href="loans.php?do=Add" class="btn btn-primary btn-sm">
+<button id="exportCsvBtn" class="btn btn-success btn-sm">
+                    <i class="fa-solid fa-file-csv me-1"></i> تصدير CSV
+                </button>                <a href="loans.php?do=Add" class="btn btn-primary btn-sm">
                     <i class="fa-solid fa-plus me-1"></i> إضافة سلفه
                 </a>
                 <a href="loans.php?do=ReplaceMultipleLoans" class="btn btn-warning btn-sm">
@@ -1025,7 +1023,7 @@ elseif ($do == 'Add') {
 
 // تأكد أن الجلسة بدأت لاستخدام $_SESSION
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+
 }
 if ($do == 'Edit') {
     // ================================
@@ -2343,10 +2341,11 @@ elseif ($do == 'ReplaceMultipleLoans') {
 //  ReplaceSingleLoan - استعاضة سلفة واحدة بسند
 // ======================================================
 
+
 elseif ($do == 'ReplaceSingleLoan') {
 
     // --------------------------------------------------
-    // دالة تحديث حالة السلفة كما زودتها أنت
+    // دالة تحديث حالة السلفة: "مكتمل" إذا مجموع الاستعاضات >= المبلغ الأصلي
     // --------------------------------------------------
     if (!function_exists('updateLoanStatus')) {
         function updateLoanStatus(PDO $pdo, int $loan_id, int $fyear)
@@ -2372,14 +2371,9 @@ elseif ($do == 'ReplaceSingleLoan') {
     }
 
     // ======== قراءة بارامترات GET ========
-    $loan_id_get     = isset($_GET['id'])    ? (int)$_GET['id']    : 0; // رقم السلفة من الرابط
-    $loan_fyear_get  = isset($_GET['fyear']) ? (int)$_GET['fyear'] : 0; // سنة السلفة من الرابط
-
-    // السنة المعروضة لسندات المستخدم المحجوزة:
-    // إذا كان وصلنا عبر الرابط من Manage، خذ سنة السلفة من الرابط مباشرة
-    $exp_fyear = isset($_GET['exp_fyear'])
-        ? trim($_GET['exp_fyear'])
-        : ($loan_fyear_get > 0 ? (string)$loan_fyear_get : '');
+    $loan_id_get    = isset($_GET['id'])    ? (int)$_GET['id']    : 0; // رقم السلفة (اختياري)
+    $loan_fyear_get = isset($_GET['fyear']) ? (int)$_GET['fyear'] : 0; // سنة السلفة (اختياري)
+    $exp_fyear      = isset($_GET['exp_fyear']) ? trim($_GET['exp_fyear']) : ''; // فلترة سنة السندات (اختياري)
 
     // ======== تحميل السلفة عند وجود id/fyear ========
     $loadedLoan = null;
@@ -2401,28 +2395,16 @@ elseif ($do == 'ReplaceSingleLoan') {
         }
     }
 
-    // ======== جلب سنوات السندات المحجوزة للمستخدم الحالي ========
-    $reservedYears = [];
-    try {
-        $ys = $pdo->prepare("
-            SELECT DISTINCT fyear
-            FROM expenses
-            WHERE created_at IS NULL
-              AND booked_by = ?
-              AND is_booked = 1
-            ORDER BY fyear DESC
-        ");
-        $ys->execute([$_SESSION['username'] ?? '']);
-        $reservedYears = $ys->fetchAll(PDO::FETCH_COLUMN);
-    } catch (Exception $e) {
-        $reservedYears = [];
-    }
-
-    // ======== جلب سندات السنة المختارة (إن وجدت) ========
+    // ======== جلب سندات المستخدم المحجوزة: الافتراضي (السنة الحالية + الماضية) أو سنة محددة ========
     $reservedVouchers = [];
-    if ($exp_fyear !== '') {
-        try {
-            $vs = $pdo->prepare("
+    $voucherScopeLabel = '';
+    $currentYear = (int)date("Y");
+    $prevYear    = $currentYear - 1;
+
+    try {
+        if ($exp_fyear !== '' && ctype_digit($exp_fyear)) {
+            // سنة محددة صراحةً
+            $sql = "
                 SELECT id, fyear
                 FROM expenses
                 WHERE created_at IS NULL
@@ -2430,39 +2412,45 @@ elseif ($do == 'ReplaceSingleLoan') {
                   AND is_booked = 1
                   AND fyear = ?
                 ORDER BY id ASC
-            ");
-            $vs->execute([$_SESSION['username'] ?? '', $exp_fyear]);
+            ";
+            $vs = $pdo->prepare($sql);
+            $vs->execute([$_SESSION['username'] ?? '', (int)$exp_fyear]);
             $reservedVouchers = $vs->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Exception $e) {
-            $reservedVouchers = [];
+
+            $voucherScopeLabel = 'السنة المالية: ' . htmlspecialchars($exp_fyear, ENT_QUOTES);
+        } else {
+            // الافتراضي: السنة الحالية + السنة الماضية
+            $sql = "
+                SELECT id, fyear
+                FROM expenses
+                WHERE created_at IS NULL
+                  AND booked_by = ?
+                  AND is_booked = 1
+                  AND fyear IN (?, ?)
+                ORDER BY fyear DESC, id ASC
+            ";
+            $vs = $pdo->prepare($sql);
+            // ترتيب العرض سيكون الأحدث أولًا (حسب ORDER BY)
+            $vs->execute([$_SESSION['username'] ?? '', $prevYear, $currentYear]);
+            $reservedVouchers = $vs->fetchAll(PDO::FETCH_ASSOC);
+
+            $voucherScopeLabel = 'السنتان: ' . htmlspecialchars((string)$currentYear) . ' و ' . htmlspecialchars((string)$prevYear);
         }
+    } catch (Exception $e) {
+        $reservedVouchers = [];
+        $voucherScopeLabel = 'حدث خطأ أثناء جلب السندات.';
     }
 
-?>
+    ?>
     <h2 class="text-center my-3">استعاضة سلفة واحدة بسند</h2>
 
     <style>
-        @keyframes blink {
-            0% {
-                opacity: 1
-            }
-
-            50% {
-                opacity: .2
-            }
-
-            100% {
-                opacity: 1
-            }
-        }
-
-        .blink {
-            animation: blink 1s linear infinite;
-        }
+        @keyframes blink { 0% {opacity:1} 50% {opacity:.2} 100% {opacity:1} }
+        .blink { animation: blink 1s linear infinite; }
     </style>
 
     <?php
-    // رسائل فلاش
+    // ======== رسائل فلاش ========
     foreach (['flash' => 'danger', 'warning' => 'warning', 'danger' => 'danger', 'success' => 'success'] as $key => $cls) {
         if (!empty($_SESSION[$key])) {
             echo "<div class='alert alert-$cls'>" . htmlspecialchars($_SESSION[$key]) . "</div>";
@@ -2569,7 +2557,7 @@ elseif ($do == 'ReplaceSingleLoan') {
                 // تحديث حالة السلفة
                 updateLoanStatus($pdo, $form_loan_id, $form_loan_fyear);
 
-                // (اختياري مفيد) ربط السلفة بالسند في loans.expense_id ليظهر رقم السند في شاشة Manage
+                // ربط السلفة بالسند (اختياري)
                 $upd = $pdo->prepare("
                     UPDATE loans
                     SET expense_id = :exp_id
@@ -2588,15 +2576,15 @@ elseif ($do == 'ReplaceSingleLoan') {
                 $amountParam = number_format((float)$form_amount_raw, 3, '.', '');
                 $noteParam   = rawurlencode('إعادة سلفه لحساب 15%:');
 
-                // استخدم سجل السند الذي تحققنا منه أعلاه لضمان الدقة
+                // من سجل السند الذي تحققنا منه
                 $expId    = (string)$expense_record['id'];
                 $expFyear = (string)$expense_record['fyear'];
 
                 $redir = "expenses.php?do=Expense"
-                    . "&id="     . urlencode($expId)
-                    . "&fyear="  . urlencode($expFyear)
-                    . "&amount=" . urlencode($amountParam)
-                    . "&note="   . $noteParam;
+                       . "&id="     . urlencode($expId)
+                       . "&fyear="  . urlencode($expFyear)
+                       . "&amount=" . urlencode($amountParam)
+                       . "&note="   . $noteParam;
 
                 header("Location: $redir");
                 exit;
@@ -2606,11 +2594,11 @@ elseif ($do == 'ReplaceSingleLoan') {
             }
         }
 
-        // عرض الأخطاء
+        // عرض الأخطاء إن وجدت
         if (!empty($fieldErrors)) {
             echo '<div class="alert alert-danger"><ul class="mb-0">';
             foreach ($fieldErrors as $err) {
-                echo "<li>" . htmlspecialchars($err) . "</li>";
+                echo "<li>" . htmlspecialchars($err, ENT_QUOTES) . "</li>";
             }
             echo '</ul></div>';
         }
@@ -2618,35 +2606,40 @@ elseif ($do == 'ReplaceSingleLoan') {
 
     ?>
 
-    <!-- اختيار سنة السندات المحجوزة -->
+    <!-- اختيار سنة السندات (اختياري) مع إبقاء الافتراضي: السنة الحالية + الماضية -->
     <div class="card my-3" style="width:95%; margin: 0 auto;">
         <div class="card-body">
-            <?php if ($loan_id_get > 0 && $loan_fyear_get > 0): ?>
-                <!-- في حالة الوصول من رابط Manage: تثبيت السنة وإظهار تنبيه -->
-                <div class="alert alert-info mb-0">
-                    سيتم عرض السندات المحجوزة للسنة المالية:
-                    <strong><?= htmlspecialchars((string)$exp_fyear) ?></strong>
+            <form method="GET" class="row g-2">
+                <input type="hidden" name="do" value="ReplaceSingleLoan">
+                <?php if (!empty($_GET['id'])): ?>
+                    <input type="hidden" name="id" value="<?= (int)$_GET['id'] ?>">
+                <?php endif; ?>
+                <?php if (!empty($_GET['fyear'])): ?>
+                    <input type="hidden" name="fyear" value="<?= (int)$_GET['fyear'] ?>">
+                <?php endif; ?>
+
+                <div class="col-md-4">
+                    <label class="form-label">فلترة السنة (اختياري)</label>
+                    <select name="exp_fyear" class="form-select">
+                        <option value="">— العرض الافتراضي: السنة الحالية والماضية —</option>
+                        <option value="<?= $currentYear ?>" <?= ($exp_fyear === (string)$currentYear ? 'selected' : '') ?>>
+                            <?= $currentYear ?>
+                        </option>
+                        <option value="<?= $prevYear ?>" <?= ($exp_fyear === (string)$prevYear ? 'selected' : '') ?>>
+                            <?= $prevYear ?>
+                        </option>
+                    </select>
                 </div>
-            <?php else: ?>
-                <!-- في الحالات العامة: اختيار السنة يدويًا -->
-                <form method="GET" class="row g-2">
-                    <input type="hidden" name="do" value="ReplaceSingleLoan">
-                    <div class="col-md-4">
-                        <label class="form-label">اختر السنة المالية للسندات المحجوزة</label>
-                        <select name="exp_fyear" class="form-select">
-                            <option value="">— اختر السنة —</option>
-                            <?php foreach ($reservedYears as $y): ?>
-                                <option value="<?= htmlspecialchars($y) ?>" <?= ($exp_fyear === (string)$y ? 'selected' : '') ?>>
-                                    <?= htmlspecialchars($y) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary">تطبيق الفلترة</button>
+                </div>
+
+                <div class="col-md-12 mt-2">
+                    <div class="alert alert-info mb-0">
+                        النطاق المعروض: <strong><?= $voucherScopeLabel ?></strong>
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary">عرض السندات</button>
-                    </div>
-                </form>
-            <?php endif; ?>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -2654,25 +2647,43 @@ elseif ($do == 'ReplaceSingleLoan') {
     <form method="POST" class="needs-validation" novalidate style="width:95%; margin:10px auto;">
         <?php if (!empty($reservedVouchers)): ?>
             <div class="card mb-3">
-                <div class="card-header">السندات المحجوزة في سنة <?= htmlspecialchars($exp_fyear) ?></div>
+                <div class="card-header">
+                    السندات المحجوزة <span class="text-muted">(<?= $voucherScopeLabel ?>)</span>
+                </div>
                 <div class="card-body">
-                    <?php foreach ($reservedVouchers as $v): ?>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio"
-                                name="expense_id" id="exp_<?= (int)$v['id'] ?>"
-                                value="<?= (int)$v['id'] ?>">
-                            <label class="form-check-label" for="exp_<?= (int)$v['id'] ?>">
-                                سند <?= (int)$v['id'] ?>/<?= htmlspecialchars($v['fyear']) ?>
-                            </label>
-                        </div>
-                    <?php endforeach; ?>
+                    <?php
+                        // تجميع السندات حسب السنة لسهولة العرض
+                        $byYear = [];
+                        foreach ($reservedVouchers as $v) {
+                            $y = (string)$v['fyear'];
+                            if (!isset($byYear[$y])) $byYear[$y] = [];
+                            $byYear[$y][] = $v;
+                        }
+                        // السنة الأحدث أولاً
+                        krsort($byYear, SORT_NUMERIC);
+
+                        foreach ($byYear as $yearKey => $rows) {
+                            echo '<div class="mb-2"><span class="badge bg-secondary">'.htmlspecialchars($yearKey, ENT_QUOTES).'</span></div>';
+                            echo '<div class="d-flex flex-wrap gap-3 mb-3">';
+                            foreach ($rows as $v) {
+                                $vid = (int)$v['id'];
+                                echo '<div class="form-check form-check-inline">';
+                                echo '  <input class="form-check-input" type="radio" name="expense_id" id="exp_'.$vid.'" value="'.$vid.'">';
+                                echo '  <label class="form-check-label" for="exp_'.$vid.'">سند '.$vid.'/'.htmlspecialchars($yearKey, ENT_QUOTES).'</label>';
+                                echo '</div>';
+                            }
+                            echo '</div>';
+                        }
+                    ?>
                     <div class="form-text mt-2">
                         سيتم استخدام السند المختار لهذه السلفة بغض النظر عن سنة السلفة.
                     </div>
                 </div>
             </div>
         <?php else: ?>
-            <div class="alert alert-warning">لا توجد سندات محجوزة في السنة المختارة. يرجى اختيار سنة تتوفر فيها سندات محجوزة.</div>
+            <div class="alert alert-warning">
+                لا توجد سندات محجوزة ضمن النطاق المحدد (<?= htmlspecialchars($voucherScopeLabel, ENT_QUOTES) ?>).
+            </div>
         <?php endif; ?>
 
         <div class="card">
@@ -2684,7 +2695,7 @@ elseif ($do == 'ReplaceSingleLoan') {
                     <input type="hidden" name="loan_fyear" value="<?= (int)$loadedLoan['fyear'] ?>">
 
                     <div class="alert alert-light border">
-                        <div>رقم/سنة السلفة: <strong><?= (int)$loadedLoan['id'] ?>/<?= htmlspecialchars($loadedLoan['fyear']) ?></strong></div>
+                        <div>رقم/سنة السلفة: <strong><?= (int)$loadedLoan['id'] ?>/<?= htmlspecialchars($loadedLoan['fyear'], ENT_QUOTES) ?></strong></div>
                         <div>المبلغ الأصلي: <strong><?= number_format((float)$loadedLoan['money_lent'], 3) ?></strong></div>
                         <div>المتبقي: <strong><?= number_format((float)$remainingForLoaded, 3) ?></strong></div>
                         <div>الحالة الحالية:
@@ -2708,7 +2719,7 @@ elseif ($do == 'ReplaceSingleLoan') {
                             <label class="form-label">سنة السلفة</label>
                             <input type="number" name="loan_fyear" class="form-control"
                                 value="<?= isset($_GET['fyear']) ? (int)$_GET['fyear'] : '' ?>"
-                                placeholder="مثال: 2025" required>
+                                placeholder="مثال: <?= date('Y') ?>" required>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -2737,8 +2748,48 @@ elseif ($do == 'ReplaceSingleLoan') {
     </form>
 
 <?php
-}
+} // نهاية الكتلة
 
 
 require_once "./includes/footer.php";
 ?>
+<script>
+    document.getElementById('exportCsvBtn').addEventListener('click', function() {
+        const table = document.getElementById('loans');
+        const rows = Array.from(table.querySelectorAll('tr'));
+
+        let csvContent = '';
+
+        rows.forEach((row) => {
+            const cols = Array.from(row.querySelectorAll('th, td'));
+            const rowData = cols.map(col => {
+                let text = col.innerText.trim();
+                text = text.replace(/\n/g, ' ');
+
+                if (text.includes(',') || text.includes('"')) {
+                    text = '"' + text.replace(/"/g, '""') + '"';
+                }
+                return text;
+            });
+
+            csvContent += rowData.join(',') + '\n';
+        });
+
+        // ---- إضافة BOM لدعم العربية في Excel ----
+        const bom = "\uFEFF";
+
+        const blob = new Blob([bom + csvContent], {
+            type: 'text/csv;charset=utf-8;'
+        });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'loans_export.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+</script>
+
