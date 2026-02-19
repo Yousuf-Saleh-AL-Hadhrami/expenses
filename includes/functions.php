@@ -169,7 +169,7 @@ function staff_name($pdo , $id , $case = "created"){
 
     if (!$row) {
         // إذا ما لاقى الموظف
-        return "<strong class='text-muted'>غير معروف</strong>";
+        return "<strong class='text-muted'></strong>";
     }
 
     if($case == "created"){
