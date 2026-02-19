@@ -1764,7 +1764,7 @@ if (isset($_SESSION['username']) && isset($_SESSION['expenses'])) {
         LEFT JOIN beneficiaries ON beneficiaries.id = expenses.beneficiary_id
         LEFT JOIN items ON items.id = expenses.itemid
         LEFT JOIN beneficiaries_types ON beneficiaries_types.beneficiary_id = expenses.beneficiary_type
-        WHERE expenses.id = :id AND expenses.fyear = :fyear
+        WHERE expenses.id = :id AND expenses.fyear = :fyear 
     ");
 
             $stmt->bindParam(":id", $id);
