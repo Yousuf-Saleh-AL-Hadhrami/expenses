@@ -972,7 +972,7 @@ echo "</div>";
                                   </h5>
                                 </div>
                                 <div class="card-body">
-                                  <form action="" method="POST">
+                                  <form action="" method="post">
                                     <div class="row g-3 align-items-end">
                                       <div class="col-md-4">
                                         <label class="form-label fw-bold">

@@ -362,9 +362,9 @@ if ($do == 'Manage') {
             <!-- أزرار العمليات -->
             <div class="mb-3 d-flex gap-2">
                 <!-- تصدير مع المحافظة على الفلاتر الحالية -->
-<button id="exportCsvBtn" class="btn btn-success btn-sm">
-                    <i class="fa-solid fa-file-csv me-1"></i> تصدير CSV
-                </button>                <a href="loans.php?do=Add" class="btn btn-primary btn-sm">
+                <button onclick="exportExpenses();" class="btn btn-success btn-sm">
+                    <i class="fa-solid fa-file-csv me-1"></i> تصدير ملف إكسل
+                </button> <a href="loans.php?do=Add" class="btn btn-primary btn-sm">
                     <i class="fa-solid fa-plus me-1"></i> إضافة سلفه
                 </a>
                 <a href="loans.php?do=ReplaceMultipleLoans" class="btn btn-warning btn-sm">
@@ -447,7 +447,7 @@ if ($do == 'Manage') {
 
                         <div class="table-responsive" id="tableContainer">
 
-                            <table class="table table-hover table-striped mb-0 text-center align-middle" id="loans">
+                            <table class="table table-hover table-striped mb-0 text-center align-middle" id="table1">
                                 <thead class="bg-light" style="vertical-align:middle !important; background-color:#5c5974 !important; color:white;">
                                     <tr>
                                         <th>م</th>
@@ -1030,7 +1030,6 @@ elseif ($do == 'Add') {
 
 // تأكد أن الجلسة بدأت لاستخدام $_SESSION
 if (session_status() === PHP_SESSION_NONE) {
-
 }
 if ($do == 'Edit') {
     // ================================
@@ -1096,7 +1095,7 @@ if ($do == 'Edit') {
 
         // (اختياري) تطبيع الأرقام العربية/الهندية إن توفرت الدالة
         if (function_exists('normalizeDigits')) {
-            foreach (['phone','money_lent'] as $nf) {
+            foreach (['phone', 'money_lent'] as $nf) {
                 if (isset($_POST[$nf])) $_POST[$nf] = normalizeDigits($_POST[$nf]);
             }
             if (isset($_POST['date_taken'])) $_POST['date_taken'] = normalizeDigits($_POST['date_taken']);
@@ -1280,15 +1279,14 @@ if ($do == 'Edit') {
                     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
                     // إعادة التوجيه مع الحفاظ على السنة ورقم السلفة
-                    header("Location: loans.php?do=Manage&fyear=".(int)$loan['fyear']."&loan_number=".$id."/".(int)$loan['fyear']);
+                    header("Location: loans.php?do=Manage&fyear=" . (int)$loan['fyear'] . "&loan_number=" . $id . "/" . (int)$loan['fyear']);
                     exit;
-
                 } catch (Exception $e) {
                     $errors['db'] = "حدث خطأ في قاعدة البيانات: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
                 }
             } else {
                 $_SESSION['flash'] = 'لم يتم تغيير أي بيانات';
-                header("Location: loans.php?do=Manage&fyear=".(int)$loan['fyear']);
+                header("Location: loans.php?do=Manage&fyear=" . (int)$loan['fyear']);
                 exit;
             }
         }
@@ -1476,8 +1474,8 @@ if ($do == 'Edit') {
         </div>
     </form>
 
-<?php } // end if ($do == 'Edit') 
- // نهاية if ($do == 'Edit')
+    <?php } // end if ($do == 'Edit') 
+// نهاية if ($do == 'Edit')
 elseif ($do == 'Delete') {
     // Check if both id and fyear are provided
     if (!isset($_GET['id']) || !isset($_GET['fyear'])) {
@@ -2419,7 +2417,6 @@ elseif ($do == 'ReplaceSingleLoan') {
         $sumStmt->execute([$loan_id_get, $loan_fyear_get]);
         $already = (float)$sumStmt->fetchColumn();
         $remainingForLoaded = max(0.0, (float)$loadedLoan['money_lent'] - $already);
-
     } catch (Exception $e) {
         echo '<div class="alert alert-danger">خطأ في جلب بيانات السلفة: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</div>';
         return;
@@ -2616,14 +2613,13 @@ elseif ($do == 'ReplaceSingleLoan') {
                     $expFyear = (string)$expense_record['fyear'];
 
                     $redir = "expenses.php?do=Expense"
-                           . "&id="     . urlencode($expId)
-                           . "&fyear="  . urlencode($expFyear)
-                           . "&amount=" . urlencode($amountParam)
-                           . "&note="   . $noteParam;
+                        . "&id="     . urlencode($expId)
+                        . "&fyear="  . urlencode($expFyear)
+                        . "&amount=" . urlencode($amountParam)
+                        . "&note="   . $noteParam;
 
                     header("Location: $redir");
                     exit;
-
                 } catch (Exception $e) {
                     if ($pdo->inTransaction()) $pdo->rollBack();
                     $fieldErrors[] = 'حدث خطأ أثناء حفظ البيانات: ' . $e->getMessage();
@@ -2638,7 +2634,6 @@ elseif ($do == 'ReplaceSingleLoan') {
                 }
                 echo '</ul></div>';
             }
-
         } elseif ($isWithoutVoucher) {
             // ------------------------------
             // حالة: سلفه بغير سند (نموذج مبسّط بدون سند + بدون تحويل)
@@ -2711,7 +2706,6 @@ elseif ($do == 'ReplaceSingleLoan') {
                     // تحديث القيم للعرض بعد الإدخال (بدون تحويل)
                     $totalReplaced = $totalReplacedNow + $replace_amount;
                     $remainingForLoaded = max(0, (float)$loadedLoan['money_lent'] - $totalReplaced);
-
                 } catch (Exception $e) {
                     if ($pdo->inTransaction()) $pdo->rollBack();
                     $errors[] = 'حدث خطأ أثناء تنفيذ العملية: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
@@ -2733,12 +2727,27 @@ elseif ($do == 'ReplaceSingleLoan') {
     }
 
     // ======== واجهة العرض العامة: تفاصيل السلفة + جدول الاستعاضات ========
-    ?>
+?>
     <h2 class="text-center my-3">استعاضة سلفة واحدة</h2>
 
     <style>
-        @keyframes blink { 0% {opacity:1} 50% {opacity:.2} 100% {opacity:1} }
-        .blink { animation: blink 1s linear infinite; }
+        @keyframes blink {
+            0% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .2
+            }
+
+            100% {
+                opacity: 1
+            }
+        }
+
+        .blink {
+            animation: blink 1s linear infinite;
+        }
     </style>
 
     <div class="card mb-3" style="width:95%; margin: 0 auto;">
@@ -2863,28 +2872,28 @@ elseif ($do == 'ReplaceSingleLoan') {
                     </div>
                     <div class="card-body">
                         <?php
-                            // تجميع السندات حسب السنة لسهولة العرض
-                            $byYear = [];
-                            foreach ($reservedVouchers as $v) {
-                                $y = (string)$v['fyear'];
-                                if (!isset($byYear[$y])) $byYear[$y] = [];
-                                $byYear[$y][] = $v;
-                            }
-                            // السنة الأحدث أولاً
-                            krsort($byYear, SORT_NUMERIC);
+                        // تجميع السندات حسب السنة لسهولة العرض
+                        $byYear = [];
+                        foreach ($reservedVouchers as $v) {
+                            $y = (string)$v['fyear'];
+                            if (!isset($byYear[$y])) $byYear[$y] = [];
+                            $byYear[$y][] = $v;
+                        }
+                        // السنة الأحدث أولاً
+                        krsort($byYear, SORT_NUMERIC);
 
-                            foreach ($byYear as $yearKey => $rows) {
-                                echo '<div class="mb-2"><span class="badge bg-secondary">'.htmlspecialchars($yearKey, ENT_QUOTES).'</span></div>';
-                                echo '<div class="d-flex flex-wrap gap-3 mb-3">';
-                                foreach ($rows as $v) {
-                                    $vid = (int)$v['id'];
-                                    echo '<div class="form-check form-check-inline">';
-                                    echo '  <input class="form-check-input" type="radio" name="expense_id" id="exp_'.$vid.'" value="'.$vid.'">';
-                                    echo '  <label class="form-check-label" for="exp_'.$vid.'">سند '.$vid.'/'.htmlspecialchars($yearKey, ENT_QUOTES).'</label>';
-                                    echo '</div>';
-                                }
+                        foreach ($byYear as $yearKey => $rows) {
+                            echo '<div class="mb-2"><span class="badge bg-secondary">' . htmlspecialchars($yearKey, ENT_QUOTES) . '</span></div>';
+                            echo '<div class="d-flex flex-wrap gap-3 mb-3">';
+                            foreach ($rows as $v) {
+                                $vid = (int)$v['id'];
+                                echo '<div class="form-check form-check-inline">';
+                                echo '  <input class="form-check-input" type="radio" name="expense_id" id="exp_' . $vid . '" value="' . $vid . '">';
+                                echo '  <label class="form-check-label" for="exp_' . $vid . '">سند ' . $vid . '/' . htmlspecialchars($yearKey, ENT_QUOTES) . '</label>';
                                 echo '</div>';
                             }
+                            echo '</div>';
+                        }
                         ?>
                         <div class="form-text mt-2">
                             سيتم استخدام السند المختار لهذه السلفة بغض النظر عن سنة السلفة.
@@ -2935,14 +2944,14 @@ elseif ($do == 'ReplaceSingleLoan') {
                 <div class="col-md-3">
                     <label class="form-label">تاريخ الاستعاضة</label>
                     <input type="date" name="replacement_date" class="form-control"
-                           value="<?= htmlspecialchars($_POST['replacement_date'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                           required>
+                        value="<?= htmlspecialchars($_POST['replacement_date'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                        required>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">مبلغ الاستعاضة</label>
                     <input type="number" step="0.001" min="0.001" name="replacement_amount" class="form-control"
-                           value="<?= htmlspecialchars($_POST['replacement_amount'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                           placeholder="0.000" required>
+                        value="<?= htmlspecialchars($_POST['replacement_amount'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                        placeholder="0.000" required>
                     <div class="form-text">
                         يجب ألا يتجاوز المتبقي: <?= number_format((float)$remainingForLoaded, 3); ?>
                     </div>
@@ -2962,7 +2971,7 @@ elseif ($do == 'ReplaceSingleLoan') {
         <a href="?do=ManageLoans" class="btn btn-secondary">رجوع لقائمة السلف</a>
     </div>
 
-    <?php
+<?php
 } // نهاية الكتلة
 
 require_once "./includes/footer.php";
@@ -3006,4 +3015,3 @@ require_once "./includes/footer.php";
         URL.revokeObjectURL(url);
     });
 </script>
-
