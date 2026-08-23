@@ -25,9 +25,30 @@ $stmt = $pdo->prepare("SELECT * FROM loans WHERE id = ? AND fyear = ?");
 $stmt->execute([$loanId, $fyear]);
 $loan = $stmt->fetch();
 
+
 if (!$loan) {
     die("السلفة غير موجودة.");
 }
+
+// جلب أرقام سندات الاستعاضة
+$stmtRepl = $pdo->prepare("
+    SELECT expense_id 
+    FROM replacements 
+    WHERE loan_id = ? 
+      AND fyear = ?
+      AND expense_id IS NOT NULL
+    ORDER BY id ASC
+");
+
+$stmtRepl->execute([$loanId, $fyear]);
+
+$replacementExpenses = $stmtRepl->fetchAll(PDO::FETCH_COLUMN);
+
+// إزالة التكرار
+$replacementExpenses = array_values(array_unique($replacementExpenses));
+
+// تحويلها إلى نص للعرض
+$expenseIdsText = implode(' - ', $replacementExpenses);
 
 // تنسيق التاريخ
 setlocale(LC_TIME, 'ar_SA.utf8', 'ar_EG.utf8', 'ar.utf8');
@@ -105,7 +126,12 @@ $html = <<<HTML
         المبلغ: <span class='bold'>{$amount}</span> &nbsp;&nbsp;&nbsp;&nbsp;
         البيان: <span class='bold'>{$reason}</span>
     </p>
-    <p class='info-line'>رقم الهاتف: <span class='bold'>{$phone}</span></p>
+    <p class='info-line'>
+    رقم الهاتف: <span class='bold'>{$phone}</span>
+    </p>
+    <p class='info-line'>
+    رقم سند الاستعاضة: <span class='bold'>{$expenseIdsText}</span>
+</p>
     <br>
     <p>
         أتعهد أنا <span class='bold'>{$receiver}</span> (مستلم الشيك) بتسليم جميع مؤيدات الصرف من موافقات وفواتير وكشوف أسماء وغيرها، معتمدا ومختوما، في مدة لا تتجاوز الشهر من تاريخ الفعالية، مع تسليم هذا الإيصال مع مؤيدات صرف المبلغ لقسم الإيرادات والمصروفات.
