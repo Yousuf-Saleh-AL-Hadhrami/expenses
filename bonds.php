@@ -632,7 +632,7 @@ $(document).ready(function () {
             $row   = $stmt->fetch();
             $count = $row['count'];
 
-            if ($count >= 3000) {
+            if ($count >= 3500) {
                 $formErrors['numbers'] = 'تم الوصول للحد الأقصى من السندات لهذه السنة المالية';
             }
         }
