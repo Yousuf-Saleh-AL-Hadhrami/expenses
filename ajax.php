@@ -161,8 +161,14 @@ if (!empty($res)) {
 if (isset($_POST['Btype'])) {
   $output = '<option value="no"><-----------------------------------></option>';
 
-  $sql = " SELECT items.id, items.item_name FROM items INNER JOIN items_beneficiaries ON items_beneficiaries.itemid = items.id 
-           WHERE items_beneficiaries.btype = :id group by items_beneficiaries.itemid ORDER BY items.item_name ASC ";
+$sql = "SELECT DISTINCT items.id, items.item_name
+        FROM items
+        INNER JOIN items_beneficiaries
+            ON items_beneficiaries.itemid = items.id
+        WHERE items_beneficiaries.btype = :id
+        ORDER BY items.item_name ASC";
+
+
   $stmt = $pdo->prepare($sql);
   $stmt->bindParam(':id', $_POST['Btype'], PDO::PARAM_INT); // Assuming :id is an integer
 
@@ -193,41 +199,85 @@ if (isset($_POST['Btype'])) {
 
 // Fetch Benificiaries According to The type 
 
+// if (isset($_POST['Itemid'])) {
+
+//   $output = '<option value="no"><-----------------------------------></option>';
+
+//   $sql = " SELECT beneficiaries.id , beneficiaries.full_name FROM beneficiaries INNER JOIN
+//   items_beneficiaries ON items_beneficiaries.beneficiary_id  = beneficiaries.id
+//   WHERE items_beneficiaries.itemid = :id ORDER BY beneficiaries.full_name ASC ";
+
+//   $stmt = $pdo->prepare($sql);
+
+//   $stmt->bindParam(':id',   $_POST['Itemid'], PDO::PARAM_INT);
+
+
+//   if ($stmt->execute()) {
+
+//     $res = $stmt->fetchAll();
+
+//     if (count($res) > 0) {
+
+//       foreach ($res as $row) {
+
+//         $output .= '<option value="' . $row['id'] . '" style="color: blue;">' . $row['full_name'] . '</option>';
+//       }
+
+//       echo $output;
+
+//     } else {
+
+//       echo '<option value="no" style="color: red;">لا يوجد مستفيدون يتبعون البند الذي إخترته</option>';
+//     }
+//   } else {
+
+//     echo '<option value="no">حدث خطأأثناء جلب البيانات</option>';
+//   }
+// } else {
+// }
+
 if (isset($_POST['Itemid'])) {
 
-  $output = '<option value="no"><-----------------------------------></option>';
+    $sql = "
+        SELECT beneficiaries.id, beneficiaries.full_name
+        FROM beneficiaries
+        INNER JOIN items_beneficiaries
+            ON items_beneficiaries.beneficiary_id = beneficiaries.id
+        WHERE items_beneficiaries.itemid = :id
+        ORDER BY beneficiaries.full_name COLLATE utf8_general_ci ASC
+    ";
 
-  $sql = " SELECT beneficiaries.id , beneficiaries.full_name FROM beneficiaries INNER JOIN
-  items_beneficiaries ON items_beneficiaries.beneficiary_id  = beneficiaries.id
-  WHERE items_beneficiaries.itemid = :id ORDER BY beneficiaries.full_name ASC ";
+    $stmt = $pdo->prepare($sql);
 
-  $stmt = $pdo->prepare($sql);
+    $stmt->bindValue(':id', $_POST['Itemid'], PDO::PARAM_INT);
 
-  $stmt->bindParam(':id',   $_POST['Itemid'], PDO::PARAM_INT);
+    if ($stmt->execute()) {
 
+        $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-  if ($stmt->execute()) {
+        if (count($res) > 0) {
 
-    $res = $stmt->fetchAll();
+            $output = '<option value="">اختر المستفيد</option>';
 
-    if (count($res) > 0) {
+            foreach ($res as $row) {
 
-      foreach ($res as $row) {
+                $output .= '<option value="' .
+                    (int)$row['id'] . '">' .
+                    htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') .
+                    '</option>';
+            }
 
-        $output .= '<option value="' . $row['id'] . '" style="color: blue;">' . $row['full_name'] . '</option>';
-      }
+            echo $output;
 
-      echo $output;
+        } else {
+
+            echo '<option value="">لا يوجد مستفيدون يتبعون البند الذي اخترته</option>';
+        }
 
     } else {
 
-      echo '<option value="no" style="color: red;">لا يوجد مستفيدون يتبعون البند الذي إخترته</option>';
+        echo '<option value="">حدث خطأ أثناء جلب البيانات</option>';
     }
-  } else {
-
-    echo '<option value="no">حدث خطأأثناء جلب البيانات</option>';
-  }
-} else {
 }
 ?>
 

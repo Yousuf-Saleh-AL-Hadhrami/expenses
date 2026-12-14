@@ -61,21 +61,80 @@ $(function () {
 
 // Fetch The Benificaires Names According to the typeid
 
-$(function () {
-  $("#itemid2").on("change", function () {
-    let itemid2 = $(this).val();
+// $(function () {
+//   $("#itemid2").on("change", function () {
+//     let itemid2 = $(this).val();
 
-    $.ajax({
-      url: "ajax.php",
-      method: "post",
-      cache: false,
-      data: { Itemid: itemid2 },
-      dataType: "html",
-      success: function (data) {
-        $("#bid2").html(data);
-      },
+//     $.ajax({
+//       url: "ajax.php",
+//       method: "post",
+//       cache: false,
+//       data: { Itemid: itemid2 },
+//       dataType: "html",
+//       success: function (data) {
+//         $("#bid2").html(data);
+//       },
+//     });
+//   });
+// });
+
+$(function () {
+
+    // Fetch beneficiaries according to selected item
+
+    $("#itemid2").on("change", function () {
+
+        let itemid = $(this).val();
+
+        // Reset beneficiaries
+        $("#bid2")
+            .empty()
+            .append('<option value="">اختر المستفيد</option>')
+            .val(null)
+            .trigger("change");
+
+        if (!itemid || itemid === "no") {
+            return;
+        }
+
+        $.ajax({
+            url: "ajax.php",
+            type: "POST",
+            data: {
+                Itemid: itemid
+            },
+            dataType: "html",
+
+            success: function (data) {
+
+                // Load only beneficiaries related to selected item
+                $("#bid2").html(data);
+
+                // Refresh Select2 with the new options
+                $("#bid2").val("").trigger("change");
+
+            },
+
+            error: function () {
+                alert("حدث خطأ أثناء جلب المستفيدين");
+            }
+        });
+
     });
-  });
+
+});
+
+$(document).ready(function () {
+
+    $("#bid2").select2({
+        width: "100%",
+        dir: "rtl",
+        language: "ar",
+        placeholder: "ابحث عن المستفيد",
+        allowClear: true,
+        minimumResultsForSearch: 0
+    });
+
 });
 
 /********************************************************************* */
